@@ -2,6 +2,7 @@
 declare(strict_types=1);
 if(PHP_SAPI!=='cli') {http_response_code(404);exit;}
 $root=dirname(__DIR__);$demo=in_array('--demo',$argv,true);
+$generatePassword=in_array('--generate-password',$argv,true);
 try {
     if(version_compare(PHP_VERSION,'8.2.0','<')) throw new RuntimeException('PHP 8.2 or newer is required.');
     foreach(['pdo','pdo_mysql','openssl'] as $extension) if(!extension_loaded($extension)) throw new RuntimeException('Enable PHP extension: '.$extension);
@@ -32,11 +33,17 @@ try {
     \App\Support\Migrator::run();$db=\App\Support\Database::get();
     echo "Database ready: $name\n";
     if((int)$db->value('SELECT COUNT(*) FROM users')===0) {
-        $email=trim((string)getenv('HMIS_ADMIN_EMAIL'));$password=(string)getenv('HMIS_ADMIN_PASSWORD');
-        if(!filter_var($email,FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Set HMIS_ADMIN_EMAIL to a valid admin email, or run setup-xampp.ps1.');
-        if(strlen($password)<12||strlen($password)>72) throw new RuntimeException('Set HMIS_ADMIN_PASSWORD to a unique password between 12 and 72 bytes, or run setup-xampp.ps1.');
+        // Resolve credentials only for a genuinely new installation. Never reset users.
+        $credentials=\App\Support\InstallerCredentials::resolve((string)getenv('HMIS_ADMIN_EMAIL'),(string)getenv('HMIS_ADMIN_PASSWORD'),$generatePassword);
+        $email=$credentials['email'];$password=$credentials['password'];
         $admin=$db->insert('users',['name'=>'Hospital administrator','email'=>strtolower($email),'password_hash'=>password_hash($password,PASSWORD_DEFAULT),'role'=>'admin','active'=>1,'must_change_password'=>1,'created_at'=>now(),'updated_at'=>now()]);
         echo "Administrator created. You must change the temporary password on first sign-in.\n";
+        if($generatePassword) {
+            // Show only after a successful INSERT, and before optional seeding can fail.
+            // Do not pipe this command to public logs or share a screenshot of the password.
+            echo "Administrator email: $email\nTemporary administrator password: $password\nSave this password privately. It is not saved in a plaintext file.\n";
+        }
+        unset($credentials,$password);
     } else {$admin=(int)$db->value("SELECT id FROM users WHERE role='admin' AND active=1 ORDER BY id LIMIT 1");echo "Existing accounts preserved. No passwords were reset.\n";}
     if($demo) {
         if(env('DEMO_MODE')!=='true') throw new RuntimeException('Demo seeding is disabled in .env. Use a separate empty database and DEMO_MODE=true.');

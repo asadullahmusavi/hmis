@@ -19,7 +19,25 @@ jobs:
         run: find app config database public resources scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: JavaScript syntax
         run: node --check public/assets/app.js
+      - name: Installer password checks
+        run: php tests/installer_credentials.php
       - name: Domain and security checks
         run: php tests/run.php
       - name: Actual HTTP form and permission checks
         run: python3 tests/http_smoke.py
+  windows-syntax:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse installation scripts with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          Get-ChildItem scripts -Filter *.ps1 | ForEach-Object {
+              $Tokens = $null
+              $ParseErrors = $null
+              $null = [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$Tokens, [ref]$ParseErrors)
+              if ($ParseErrors.Count -gt 0) { throw ($ParseErrors | Out-String) }
+              Write-Host "Syntax OK: $($_.Name)"
+          }
