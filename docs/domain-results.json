@@ -1,0 +1,299 @@
+{
+    "suite": "HMIS domain and security regression",
+    "database": "SQLite (isolated); MySQL\/MariaDB execution not covered",
+    "php": "8.4.24",
+    "tests": 72,
+    "passed": 72,
+    "failed": 0,
+    "duration_seconds": 2.453,
+    "results": [
+        {
+            "name": "Migration can be rerun without deleting records",
+            "passed": true
+        },
+        {
+            "name": "Exact currency conversion avoids floating-point storage",
+            "passed": true
+        },
+        {
+            "name": "Currency rejects negative, exponent, and excessive precision",
+            "passed": true
+        },
+        {
+            "name": "Calendar validation rejects impossible dates",
+            "passed": true
+        },
+        {
+            "name": "Unicode patient names round-trip",
+            "passed": true
+        },
+        {
+            "name": "Identity number is encrypted at rest",
+            "passed": true
+        },
+        {
+            "name": "Tampered encrypted identity does not decrypt",
+            "passed": true
+        },
+        {
+            "name": "Registration accepts unknown DOB and optional phone",
+            "passed": true
+        },
+        {
+            "name": "Future birth dates are rejected",
+            "passed": true
+        },
+        {
+            "name": "Forged select values are rejected",
+            "passed": true
+        },
+        {
+            "name": "Duplicate create token returns the original record",
+            "passed": true
+        },
+        {
+            "name": "Stale optimistic edits are rejected",
+            "passed": true
+        },
+        {
+            "name": "Duplicate department codes return validation errors",
+            "passed": true
+        },
+        {
+            "name": "Reception cannot write clinical encounters",
+            "passed": true
+        },
+        {
+            "name": "Cashier cannot view clinical encounters or audit data",
+            "passed": true
+        },
+        {
+            "name": "Laboratory role cannot retrieve the patient registry",
+            "passed": true
+        },
+        {
+            "name": "Overlapping clinician appointments are rejected",
+            "passed": true
+        },
+        {
+            "name": "Adjacent clinician appointments are accepted",
+            "passed": true
+        },
+        {
+            "name": "Appointment cannot complete before check-in",
+            "passed": true
+        },
+        {
+            "name": "Check-in and completion follow the state machine",
+            "passed": true
+        },
+        {
+            "name": "Cross-patient encounter association is rejected",
+            "passed": true
+        },
+        {
+            "name": "Another clinician cannot edit the encounter",
+            "passed": true
+        },
+        {
+            "name": "Signing requires explicit review confirmation",
+            "passed": true
+        },
+        {
+            "name": "Signing locks an encounter against edits",
+            "passed": true
+        },
+        {
+            "name": "Signed encounter accepts a separate addendum",
+            "passed": true
+        },
+        {
+            "name": "Prescribing on a signed encounter is blocked",
+            "passed": true
+        },
+        {
+            "name": "The same bed cannot have two active admissions",
+            "passed": true
+        },
+        {
+            "name": "A patient cannot have two active admissions",
+            "passed": true
+        },
+        {
+            "name": "Reception cannot clinically discharge a patient",
+            "passed": true
+        },
+        {
+            "name": "Bed transfer preserves history and requires cleaning",
+            "passed": true
+        },
+        {
+            "name": "Discharge releases assignment but marks bed for cleaning",
+            "passed": true
+        },
+        {
+            "name": "Closed admission cannot be discharged twice",
+            "passed": true
+        },
+        {
+            "name": "Lab result requires result text",
+            "passed": true
+        },
+        {
+            "name": "Lab technician enters a preliminary result",
+            "passed": true
+        },
+        {
+            "name": "Result author cannot release their own result",
+            "passed": true
+        },
+        {
+            "name": "Independent reviewer can release a result",
+            "passed": true
+        },
+        {
+            "name": "Released diagnostic results cannot be overwritten",
+            "passed": true
+        },
+        {
+            "name": "Expired stock cannot be received as available",
+            "passed": true
+        },
+        {
+            "name": "Duplicate manufacturer batch is rejected",
+            "passed": true
+        },
+        {
+            "name": "Dispensing requires identity and allergy review",
+            "passed": true
+        },
+        {
+            "name": "Dispensing consumes earliest expiry batches first",
+            "passed": true
+        },
+        {
+            "name": "Retrying the same dispense cannot deduct twice",
+            "passed": true
+        },
+        {
+            "name": "A second distinct dispense request is blocked",
+            "passed": true
+        },
+        {
+            "name": "Insufficient stock rolls back all changes",
+            "passed": true
+        },
+        {
+            "name": "Stock receipt records are append-only",
+            "passed": true
+        },
+        {
+            "name": "Invoice total uses authoritative catalog prices",
+            "passed": true
+        },
+        {
+            "name": "Invoice discount cannot exceed subtotal",
+            "passed": true
+        },
+        {
+            "name": "Cashier cannot authorize a discount",
+            "passed": true
+        },
+        {
+            "name": "Partial payment updates the invoice balance exactly",
+            "passed": true
+        },
+        {
+            "name": "Payment retry is idempotent",
+            "passed": true
+        },
+        {
+            "name": "Overpayment is rejected without creating a receipt",
+            "passed": true
+        },
+        {
+            "name": "Final payment marks invoice paid",
+            "passed": true
+        },
+        {
+            "name": "A paid invoice rejects additional payments",
+            "passed": true
+        },
+        {
+            "name": "Purchase totals are calculated on the server",
+            "passed": true
+        },
+        {
+            "name": "Purchase cannot be received before approval",
+            "passed": true
+        },
+        {
+            "name": "Purchase receipt creates a batch and stock movement",
+            "passed": true
+        },
+        {
+            "name": "Purchase receipt cannot be repeated",
+            "passed": true
+        },
+        {
+            "name": "Unscreened blood cannot be marked available",
+            "passed": true
+        },
+        {
+            "name": "Expired blood cannot be marked available",
+            "passed": true
+        },
+        {
+            "name": "Overlapping theatre reservations are rejected",
+            "passed": true
+        },
+        {
+            "name": "Surgery completion requires recorded consent and checklist",
+            "passed": true
+        },
+        {
+            "name": "SQL injection-like text is stored as data",
+            "passed": true
+        },
+        {
+            "name": "Output encoding prevents HTML injection",
+            "passed": true
+        },
+        {
+            "name": "Missing CSRF token is rejected",
+            "passed": true
+        },
+        {
+            "name": "Correct CSRF token is accepted",
+            "passed": true
+        },
+        {
+            "name": "Audit records the actor, entity, action and field names without clinical text",
+            "passed": true
+        },
+        {
+            "name": "Password validation preserves leading and trailing spaces",
+            "passed": true
+        },
+        {
+            "name": "Password validation rejects arrays and null bytes",
+            "passed": true
+        },
+        {
+            "name": "Session version revocation invalidates authentication",
+            "passed": true
+        },
+        {
+            "name": "Disabled accounts cannot authenticate",
+            "passed": true
+        },
+        {
+            "name": "Valid credentials authenticate with a regenerated session",
+            "passed": true
+        },
+        {
+            "name": "Repeated failed sign-ins are rate-limited",
+            "passed": true
+        }
+    ]
+}

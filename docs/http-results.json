@@ -1,0 +1,141 @@
+{
+  "suite": "Real loopback HTTP form and access-control regression",
+  "database": "Temporary SQLite; not MariaDB",
+  "tests": 33,
+  "passed": 33,
+  "failed": 0,
+  "results": [
+    {
+      "name": "Anonymous patient workspace requires sign-in",
+      "passed": true
+    },
+    {
+      "name": "Session cookie uses HttpOnly and SameSite=Lax",
+      "passed": true
+    },
+    {
+      "name": "Authenticated pages have restrictive CSP",
+      "passed": true
+    },
+    {
+      "name": "Responses forbid caching clinical pages",
+      "passed": true
+    },
+    {
+      "name": "PHP version header is removed",
+      "passed": true
+    },
+    {
+      "name": "Missing CSRF is rejected over HTTP",
+      "passed": true
+    },
+    {
+      "name": "First sign-in requires a password change",
+      "passed": true
+    },
+    {
+      "name": "First-password gate protects application routes",
+      "passed": true
+    },
+    {
+      "name": "Password change with surrounding spaces succeeds",
+      "passed": true
+    },
+    {
+      "name": "Changed password preserves its exact bytes at login",
+      "passed": true
+    },
+    {
+      "name": "Private project path is not exposed: /.env",
+      "passed": true
+    },
+    {
+      "name": "Private project path is not exposed: /database/schema.mysql.sql",
+      "passed": true
+    },
+    {
+      "name": "Private project path is not exposed: /app/bootstrap.php",
+      "passed": true
+    },
+    {
+      "name": "Invalid registration retains an actionable validation message",
+      "passed": true
+    },
+    {
+      "name": "Invalid registration creates no patient",
+      "passed": true
+    },
+    {
+      "name": "Valid patient form persists and redirects to record",
+      "passed": true
+    },
+    {
+      "name": "Stored text is escaped in the rendered patient record",
+      "passed": true
+    },
+    {
+      "name": "Tazkira value is encrypted and hidden in HTML",
+      "passed": true
+    },
+    {
+      "name": "Repeated patient submission is idempotent over HTTP",
+      "passed": true
+    },
+    {
+      "name": "Service catalog form persists exact minor-unit price",
+      "passed": true
+    },
+    {
+      "name": "Invoice ignores tampered client-side prices",
+      "passed": true
+    },
+    {
+      "name": "Payment form creates a receipt and updates the ledger",
+      "passed": true
+    },
+    {
+      "name": "Repeated payment form does not collect twice",
+      "passed": true
+    },
+    {
+      "name": "Overpayment displays an error and preserves the balance",
+      "passed": true
+    },
+    {
+      "name": "Reception can read registration records",
+      "passed": true
+    },
+    {
+      "name": "Reception cannot read clinical encounter records",
+      "passed": true
+    },
+    {
+      "name": "Reception cannot open user administration",
+      "passed": true
+    },
+    {
+      "name": "Reception cannot look up pharmacy reference data",
+      "passed": true
+    },
+    {
+      "name": "Nurse cannot create an invoice by direct POST",
+      "passed": true
+    },
+    {
+      "name": "Unauthorized write did not create an invoice",
+      "passed": true
+    },
+    {
+      "name": "Pashto switches document to RTL",
+      "passed": true
+    },
+    {
+      "name": "Logout removes access to patient records",
+      "passed": true
+    },
+    {
+      "name": "No request generated an internal server error",
+      "passed": true
+    }
+  ]
+}

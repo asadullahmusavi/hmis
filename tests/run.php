@@ -1,0 +1,152 @@
+<?php
+declare(strict_types=1);
+/** Isolated regression suite. Never connects to the configured hospital database. */
+if(PHP_SAPI!=='cli') exit;
+$testDb=sys_get_temp_dir().'/sehat-test-'.bin2hex(random_bytes(8)).'.sqlite';
+putenv('APP_ENV=testing');putenv('DB_DRIVER=sqlite');putenv('DB_DATABASE='.$testDb);putenv('DEMO_MODE=false');putenv('APP_KEY='.base64_encode(random_bytes(32)));
+require dirname(__DIR__).'/app/bootstrap.php';
+use App\Support\{Database,Auth,Audit,Security,Validator,ValidationException,Migrator};
+use App\Services\HospitalService;
+session_start();$_SERVER['REMOTE_ADDR']='127.0.0.1';
+$results=[];$failures=0;$started=microtime(true);
+function check(bool $condition,string $message='Assertion failed'):void {if(!$condition)throw new RuntimeException($message);}
+function equal(mixed $actual,mixed $expected,string $message=''):void {if($actual!==$expected)throw new RuntimeException(($message?$message.': ':'').'expected '.var_export($expected,true).', got '.var_export($actual,true));}
+function rejects(callable $fn,string $contains=''):void {
+    try {$fn();}catch(ValidationException $e){if($contains!==''&&!str_contains(strtolower($e->getMessage()),strtolower($contains))) throw new RuntimeException('Wrong validation error: '.$e->getMessage());http_response_code(200);return;}
+    throw new RuntimeException('The invalid action was not rejected.');
+}
+function test(string $name,callable $fn):void {global $results,$failures;try{$fn();$results[]=['name'=>$name,'passed'=>true];}catch(Throwable $e){$failures++;$results[]=['name'=>$name,'passed'=>false,'error'=>$e->getMessage()];}}
+function actor(string $role):void {global $users;$_SESSION['user_id']=$users[$role];$_SESSION['auth_version']=1;}
+function saveRecord(string $module,array $data,?int $id=null):int {global $service;return $service->save($module,['_request_key'=>Security::requestKey(),...$data],$id);}
+function action(string $module,int $id,string $action,array $data=[]):void {global $service;$service->action($module,$id,$action,['_request_key'=>Security::requestKey(),...$data]);}
+try {
+Migrator::run();$db=Database::get();$service=new HospitalService();$users=[];$testPassword='Test-only-'.bin2hex(random_bytes(10));$hash=password_hash($testPassword,PASSWORD_DEFAULT);
+foreach(['admin','doctor','doctor2','reception','nurse','lab','lab2','radiology','pharmacist','cashier','manager','blood_bank'] as $role) {
+ $users[$role]=$db->insert('users',['name'=>'Test '.ucfirst($role),'email'=>$role.'@example.test','password_hash'=>$hash,'role'=>rtrim($role,'2'),'active'=>1,'must_change_password'=>0,'created_at'=>now(),'updated_at'=>now()]);
+}
+actor('admin');
+$patientData=['name'=>'زهرا — Synthetic patient','father_name'=>'Synthetic','sex'=>'female','date_of_birth'=>'1998-05-12','birth_date_estimated'=>'exact','phone'=>'','province'=>'Kabul','district'=>'Test district','address'=>'Test only','national_id'=>'FAKE-TEST-ID','emergency_contact'=>'','preferred_language'=>'Dari','consent_status'=>'not_recorded'];
+$p1=saveRecord('patients',$patientData);$p2=saveRecord('patients',[...$patientData,'name'=>'Second synthetic patient','national_id'=>'']);
+$department=saveRecord('departments',['name'=>'Test OPD','code'=>'T-OPD','status'=>'active']);
+$ward=saveRecord('wards',['name'=>'Test ward','department_id'=>(string)$department,'floor'=>'1']);
+$bed1=saveRecord('beds',['label'=>'T-01','ward_id'=>(string)$ward,'status'=>'available']);
+$bed2=saveRecord('beds',['label'=>'T-02','ward_id'=>(string)$ward,'status'=>'available']);
+$supplier=saveRecord('suppliers',['name'=>'Synthetic supplier','contact_person'=>'','phone'=>'','address'=>'','status'=>'active']);
+$medicine=saveRecord('medicines',['name'=>'Synthetic test product','strength'=>'test only','dosage_form'=>'other','unit'=>'unit','reorder_level'=>'5','status'=>'active']);
+$catalog=saveRecord('services',['name'=>'Synthetic service','department_id'=>(string)$department,'price'=>'125.75','status'=>'active']);
+
+test('Migration can be rerun without deleting records',function()use($db){Migrator::run();equal((int)$db->value('SELECT COUNT(*) FROM patients'),2);});
+test('Exact currency conversion avoids floating-point storage',fn()=>equal(Validator::minor('1234.56'),123456));
+test('Currency rejects negative, exponent, and excessive precision',function(){foreach(['-1','1e3','2.001','NaN']as$v)rejects(fn()=>Validator::minor($v));});
+test('Calendar validation rejects impossible dates',fn()=>rejects(fn()=>Validator::date('2026-02-30')));
+test('Unicode patient names round-trip',fn()=>equal($db->value('SELECT name FROM patients WHERE id=?',[$p1]),$patientData['name']));
+test('Identity number is encrypted at rest',function()use($db,$p1){$stored=$db->value('SELECT national_id FROM patients WHERE id=?',[$p1]);check($stored!=='FAKE-TEST-ID');equal(Security::decrypt($stored),'FAKE-TEST-ID');});
+test('Tampered encrypted identity does not decrypt',function(){ $v=Security::encrypt('sample');$raw=base64_decode($v);$raw[30]=chr(ord($raw[30])^1);equal(Security::decrypt(base64_encode($raw)),'[unavailable]');});
+test('Registration accepts unknown DOB and optional phone',function()use($patientData,$db){$id=saveRecord('patients',[...$patientData,'name'=>'Unknown birth date','date_of_birth'=>'','birth_date_estimated'=>'unknown','national_id'=>'']);equal($db->value('SELECT date_of_birth FROM patients WHERE id=?',[$id]),null);});
+test('Future birth dates are rejected',fn()=>rejects(fn()=>saveRecord('patients',[...$patientData,'date_of_birth'=>'2999-01-01'])));
+test('Forged select values are rejected',fn()=>rejects(fn()=>saveRecord('patients',[...$patientData,'province'=>'<script>bad</script>'])));
+test('Duplicate create token returns the original record',function()use($patientData,$service,$db){$input=[...$patientData,'_request_key'=>Security::requestKey(),'national_id'=>''];$id=$service->save('patients',$input);$before=$db->value('SELECT COUNT(*) FROM patients');equal($service->save('patients',$input),$id);equal($db->value('SELECT COUNT(*) FROM patients'),$before);});
+test('Stale optimistic edits are rejected',function()use($patientData,$p2,$db){saveRecord('patients',[...$patientData,'name'=>'Updated patient','national_id'=>'','_version'=>'1'],$p2);rejects(fn()=>saveRecord('patients',[...$patientData,'_version'=>'1'],$p2),'another person');equal($db->value('SELECT name FROM patients WHERE id=?',[$p2]),'Updated patient');});
+test('Duplicate department codes return validation errors',fn()=>rejects(fn()=>saveRecord('departments',['name'=>'Duplicate','code'=>'T-OPD','status'=>'active']),'already in use'));
+test('Reception cannot write clinical encounters',function()use($p1){actor('reception');rejects(fn()=>saveRecord('encounters',['patient_id'=>(string)$p1,'kind'=>'outpatient','chief_complaint'=>'Test']),'permission');actor('admin');});
+test('Cashier cannot view clinical encounters or audit data',function(){actor('cashier');check(!Auth::can('encounters.view'));check(!Auth::can('audit.view'));check(Auth::can('payments.write'));actor('admin');});
+test('Laboratory role cannot retrieve the patient registry',function(){actor('lab');check(!Auth::can('patients.view'));check(Auth::can('labs.view'));actor('admin');});
+
+$appointmentData=['patient_id'=>(string)$p1,'doctor_id'=>(string)$users['doctor'],'department_id'=>(string)$department,'starts_at'=>'2030-01-10T09:00','duration_minutes'=>'30','reason'=>'Test'];
+$appt=saveRecord('appointments',$appointmentData);
+test('Overlapping clinician appointments are rejected',fn()=>rejects(fn()=>saveRecord('appointments',[...$appointmentData,'starts_at'=>'2030-01-10T09:15']),'already has'));
+test('Adjacent clinician appointments are accepted',function()use($appointmentData){check(saveRecord('appointments',[...$appointmentData,'starts_at'=>'2030-01-10T09:30'])>0);});
+test('Appointment cannot complete before check-in',fn()=>rejects(fn()=>action('appointments',$appt,'complete')));
+test('Check-in and completion follow the state machine',function()use($appt,$db){action('appointments',$appt,'arrive');action('appointments',$appt,'complete');equal($db->value('SELECT status FROM appointments WHERE id=?',[$appt]),'completed');});
+actor('doctor');$enc=saveRecord('encounters',['patient_id'=>(string)$p1,'kind'=>'outpatient','chief_complaint'=>'Test only','clinical_notes'=>'Synthetic assessment and plan','diagnosis'=>'Not a real diagnosis']);
+$rxData=['patient_id'=>(string)$p1,'encounter_id'=>(string)$enc,'medicine_id'=>(string)$medicine,'quantity'=>'6','instructions'=>'TEST ONLY — no treatment instruction.'];
+$rx=saveRecord('prescriptions',$rxData);
+test('Cross-patient encounter association is rejected',fn()=>rejects(fn()=>saveRecord('vitals',['patient_id'=>(string)$p2,'encounter_id'=>(string)$enc,'recorded_at'=>'2030-01-10T09:00']),'does not belong'));
+test('Another clinician cannot edit the encounter',function()use($service,$enc){actor('doctor2');$row=$service->get('encounters',$enc);check(!$service->editable('encounters',$row));actor('doctor');});
+test('Signing requires explicit review confirmation',fn()=>rejects(fn()=>action('encounters',$enc,'sign'),'confirm'));
+test('Signing locks an encounter against edits',function()use($enc,$service){action('encounters',$enc,'sign',['confirm'=>'1']);$row=$service->get('encounters',$enc);check(!$service->editable('encounters',$row));rejects(fn()=>saveRecord('encounters',['_version'=>'2'],$enc),'locked');});
+test('Signed encounter accepts a separate addendum',function()use($p1,$enc){check(saveRecord('notes',['patient_id'=>(string)$p1,'encounter_id'=>(string)$enc,'note_type'=>'addendum','body'=>'Synthetic correction; original retained.'])>0);});
+test('Prescribing on a signed encounter is blocked',fn()=>rejects(fn()=>saveRecord('prescriptions',$rxData),'signed records'));
+actor('admin');
+$admission=saveRecord('admissions',['patient_id'=>(string)$p1,'bed_id'=>(string)$bed1,'doctor_id'=>(string)$users['doctor'],'reason'=>'Test admission']);
+test('The same bed cannot have two active admissions',fn()=>rejects(fn()=>saveRecord('admissions',['patient_id'=>(string)$p2,'bed_id'=>(string)$bed1,'doctor_id'=>(string)$users['doctor'],'reason'=>'Test']),'not available'));
+test('A patient cannot have two active admissions',fn()=>rejects(fn()=>saveRecord('admissions',['patient_id'=>(string)$p1,'bed_id'=>(string)$bed2,'doctor_id'=>(string)$users['doctor'],'reason'=>'Test']),'already has'));
+test('Reception cannot clinically discharge a patient',function()use($admission){actor('reception');rejects(fn()=>action('admissions',$admission,'discharge',['discharge_summary'=>'Test']),'permission');actor('admin');});
+test('Bed transfer preserves history and requires cleaning',function()use($admission,$bed1,$bed2,$db){action('admissions',$admission,'transfer',['bed_id'=>(string)$bed2,'transfer_reason'=>'Synthetic transfer']);equal((int)$db->value('SELECT current_bed_id FROM admissions WHERE id=?',[$admission]),$bed2);equal($db->value('SELECT status FROM beds WHERE id=?',[$bed1]),'cleaning');equal((int)$db->value('SELECT COUNT(*) FROM admission_transfers WHERE admission_id=?',[$admission]),1);});
+test('Discharge releases assignment but marks bed for cleaning',function()use($admission,$bed2,$db){action('admissions',$admission,'discharge',['discharge_summary'=>'Synthetic discharge summary.']);equal($db->value('SELECT current_bed_id FROM admissions WHERE id=?',[$admission]),null);equal($db->value('SELECT current_patient_id FROM admissions WHERE id=?',[$admission]),null);equal($db->value('SELECT status FROM beds WHERE id=?',[$bed2]),'cleaning');});
+test('Closed admission cannot be discharged twice',fn()=>rejects(fn()=>action('admissions',$admission,'discharge',['discharge_summary'=>'Test'])));
+
+$lab=saveRecord('labs',['patient_id'=>(string)$p1,'encounter_id'=>'','test_name'=>'Synthetic assay','specimen'=>'Test specimen','priority'=>'routine','clinical_details'=>'Test only']);
+actor('lab');
+test('Lab result requires result text',fn()=>rejects(fn()=>action('labs',$lab,'result',['result_text'=>''])));
+test('Lab technician enters a preliminary result',function()use($lab,$db){action('labs',$lab,'result',['result_text'=>'Synthetic test result','units'=>'test units','reference_range'=>'test only','result_flag'=>'not_flagged']);equal($db->value('SELECT status FROM lab_orders WHERE id=?',[$lab]),'resulted');});
+test('Result author cannot release their own result',fn()=>rejects(fn()=>action('labs',$lab,'release',['confirm'=>'1']),'different authorized'));
+actor('lab2');
+test('Independent reviewer can release a result',function()use($lab,$db){action('labs',$lab,'release',['confirm'=>'1']);equal($db->value('SELECT status FROM lab_orders WHERE id=?',[$lab]),'released');});
+test('Released diagnostic results cannot be overwritten',fn()=>rejects(fn()=>action('labs',$lab,'result',['result_text'=>'Overwrite'])));
+actor('pharmacist');
+$stock=['medicine_id'=>(string)$medicine,'batch_number'=>'TEST-01','expires_on'=>date('Y-m-d',strtotime('+1 month')),'quantity_received'=>'4','unit_cost'=>'10.00','supplier_id'=>(string)$supplier];
+$batch1=saveRecord('stock',$stock);$batch2=saveRecord('stock',[...$stock,'batch_number'=>'TEST-02','expires_on'=>date('Y-m-d',strtotime('+2 months')),'quantity_received'=>'5']);
+test('Expired stock cannot be received as available',fn()=>rejects(fn()=>saveRecord('stock',[...$stock,'batch_number'=>'EXPIRED','expires_on'=>'2000-01-01']),'expired'));
+test('Duplicate manufacturer batch is rejected',fn()=>rejects(fn()=>saveRecord('stock',$stock),'already exists'));
+test('Dispensing requires identity and allergy review',fn()=>rejects(fn()=>action('prescriptions',$rx,'dispense'),'confirm'));
+$dispenseKey=Security::requestKey();
+test('Dispensing consumes earliest expiry batches first',function()use($service,$rx,$dispenseKey,$db,$batch1,$batch2){$service->action('prescriptions',$rx,'dispense',['_request_key'=>$dispenseKey,'confirm'=>'1']);equal((int)$db->value('SELECT quantity_available FROM medicine_batches WHERE id=?',[$batch1]),0);equal((int)$db->value('SELECT quantity_available FROM medicine_batches WHERE id=?',[$batch2]),3);equal((int)$db->value('SELECT SUM(quantity) FROM stock_movements WHERE prescription_id=?',[$rx]),-6);});
+test('Retrying the same dispense cannot deduct twice',function()use($service,$rx,$dispenseKey,$db,$batch2){$service->action('prescriptions',$rx,'dispense',['_request_key'=>$dispenseKey,'confirm'=>'1']);equal((int)$db->value('SELECT quantity_available FROM medicine_batches WHERE id=?',[$batch2]),3);});
+test('A second distinct dispense request is blocked',fn()=>rejects(fn()=>action('prescriptions',$rx,'dispense',['confirm'=>'1']),'already been'));
+actor('doctor');$enc2=saveRecord('encounters',['patient_id'=>(string)$p1,'kind'=>'outpatient','chief_complaint'=>'Test only','clinical_notes'=>'Synthetic plan','diagnosis'=>'Test']);$rx2=saveRecord('prescriptions',[...$rxData,'encounter_id'=>(string)$enc2]);actor('pharmacist');
+test('Insufficient stock rolls back all changes',function()use($rx2,$db,$batch2){rejects(fn()=>action('prescriptions',$rx2,'dispense',['confirm'=>'1']),'insufficient');equal((int)$db->value('SELECT quantity_available FROM medicine_batches WHERE id=?',[$batch2]),3);equal($db->value('SELECT status FROM prescriptions WHERE id=?',[$rx2]),'prescribed');});
+test('Stock receipt records are append-only',fn()=>rejects(fn()=>saveRecord('stock',[...$stock,'_version'=>'1'],$batch1),'locked'));
+actor('admin');
+$invoiceInput=['patient_id'=>(string)$p1,'items'=>[['service_id'=>(string)$catalog,'quantity'=>'2','unit_price_minor'=>'1']],'discount'=>'1.50'];
+$invoice=saveRecord('invoices',$invoiceInput);
+test('Invoice total uses authoritative catalog prices',fn()=>equal((int)$db->value('SELECT total_minor FROM invoices WHERE id=?',[$invoice]),25000));
+test('Invoice discount cannot exceed subtotal',fn()=>rejects(fn()=>saveRecord('invoices',[...$invoiceInput,'discount'=>'99999']),'cannot exceed'));
+actor('cashier');
+test('Cashier cannot authorize a discount',fn()=>rejects(fn()=>saveRecord('invoices',$invoiceInput),'administrator'));
+$payment=['invoice_id'=>(string)$invoice,'amount'=>'50.25','method'=>'cash','reference'=>'Test receipt','_request_key'=>Security::requestKey()];
+test('Partial payment updates the invoice balance exactly',function()use($service,$payment,$invoice,$db){$service->save('payments',$payment);equal((int)$db->value('SELECT paid_minor FROM invoices WHERE id=?',[$invoice]),5025);equal($db->value('SELECT status FROM invoices WHERE id=?',[$invoice]),'partial');});
+test('Payment retry is idempotent',function()use($service,$payment,$invoice,$db){$service->save('payments',$payment);equal((int)$db->value('SELECT COUNT(*) FROM payments WHERE invoice_id=?',[$invoice]),1);});
+test('Overpayment is rejected without creating a receipt',function()use($invoice,$db){rejects(fn()=>saveRecord('payments',['invoice_id'=>(string)$invoice,'amount'=>'200.00','method'=>'cash','reference'=>'']),'exceeds');equal((int)$db->value('SELECT COUNT(*) FROM payments WHERE invoice_id=?',[$invoice]),1);});
+test('Final payment marks invoice paid',function()use($invoice,$db){saveRecord('payments',['invoice_id'=>(string)$invoice,'amount'=>'199.75','method'=>'cash','reference'=>'']);equal((int)$db->value('SELECT paid_minor FROM invoices WHERE id=?',[$invoice]),25000);equal($db->value('SELECT status FROM invoices WHERE id=?',[$invoice]),'paid');});
+test('A paid invoice rejects additional payments',fn()=>rejects(fn()=>saveRecord('payments',['invoice_id'=>(string)$invoice,'amount'=>'0.01','method'=>'cash','reference'=>''])));
+actor('admin');
+$po=saveRecord('purchases',['supplier_id'=>(string)$supplier,'medicine_id'=>(string)$medicine,'quantity'=>'10','unit_cost'=>'2.50','expected_on'=>'2030-02-01','notes'=>'Test']);
+test('Purchase totals are calculated on the server',fn()=>equal((int)$db->value('SELECT total_minor FROM purchases WHERE id=?',[$po]),2500));
+test('Purchase cannot be received before approval',fn()=>rejects(fn()=>action('purchases',$po,'receive',['batch_number'=>'PO-01','expires_on'=>'2031-01-01'])));
+test('Purchase receipt creates a batch and stock movement',function()use($po,$db){action('purchases',$po,'approve');action('purchases',$po,'receive',['batch_number'=>'PO-01','expires_on'=>'2031-01-01']);equal($db->value('SELECT status FROM purchases WHERE id=?',[$po]),'received');$batch=(int)$db->value('SELECT batch_id FROM purchases WHERE id=?',[$po]);equal((int)$db->value('SELECT quantity_available FROM medicine_batches WHERE id=?',[$batch]),10);});
+test('Purchase receipt cannot be repeated',fn()=>rejects(fn()=>action('purchases',$po,'receive',['batch_number'=>'PO-02','expires_on'=>'2031-01-01'])));
+$blood=['unit_number'=>'TEST-BLOOD','blood_group'=>'O+','component'=>'red_cells','collected_on'=>date('Y-m-d'),'expires_at'=>date('Y-m-d\TH:i',strtotime('+2 days')),'screening_status'=>'not_recorded','status'=>'available','notes'=>'Test only'];
+test('Unscreened blood cannot be marked available',fn()=>rejects(fn()=>saveRecord('blood',$blood),'documented-screening'));
+test('Expired blood cannot be marked available',fn()=>rejects(fn()=>saveRecord('blood',[...$blood,'screening_status'=>'documented','expires_at'=>'2000-01-01T12:00'])));
+$surgery=['patient_id'=>(string)$p1,'doctor_id'=>(string)$users['doctor'],'procedure_name'=>'Synthetic reservation','theatre'=>'TEST-OR','scheduled_at'=>'2030-04-01T09:00','duration_minutes'=>'60','consent_status'=>'not_recorded','checklist_status'=>'not_recorded','notes'=>'Test'];$surg=saveRecord('surgeries',$surgery);
+test('Overlapping theatre reservations are rejected',fn()=>rejects(fn()=>saveRecord('surgeries',[...$surgery,'doctor_id'=>(string)$users['doctor2'],'scheduled_at'=>'2030-04-01T09:30']),'already booked'));
+test('Surgery completion requires recorded consent and checklist',fn()=>rejects(fn()=>action('surgeries',$surg,'complete'),'document'));
+test('SQL injection-like text is stored as data',function()use($patientData,$db){$attack="Test'); DROP TABLE patients; --";$id=saveRecord('patients',[...$patientData,'name'=>$attack,'national_id'=>'']);equal($db->value('SELECT name FROM patients WHERE id=?',[$id]),$attack);check((int)$db->value('SELECT COUNT(*) FROM patients')>0);});
+test('Output encoding prevents HTML injection',fn()=>equal(e('<script>alert("x")</script>'),'&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;'));
+test('Missing CSRF token is rejected',function(){$_POST=[];rejects(fn()=>Security::verify(),'expired');});
+test('Correct CSRF token is accepted',function(){$_POST=['_csrf'=>Security::token()];Security::verify();});
+test('Audit records the actor, entity, action and field names without clinical text',function()use($db,$users,$p1){
+ $event=$db->one("SELECT * FROM audit_logs WHERE entity='patients' AND entity_id=? AND action='create' ORDER BY id LIMIT 1",[$p1]);
+ check($event!==null,'Patient creation audit event is missing');
+ equal((int)$event['user_id'],$users['admin']);
+ check(in_array('name',json_decode($event['field_names'],true),true));
+ foreach(['sign','transfer','discharge','release','dispense','issue','payment','receive'] as $action) {
+  check((int)$db->value('SELECT COUNT(*) FROM audit_logs WHERE action=?',[$action])>0,'Missing audit action: '.$action);
+ }
+ $fields=implode(' ',array_column($db->all('SELECT field_names FROM audit_logs'),'field_names'));
+ check(!str_contains($fields,'Synthetic assessment')&&!str_contains($fields,'FAKE-TEST-ID'),'Audit contains raw clinical data');
+});
+test('Password validation preserves leading and trailing spaces',fn()=>equal(Validator::password(['password'=>'  meaningful secret  '],'password'),'  meaningful secret  '));
+test('Password validation rejects arrays and null bytes',function(){rejects(fn()=>Validator::password(['password'=>[]],'password'));rejects(fn()=>Validator::password(['password'=>"bad\0value"],'password'));});
+test('Session version revocation invalidates authentication',function()use($db,$users){actor('nurse');$db->update('users',$users['nurse'],['auth_version'=>2]);equal(Auth::user(),null);actor('admin');});
+test('Disabled accounts cannot authenticate',function()use($db,$users,$testPassword){$db->update('users',$users['nurse'],['active'=>0]);check(!Auth::attempt('nurse@example.test',$testPassword));actor('admin');});
+test('Valid credentials authenticate with a regenerated session',function()use($testPassword){check(Auth::attempt('admin@example.test',$testPassword));equal(Auth::user()['role'],'admin');});
+test('Repeated failed sign-ins are rate-limited',function(){$_SERVER['REMOTE_ADDR']='198.51.100.24';for($i=0;$i<8;$i++)check(!Auth::attempt('missing@example.test','wrong'));rejects(fn()=>Auth::attempt('missing@example.test','wrong'),'too many');$_SERVER['REMOTE_ADDR']='127.0.0.1';});
+
+} catch(Throwable $e) {$failures++;$results[]=['name'=>'Suite setup / execution','passed'=>false,'error'=>$e->getMessage(),'location'=>$e->getFile().':'.$e->getLine()];}
+$report=['suite'=>'HMIS domain and security regression','database'=>'SQLite (isolated); MySQL/MariaDB execution not covered','php'=>PHP_VERSION,'tests'=>count($results),'passed'=>count($results)-$failures,'failed'=>$failures,'duration_seconds'=>round(microtime(true)-$started,3),'results'=>$results];
+foreach($results as $r)echo ($r['passed']?'PASS':'FAIL').' '.$r['name'].(isset($r['error'])?' — '.$r['error']:'').PHP_EOL;
+echo PHP_EOL.$report['passed'].' passed; '.$failures.' failed; '.$report['tests']." tests.\n";
+$reportFile=getenv('HMIS_TEST_REPORT');if($reportFile)file_put_contents($reportFile,json_encode($report,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE));
+@unlink($testDb);session_destroy();exit($failures?1:0);

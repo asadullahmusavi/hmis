@@ -1,0 +1,35 @@
+<?php
+declare(strict_types=1);
+namespace App\Support;
+final class View {
+    public static function render(string $template,array $data=[]): void {
+        extract($data,EXTR_SKIP);
+        $user=Auth::user();$modules=require ROOT.'/config/modules.php';$active=$data['active']??'';
+        $title=$data['title']??'Overview';
+        $errors=$_SESSION['errors']??[];$old=$_SESSION['old']??[];$flash=$_SESSION['flash']??null;
+        unset($_SESSION['errors'],$_SESSION['old'],$_SESSION['flash']);
+        ob_start();require ROOT.'/resources/views/'.$template.'.php';$content=ob_get_clean();
+        require ROOT.'/resources/views/'.($user?'layout':'guest').'.php';
+    }
+    public static function label(string $key): string {
+        $map=['mrn'=>'Patient ID','patient_id'=>'Patient','doctor_id'=>'Clinician','department_id'=>'Department','bed_id'=>'Bed','ward_id'=>'Ward','medicine_id'=>'Medicine','supplier_id'=>'Supplier','invoice_id'=>'Invoice','encounter_id'=>'Encounter','date_of_birth'=>'Date of birth','created_at'=>'Recorded','starts_at'=>'Appointment','quantity_available'=>'Available units','unit_cost_minor'=>'Unit cost','total_minor'=>'Total','paid_minor'=>'Paid','price_minor'=>'Price','amount_minor'=>'Amount','record_version'=>'Record version'];
+        return t($map[$key]??ucwords(str_replace('_',' ',$key)));
+    }
+    public static function display(string $key,mixed $value,?array $field=null): string {
+        static $cache=[];
+        if($value===null||$value==='') return '<span class="muted">—</span>';
+        if($key==='national_id') return '<span class="muted">Encrypted · restricted</span>';
+        if($field && $field['type']==='reference') {
+            $id=(int)$value;$table=$field['table'];$col=$field['display'];$ck=$table.':'.$id.':'.$col;
+            if(!array_key_exists($ck,$cache)) $cache[$ck]=Database::get()->value('SELECT `'.$col.'` FROM `'.$table.'` WHERE id=?',[$id])??'#'.$id;
+            return e($table==='encounters'?'#'.$cache[$ck]:$cache[$ck]);
+        }
+        if(str_ends_with($key,'_minor')) return '<span class="numeric">'.e(money((int)$value)).'</span>';
+        if(in_array($key,['status','priority','result_flag'],true)) return badge($value);
+        if($key==='mrn'||$key==='number'||$key==='receipt_number') return '<span class="record-code" dir="ltr">'.e($value).'</span>';
+        if(str_ends_with($key,'_at') || in_array($key,['starts_at','recorded_at'],true)) return '<span dir="ltr" class="numeric">'.e(date('d M Y, H:i',strtotime((string)$value))).'</span>';
+        $text=(string)$value;
+        if(strlen($text)>160) $text=substr($text,0,157).'…';
+        return e($text);
+    }
+}

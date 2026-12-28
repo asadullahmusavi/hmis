@@ -1,0 +1,25 @@
+name: Source and SQLite regression checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install test runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php-cli php-sqlite3
+      - name: PHP syntax
+        run: find app config database public resources scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: JavaScript syntax
+        run: node --check public/assets/app.js
+      - name: Domain and security checks
+        run: php tests/run.php
+      - name: Actual HTTP form and permission checks
+        run: python3 tests/http_smoke.py

@@ -1,0 +1,137 @@
+# Sehat HMIS — Afghanistan
+
+**Version 0.1.0 · Working local evaluation build · 28 December 2026**
+
+A database-backed hospital-management application with a white, responsive interface, Afghanistan registration fields, explicit role permissions, and linked clinical and operational workflows. Built for PHP 8.2+ and XAMPP's MySQL/MariaDB service. No Composer, Node, remote fonts, CDN, or paid API is required to run the application.
+
+> **Not approved for live patient care.** This release is a substantial first implementation, not a complete international-hospital platform or a certified medical system. Use fictional records while evaluating it. Clinical governance, independent security review, MariaDB validation, backup/restore drills, and the release gates in `docs/PRODUCTION-READINESS.md` remain mandatory before any real deployment. There is no diagnostic, treatment, dosing, or transfusion recommendation engine.
+
+## Start on Windows with XAMPP
+
+1. Extract the source archive so this file is at `D:\hmis\README.md`. Another folder is also supported.
+2. Start **MySQL** in the XAMPP control panel. The scripts detect `C:\xampp` or `D:\xampp`.
+3. Open PowerShell and run:
+
+```powershell
+Set-Location D:\hmis
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-xampp.ps1 -Demo
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-xampp.ps1
+```
+
+Open `http://127.0.0.1:8080`. The installer asks for your administrator email and a unique temporary password. Change that password on first sign-in. **There is no shared/default administrator password.**
+
+The installer creates the `hmis` database, 36 application tables, the first administrator, and—when `-Demo` is supplied—64 fictional patient records with linked example workflows. It creates `.env` and a random encryption key. It does not drop tables, reset existing passwords, or overwrite existing patient records. Demo seeding refuses a populated patient/department dataset.
+
+The local PHP web server binds only to `127.0.0.1`. Keep its terminal open; press Ctrl+C to stop it. XAMPP Apache is not needed for this local evaluation route. This is not a hospital-network or Internet deployment command.
+
+### Nonstandard installation or database credentials
+
+```powershell
+# For another XAMPP location:
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-xampp.ps1 -XamppPath E:\xampp -Demo
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-xampp.ps1 -XamppPath E:\xampp -Port 8081
+```
+
+For a non-default MySQL password, database name, host or port, **before the first setup**:
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+Edit `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD`. For training data also set `DEMO_MODE=true`. Leave an initially empty `APP_KEY` blank: the installer generates it once. Never replace a non-empty key on an existing installation. The default `root` account with an empty password is a local XAMPP convenience only, never a production configuration. To create an empty evaluation workspace, omit `-Demo`.
+
+A working PDO MySQL extension is required. Check the installed PHP with:
+
+```powershell
+C:\xampp\php\php.exe scripts\check.php
+```
+
+## What works in this release
+
+| Area | Implemented workflows |
+|---|---|
+| Registration | Patient IDs, optional Tazkira with field encryption, optional phone, father/family name, province/district, estimated or unknown birth date, language and privacy-notice status, search and patient activity view. |
+| Scheduling and clinical records | Clinician appointments with overlap checks, arrival/completion/cancellation, outpatient/emergency/inpatient encounter types, vital signs, allergy records, care notes and addenda, clinician-owned encounters, sign-and-lock. |
+| Admissions | Ward/bed directory, one active admission per patient, occupied-bed conflict protection, bed transfer history, discharge summary, previous bed moved to cleaning. |
+| Laboratory and radiology | Orders, specimen/study progression, preliminary results, units/ranges/manual flags for laboratory results, a second authorized user required for release, released results locked. |
+| Pharmacy | Medicine catalog, batch receipts, expiry tracking, reorder overview, prescriptions linked to encounters, review confirmation before dispensing, earliest-expiry-first stock deductions and movement ledger. |
+| Finance | Service catalog, multi-line invoices, server-calculated prices and integer-minor-unit AFN totals, administrator discounts, partial/full payments, overpayment prevention, printable invoices/receipts, expenses and aggregate CSV reports. |
+| Specialty registers | Theatre scheduling with overlap checks and recorded consent/checklist requirements; maternity, referral and blood-inventory registers. These are not complete specialist clinical systems. |
+| Administration | Staff directory, departments, wards, beds, suppliers, single-line purchase approval/full receipt, equipment/maintenance register, role-based user accounts, password changes, disable/re-enable access, audit event viewer. |
+
+There are **27 module sections**, plus overview, reports, user access, audit and account pages. The application stores records in the database; it is not a static interface or a collection of placeholder dashboards.
+
+### Afghanistan localization
+
+AFN is stored as integer minor units and displayed to two decimal places. The timezone is `Asia/Kabul`. Registration offers 34 province names plus “Not recorded,” optional identity/phone fields and Dari/Pashto/English patient-language choices. The interface has English plus **partial Dari and Pashto translations with RTL layout**. Dates currently use the **Gregorian calendar**. Complete clinical translation, Jalali date entry, terminology governance and local regulatory review are not finished.
+
+### Training records, not actual people
+
+`-Demo` creates 64 fictional patients, 8 departments, 4 wards, 36 beds, 15 active admissions, 79 encounters, today's appointments, preliminary diagnostic orders, prescriptions, stock, invoices/payments, and administrative examples. Counts are initial seed values; they change as you use the application. Names may coincidentally match real people. Addresses, identifiers, prices, clinical text and catalog entries are synthetic or illustrative, not real patient or market data.
+
+The demonstration clinician/department accounts have randomly generated, undistributed passwords. Create named test users in **User access** to test role-specific sign-in and independent diagnostic release. The staff directory itself does not create login access. Do not mix the training database with genuine patient records.
+
+## Workflow checks worth trying
+
+- Register a patient, book a clinician appointment, mark arrival, create an encounter, enter a note, sign it, and add a separate addendum. Signing blocks edits to the original encounter.
+- Admit a patient to an available bed, try assigning the same bed to someone else, transfer to another bed, inspect transfer history, then discharge with a summary.
+- Enter a lab result with one authorized account and release it using a different authorized account. A self-review attempt is rejected. Critical flags are **not** automated notifications.
+- Create an invoice from the service catalog, make two partial payments and try an overpayment. Re-submitting the same payment request must not produce another receipt.
+- Receive an unexpired batch, prescribe through an open encounter, then dispense as a pharmacist after review. Insufficient stock cannot be partially or silently deducted.
+
+## GitHub and the main branch
+
+Repository: `https://github.com/asadullahmusavi/hmis.git`. This project uses **only `main`**.
+
+To install a fresh local copy after the source is published:
+
+```powershell
+git clone --branch main https://github.com/asadullahmusavi/hmis.git D:\hmis
+Set-Location D:\hmis
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-xampp.ps1 -Demo
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-xampp.ps1
+```
+
+For a local clone that is already connected to this repository, review and commit your local changes before pulling updates:
+
+```powershell
+git status
+git pull --ff-only origin main
+```
+
+Never commit `.env`, real patient data, database files, backups, access tokens, or private keys. The included `publish-main.ps1` is a historical helper for the initial publication to an **empty** repository; do not run it against this populated repository. Use normal Git commits and pushes to `main` instead. No force-push or additional branch is needed.
+
+## Tests and verification
+
+The delivered build passed **72 domain/security checks**, **33 real-HTTP form/access checks**, and **64 page smoke checks**. All **37 PHP files** passed syntax checks, and JavaScript syntax was checked. Desktop/mobile/RTL rendering was inspected; the mobile appointment queue was corrected to retain readable names.
+
+These results used **isolated SQLite**, not your MariaDB instance. The environment lacked PDO database drivers, so the PHP runs used the explicitly gated test-only SQLite FFI adapter. The actual XAMPP installer, PowerShell execution and MySQL/MariaDB path were **not run here**. A passing report is not clinical validation or a penetration test. See `docs/TEST-REPORT.md` and the included machine-readable reports for the exact boundary.
+
+For normal developer environments with PDO SQLite:
+
+```powershell
+C:\xampp\php\php.exe tests\run.php
+# Optional HTTP checks require Python 3.10+:
+$env:HMIS_PHP = 'C:\xampp\php\php.exe'
+python tests\http_smoke.py
+```
+
+Tests create temporary databases and do not use the configured hospital database. The FFI adapter is not needed or enabled for normal XAMPP use. A GitHub Actions workflow is included for native PDO SQLite checks; it has not run on the remote repository.
+
+## Backup and documentation
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\backup-local.ps1 -Database hmis
+```
+
+This creates a **plaintext local SQL backup**, prompts for the database password, and never changes the source database. Supply matching connection parameters for non-default settings. Protect backups and a separate copy of `APP_KEY`; test restores into a separate database. Backups are excluded from Git. This script has not been executed on Windows here.
+
+- `docs/ARCHITECTURE.md`: application flow, data relationships, roles and transaction boundaries.
+- `docs/PRODUCTION-READINESS.md`: missing capabilities and deployment/clinical release gates.
+- `docs/TEST-REPORT.md`: executed checks and explicit verification gaps.
+- `docs/XAMPP-APACHE.md`: optional local Apache configuration and troubleshooting.
+- `docs/DATA-DICTIONARY.md`: table and field inventory.
+- `SECURITY.md`: sensitive-data and vulnerability-reporting boundaries.
+
+License: MIT. No real patient data, credentials, external font files or compiled dependencies are distributed.

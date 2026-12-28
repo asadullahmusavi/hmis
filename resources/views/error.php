@@ -1,0 +1,1 @@
+<section class="error-page"><span class="icon-tile purple"><?=icon('alert')?></span><h1><?=e($title)?></h1><p><?=e($message)?></p><a class="button primary" href="/dashboard">Return to overview<?=icon('arrow')?></a></section>

@@ -1,0 +1,7 @@
+{
+  "routes_checked": 64,
+  "page_failures": [],
+  "browser_errors": [],
+  "mobile_overflow": false,
+  "method": "HTTP session integration plus Chromium set_content visual rendering; direct browser URL navigation restricted by environment"
+}
