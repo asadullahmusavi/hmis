@@ -18,6 +18,7 @@ try {
     if($method==='POST' && $path==='/locale') {$l=$_POST['locale']??'en';if(in_array($l,['en','fa','ps'],true)) $_SESSION['locale']=$l;redirect('/dashboard');}
     if((int)Auth::user()['must_change_password'] && !in_array($path,['/account','/account/password'],true)) redirect('/account');
     if($method==='GET' && ($path==='/'||$path==='/dashboard')) {(new HospitalController())->dashboard();exit;}
+    if($path==='/trash'||str_starts_with($path,'/trash/')) {(new \App\Controllers\TrashController())->dispatch($method,$path);exit;}
     if($method==='GET' && $path==='/workspace') {(new WorkspaceController())->index();exit;}
     if($method==='GET' && $path==='/bed-board') {(new BedBoardController())->index();exit;}
     if($method==='POST' && $path==='/bed-board/transfer') {(new BedBoardController())->transfer();exit;}
