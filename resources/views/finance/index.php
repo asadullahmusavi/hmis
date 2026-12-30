@@ -1,7 +1,28 @@
 <?php use App\Support\{Auth,Security}; ?>
 <section class="page-heading"><div><div class="eyebrow">FINANCIAL MANAGEMENT</div><h1>Finance & accounting</h1><p>General ledger, source reconciliation and management reporting · AFN</p></div></section>
 <div class="notice warning">Management accounts only. Completeness depends on posting all sources and reviewed opening balances. Not audited or IFRS-certified.</div>
-<section class="panel workflow-panel finance-panel"><h2>Financial reports & working papers</h2><div class="quick-grid"><?php foreach($reportTypes as $key=>$label):?><a class="quick-card" href="/finance/report?type=<?=e($key)?>"><span class="icon-tile soft"><?=icon('chart')?></span><strong><?=e($label)?></strong><?=icon('arrow')?></a><?php endforeach;?></div></section>
+<section class="panel workflow-panel finance-panel" aria-labelledby="finance-summary">
+<h2 id="finance-summary">Financial performance overview</h2>
+<p>Posted ledger only · AFN · Select a reporting period. Compare with the immediately preceding interval of equal length.</p>
+<form class="report-filters" method="get" action="/finance">
+<div class="field"><label for="finance-from">From</label><input id="finance-from" name="start" type="date" value="<?=e($start)?>" required></div>
+<div class="field"><label for="finance-through">Through</label><input id="finance-through" name="end" type="date" value="<?=e($end)?>" required></div>
+<button class="button primary">Apply period</button></form>
+<div class="quick-grid"><?php foreach($summary['totals'] as $label=>$value):?><div class="quick-card"><div><span><?=e($label)?></span><h3><?=e($value)?></h3></div></div><?php endforeach;?></div>
+<p><?=e($summary['notes'][0])?></p>
+<?php foreach($summary['notes'] as $note):if(str_starts_with($note,'One or both')):?><div class="notice warning"><?=e($note)?></div><?php endif;endforeach;?>
+<a class="button" href="/finance/report?<?=e(http_build_query(['type'=>'analysis','start'=>$start,'end'=>$end]))?>">View comparative analysis</a>
+</section>
+<section class="panel workflow-panel finance-panel"><h2>ACCA-oriented management analysis</h2><p>Review performance, budget exceptions, receivables and close readiness before relying on the ledger.</p>
+<div class="quick-grid"><?php foreach(\App\Services\FinanceAnalysis::REPORTS as $key=>$label):
+$from=$key==='budget_review'?date('Y-m-01',strtotime('first day of last month')):$start;
+$through=$key==='budget_review'?date('Y-m-t',strtotime('first day of last month')):$end; ?>
+<a class="quick-card" href="/finance/report?<?=e(http_build_query(['type'=>$key,'start'=>$from,'end'=>$through]))?>"><span class="icon-tile soft"><?=icon('chart')?></span><strong><?=e($label)?></strong><?=icon('arrow')?></a><?php endforeach;?></div>
+</section>
+<section class="panel workflow-panel finance-panel"><h2>Financial statements & ledger working papers</h2><div class="quick-grid"><?php foreach($reportTypes as $key=>$label):if(isset(\App\Services\FinanceAnalysis::REPORTS[$key]))continue;
+$from=$key==='budget'?date('Y-m-01',strtotime('first day of last month')):$start;
+$through=$key==='budget'?date('Y-m-t',strtotime('first day of last month')):$end;?>
+<a class="quick-card" href="/finance/report?<?=e(http_build_query(['type'=>$key,'start'=>$from,'end'=>$through]))?>"><span class="icon-tile soft"><?=icon('chart')?></span><strong><?=e($label)?></strong><?=icon('arrow')?></a><?php endforeach;?></div></section>
 <section class="panel workflow-panel"><h2>Source posting queue</h2><p>Review legacy and newly recorded sources before posting. Expenses are accrued until settlement is evidenced. Post invoices before receipts.</p>
 <?php foreach($unposted as $type=>$sources):?><h3><?=e(ucfirst($type))?> · first 100 unposted</h3><div class="table-scroll"><table><thead><tr><th>Record</th><th>Date</th><th>Amount</th><th>Action</th></tr></thead><tbody><?php foreach($sources as $s):?><tr><td><a href="/modules/<?=e($type==='expense'?'expenses':$type.'s')?>/<?=$s['id']?>">#<?=$s['id']?></a></td><td><?=e($s['source_date'])?></td><td><?=e(money($s['amount_minor']))?></td><td><?php if(Auth::can('finance.post')):?><form method="post" action="/finance/import"><?=csrf()?><input type="hidden" name="id" value="<?=$s['id']?>"><input type="hidden" name="source_type" value="<?=e($type)?>"><button class="button compact">Post source</button></form><?php endif;?></td></tr><?php endforeach;?></tbody></table></div><?php endforeach;?></section>
 <?php if(Auth::can('finance.prepare')):?><section class="panel workflow-panel"><h2>Prepare journal voucher</h2><p>Use non-control accounts only. Independent approval is required. Cash and bank accounts may be used for evidenced settlements, funding and transfers.</p><form method="post" action="/finance/draft" class="stack-form"><?=csrf()?><input type="hidden" name="_request_key" value="<?=e(Security::requestKey())?>"><div class="field"><label for="jdate">Accounting date</label><input id="jdate" name="journal_date" type="date" value="<?=e(date('Y-m-d'))?>" required></div><div class="field"><label for="jmemo">Narration / supporting document reference</label><input id="jmemo" name="memo" maxlength="500" required></div><div class="field"><label for="jflow">Cash movement class</label><select id="jflow" name="cash_flow"><?php foreach(['unclassified','operating','investing','financing','transfer'] as $flow):?><option><?=e($flow)?></option><?php endforeach;?></select></div>

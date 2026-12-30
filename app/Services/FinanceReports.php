@@ -46,7 +46,9 @@ final class FinanceReports {
             $total=0;
             foreach($this->db->all("SELECT i.id,i.number,i.created_at,i.total_minor,COALESCE(SUM(p.amount_minor),0) AS received FROM invoices i LEFT JOIN payments p ON p.invoice_id=i.id AND p.created_at<? WHERE i.created_at<? AND i.status<>'void' GROUP BY i.id,i.number,i.created_at,i.total_minor ORDER BY i.created_at,i.id",[date('Y-m-d',strtotime($end.' +1 day')),date('Y-m-d',strtotime($end.' +1 day'))]) as $i){$v=(int)$i['total_minor']-(int)$i['received'];if($v===0)continue;$total+=$v;$rows[]=[$i['number'],substr($i['created_at'],0,10),money($i['total_minor']),money($i['received']),money($v),(string)max(0,(int)((strtotime($end)-strtotime(substr($i['created_at'],0,10)))/86400))];}
             $totals=['Operational receivables'=>money($total)];$notes[]='Operational register, including unposted invoices and receipts. Age is measured from issue, not a contractual due date.';break;
-        default:throw new ValidationException(['Unknown finance report.']);
+        default:
+            if(isset(FinanceAnalysis::REPORTS[$type]))return (new FinanceAnalysis($this))->report($type,$start,$end);
+            throw new ValidationException(['Unknown finance report.']);
         }
         return compact('headers','rows','totals','notes');
     }

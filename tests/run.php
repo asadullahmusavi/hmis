@@ -144,6 +144,78 @@ test('Disabled accounts cannot authenticate',function()use($db,$users,$testPassw
 test('Valid credentials authenticate with a regenerated session',function()use($testPassword){check(Auth::attempt('admin@example.test',$testPassword));equal(Auth::user()['role'],'admin');});
 test('Repeated failed sign-ins are rate-limited',function(){$_SERVER['REMOTE_ADDR']='198.51.100.24';for($i=0;$i<8;$i++)check(!Auth::attempt('missing@example.test','wrong'));rejects(fn()=>Auth::attempt('missing@example.test','wrong'),'too many');$_SERVER['REMOTE_ADDR']='127.0.0.1';});
 
+/* Finance analytics: fixtures use the same isolated database and normal ledger APIs. */
+\App\Support\FinanceMigration::run();
+$fl=new \App\Services\FinanceLedger();
+$fr=new \App\Services\FinanceReports();
+actor('cashier');
+$makeJournal=function(string $date,string $memo,string $flow,array $lines)use($fl):int{
+    return $fl->draft(['_request_key'=>Security::requestKey(),'journal_date'=>$date,'memo'=>$memo,'cash_flow'=>$flow,'lines'=>$lines]);
+};
+$capital=$makeJournal('2025-01-01','Synthetic capital evidence','financing',[
+    ['account'=>'1000','debit'=>'1000.00'],['account'=>'3000','credit'=>'1000.00'],
+]);
+$expenseDraft=$makeJournal('2025-02-05','Synthetic expense evidence','operating',[
+    ['account'=>'5100','debit'=>'200.00'],['account'=>'1000','credit'=>'200.00'],
+]);
+$incomeDraft=$makeJournal('2025-02-08','Synthetic operating income','operating',[
+    ['account'=>'1000','debit'=>'500.00'],['account'=>'4100','credit'=>'500.00'],
+]);
+actor('admin');
+$fl->post($capital);$fl->post($expenseDraft);$fl->post($incomeDraft);
+$fl->budget(['period'=>'2025-02','account'=>'5100','amount'=>'250.00']);
+test('Finance comparative report calculates net result and margin from posted journals',function()use($fr){
+    $r=$fr->report('analysis','2025-02-01','2025-02-28');
+    equal($r['totals']['Net income'],money(50000));
+    equal($r['totals']['Expenses'],money(20000));
+    equal($r['totals']['Surplus / (deficit)'],money(30000));
+    equal($r['totals']['Closing cash'],money(130000));
+    equal($r['totals']['Net surplus margin'],'60.00%');
+    check(str_contains($r['notes'][0],'2025-01-04 to 2025-01-31'));
+});
+test('Finance report does not invent ratios with zero income',function()use($fr){
+    $r=$fr->report('analysis','2025-01-01','2025-01-31');
+    equal($r['totals']['Net surplus margin'],'N/A');
+});
+test('Finance monthly trend includes empty months and reconciles cash movement',function()use($fr){
+    $r=$fr->report('trend','2025-01-01','2025-03-31');
+    equal(count($r['rows']),3);
+    equal($r['rows'][1][3],money(30000));equal($r['rows'][2][6],'0');
+    equal($r['totals']['Net cash movement'],money(130000));
+});
+test('Finance budget review distinguishes absent budgets from zero and calculates favorable expense variance',function()use($fr){
+    $r=$fr->report('budget_review','2025-02-01','2025-02-28');
+    equal($r['totals']['Matched favorable / (adverse)'],money(5000));
+    equal($r['totals']['Unbudgeted income (net)'],money(50000));
+    equal($r['totals']['Unbudgeted account-months'],'1');
+    equal($r['rows'][0][2],'Not set');
+    equal($r['rows'][1][5],'20.00%');
+});
+test('Finance rejects reversed dates and partial-month budget comparisons',function()use($fr){
+    rejects(fn()=>$fr->report('analysis','2025-03-01','2025-02-01'));
+    rejects(fn()=>$fr->report('budget_review','2025-02-02','2025-02-28'));
+});
+test('Finance aging shows operational and GL amounts separately until all receipts are posted',function()use($fl,$fr,$invoice,$db){
+    $end=date('Y-m-d');
+    $fl->import('invoice',$invoice);
+    $r=$fr->report('aging',$end,$end);
+    equal($r['totals']['Operational net receivables'],money(0));
+    equal($r['totals']['GL control account 1100'],money(25000));
+    equal($r['totals']['Operational less GL'],money(-25000));
+    foreach($db->all('SELECT id FROM payments WHERE invoice_id=?',[$invoice]) as $p)$fl->import('payment',(int)$p['id']);
+    $r=$fr->report('aging',$end,$end);
+    equal($r['totals']['Operational less GL'],money(0));
+});
+test('Finance control report identifies integrity checks without modifying journal records',function()use($fr,$db){
+    $before=$db->value('SELECT COUNT(*) FROM finance_journals');
+    $r=$fr->report('controls','2025-01-01',date('Y-m-d'));
+    $byName=array_column($r['rows'],1,0);
+    equal($byName['Unbalanced or incomplete posted journals'],'0');
+    equal($byName['Manual journals without independent approval'],'0');
+    equal($byName['Trial balance difference'],money(0));
+    equal($db->value('SELECT COUNT(*) FROM finance_journals'),$before);
+});
+
 } catch(Throwable $e) {$failures++;$results[]=['name'=>'Suite setup / execution','passed'=>false,'error'=>$e->getMessage(),'location'=>$e->getFile().':'.$e->getLine()];}
 $report=['suite'=>'HMIS domain and security regression','database'=>'SQLite (isolated); MySQL/MariaDB execution not covered','php'=>PHP_VERSION,'tests'=>count($results),'passed'=>count($results)-$failures,'failed'=>$failures,'duration_seconds'=>round(microtime(true)-$started,3),'results'=>$results];
 foreach($results as $r)echo ($r['passed']?'PASS':'FAIL').' '.$r['name'].(isset($r['error'])?' — '.$r['error']:'').PHP_EOL;

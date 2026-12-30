@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 namespace App\Controllers;
-use App\Services\{FinanceLedger,FinanceReports};
+use App\Services\{FinanceLedger,FinanceReports,FinanceAnalysis};
 use App\Support\{Auth,Audit,Database,FinanceMigration,Validator,ValidationException,View};
 final class FinanceController {
-    private const REPORTS=['trial'=>'Trial balance','profit'=>'Income and expenditure statement','position'=>'Statement of financial position','cash'=>'Cash movement statement','ledger'=>'General ledger activity','budget'=>'Budget variance','receivables'=>'Patient receivables schedule'];
+    private const REPORTS=['trial'=>'Trial balance','profit'=>'Income and expenditure statement','position'=>'Statement of financial position','cash'=>'Cash movement statement','ledger'=>'General ledger activity','budget'=>'Budget variance','receivables'=>'Patient receivables schedule']+FinanceAnalysis::REPORTS;
     public function handle(string $method,string $path):void{
         Auth::require('finance.view');
         if(!FinanceMigration::ready()){View::render('finance/setup',['title'=>'Finance setup','active'=>'finance']);return;}
@@ -45,8 +45,8 @@ final class FinanceController {
             View::render('finance/report',compact('report','type','start','end')+['reportTitle'=>self::REPORTS[$type],'reportTypes'=>self::REPORTS,'title'=>self::REPORTS[$type],'active'=>'finance']);return;
         }
         if($path!=='/finance'){http_response_code(404);throw new ValidationException(['Unknown finance page.']);}
-        $accounts=$ledger->accounts();$journals=$db->all('SELECT * FROM finance_journals ORDER BY id DESC LIMIT 100');$periods=$db->all('SELECT * FROM finance_periods ORDER BY period_key DESC LIMIT 24');$unposted=$reports->unposted();$reportTypes=self::REPORTS;
-        View::render('finance/index',compact('accounts','journals','periods','unposted','reportTypes','start','end')+['title'=>'Finance & accounting','active'=>'finance']);
+        $accounts=$ledger->accounts();$journals=$db->all('SELECT * FROM finance_journals ORDER BY id DESC LIMIT 100');$periods=$db->all('SELECT * FROM finance_periods ORDER BY period_key DESC LIMIT 24');$unposted=$reports->unposted();$reportTypes=self::REPORTS;$summary=$reports->report('analysis',$start,$end);
+        View::render('finance/index',compact('accounts','journals','periods','unposted','reportTypes','start','end','summary')+['title'=>'Finance & accounting','active'=>'finance']);
     }
     private function id():int{$id=$_POST['id']??null;if(!is_string($id)||!ctype_digit($id)||(int)$id<1)throw new ValidationException(['Invalid record ID.']);return (int)$id;}
 }

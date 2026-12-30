@@ -58,7 +58,7 @@ C:\xampp\php\php.exe scripts\check.php
 | Admissions | Ward/bed directory, one active admission per patient, occupied-bed conflict protection, bed transfer history, discharge summary, previous bed moved to cleaning. |
 | Laboratory and radiology | Orders, specimen/study progression, preliminary results, units/ranges/manual flags for laboratory results, a second authorized user required for release, released results locked. |
 | Pharmacy | Medicine catalog, batch receipts, expiry tracking, reorder overview, prescriptions linked to encounters, review confirmation before dispensing, earliest-expiry-first stock deductions and movement ledger. |
-| Finance | Service catalog, multi-line invoices, server-calculated prices and integer-minor-unit AFN totals, administrator discounts, partial/full payments, overpayment prevention, printable invoices/receipts, expenses and aggregate CSV reports. |
+| Finance | Service catalog, invoices, discounts, payments, expenses, controlled double-entry ledger and budgets. ACCA-oriented management working papers include comparative performance, ratios, monthly trends, receivables aging and GL reconciliation, budget exceptions and close-readiness checks. See [Finance](docs/FINANCE.md). |
 | Specialty registers | Theatre scheduling with overlap checks and recorded consent/checklist requirements; maternity, referral and blood-inventory registers. These are not complete specialist clinical systems. |
 | Administration | Staff directory, departments, wards, beds, suppliers, single-line purchase approval/full receipt, equipment/maintenance register, role-based user accounts, password changes, disable/re-enable access, audit event viewer. |
 
@@ -138,3 +138,21 @@ This creates a **plaintext local SQL backup**, prompts for the database password
 - `SECURITY.md`: sensitive-data and vulnerability-reporting boundaries.
 
 License: MIT. No real patient data, credentials, external font files or compiled dependencies are distributed.
+
+
+### Update an existing finance installation (local evaluation)
+
+Stop the running PHP server, keep MySQL running and back up the database.
+From the existing repository, use a fast-forward pull. If finance setup is
+not yet installed, run the existing CLI upgrade after the backup; this only
+creates the finance tables and starter accounts.
+
+```powershell
+Set-Location D:\hmis
+git pull --ff-only origin main
+# Only if the finance schema is not installed:
+# C:\xampp\php\php.exe scripts\upgrade-finance.php
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-xampp.ps1 -Port 5000
+```
+
+Open http://127.0.0.1:5000/finance. The analysis upgrade itself requires no new migration.
