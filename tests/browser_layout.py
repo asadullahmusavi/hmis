@@ -89,11 +89,14 @@ def run_browser_checks(base, cookies, check):
                 cards:getComputedStyle(metrics).gridTemplateColumns.split(' ').length,
                 panels:getComputedStyle(ops).gridTemplateColumns.split(' ').length,
                 fits:document.documentElement.scrollWidth<=innerWidth+2,
-                blue:getComputedStyle(document.querySelector('.command-heading .primary')).backgroundColor
+                blue:getComputedStyle(document.querySelector('.command-heading .primary')).backgroundColor,
+                gloss:getComputedStyle(document.querySelector('.command-heading .primary')).backgroundImage,
+                theme:[...document.styleSheets].some(s=>s.href&&s.href.includes('/assets/cmyk.css')),
+                metricAccent:getComputedStyle(document.querySelector('.command-metric[data-metric-kind="capacity"]')).borderTopColor
             };
         """)
-        check("Browser desktop: white navigation, blue actions, four metrics and three panels",
-              bool(desktop and desktop["white"]=="rgb(255, 255, 255)" and desktop["blue"]=="rgb(52, 88, 141)" and desktop["cards"]==4 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
+        check("Browser desktop: white navigation, accessible cyan actions, glossy CMYK theme, four metrics and three panels",
+              bool(desktop and desktop["white"]=="rgb(255, 255, 255)" and desktop["blue"]=="rgb(0, 103, 134)" and "linear-gradient" in desktop["gloss"] and desktop["theme"] and desktop["metricAccent"]=="rgb(0, 174, 239)" and desktop["cards"]==4 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
         tab = execute("""
             const buttons=document.querySelectorAll('[data-schedule-select]');
             if(buttons.length!==2)return false;

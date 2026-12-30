@@ -238,7 +238,26 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
                 code, html, _, _ = client.request("/modules/"+key+"?view=cards")
                 check("Shared card workspace loads: "+key, code==200 and 'class="view-switch"' in html)
             check("Patient form groups identity and contact fields", 'Patient identity' in client.request("/modules/patients/create")[1] and 'Contact information' in client.request("/modules/patients/create")[1])
-            for asset in ["workspace.css","workspace.js","bed-board.js"]:
+            # Both shells load the theme locally; verify the contrast of its source palette.
+            for route in ["/dashboard","/modules/patients","/bed-board","/accounting"]:
+                check("Shared CMYK theme on "+route, '/assets/cmyk.css?v=1' in client.request(route)[1])
+            theme_source = (ROOT/"public"/"assets"/"workspace.css").read_text(encoding="utf-8") + "\n" + (ROOT/"public"/"assets"/"cmyk.css").read_text(encoding="utf-8")
+            tokens = dict(re.findall(r"(--[a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;", theme_source))
+            def luminance(value):
+                channels = [int(value[i:i+2], 16)/255 for i in (1,3,5)]
+                linear = [v/12.92 if v<=0.04045 else ((v+0.055)/1.055)**2.4 for v in channels]
+                return sum(a*b for a,b in zip(linear,(0.2126,0.7152,0.0722)))
+            for foreground, background, threshold in [
+                ("--ink","#ffffff",4.5),("--muted","#ffffff",4.5),
+                ("#ffffff","--primary",4.5),("#ffffff","--gloss-top",4.5),
+                ("#ffffff","--primary-hover",4.5),("--link-ink","--info-bg",4.5),
+                ("--success-ink","--success-bg",4.5),("--warning-ink","--warning-bg",4.5),
+                ("--danger-ink","--danger-bg",4.5),("--control-line","#ffffff",3.0),
+            ]:
+                light,dark = sorted([luminance(tokens.get(foreground,foreground)),luminance(tokens.get(background,background))],reverse=True)
+                ratio=(light+0.05)/(dark+0.05)
+                check("Theme contrast "+foreground+" / "+background,ratio>=threshold,f"{ratio:.2f}:1")
+            for asset in ["workspace.css","cmyk.css","workspace.js","bed-board.js"]:
                 check("Stage 3 local asset is served: "+asset, client.request("/assets/"+asset)[0]==200)
             if shutil.which("node"):
                 for asset in ["workspace.js","bed-board.js"]:
@@ -261,7 +280,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Manager command center omits unauthorized patient queue", code==200 and 'Ward capacity' in html and 'care-queue-panel' not in html and 'HTTP synthetic' not in html)
             code, html, _, _ = lab.request("/dashboard")
             check("Lab command center uses permitted metrics only", code==200 and 'Laboratory workspace' in html and 'Bed occupancy' not in html and 'care-queue-panel' not in html)
-            check("All modules share the command center design asset", 'workspace.css?v=5' in client.request("/modules/patients")[1] and 'workspace.css?v=5' in client.request("/bed-board")[1])
+            check("All modules share the command center design asset", 'workspace.css?v=6' in client.request("/modules/patients")[1] and 'workspace.css?v=6' in client.request("/bed-board")[1])
             # Finance accounting runs only against this temporary SQLite database.
             code, html, _, _=client.request("/finance")
             check("Finance workspace and chart installed",code==200 and 'Chart of accounts' in html)

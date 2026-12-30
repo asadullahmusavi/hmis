@@ -57,7 +57,7 @@ $canRegister=Auth::can('patients.write');
 
     <section class="command-metrics" aria-label="<?=e(t('Hospital summary'))?>">
         <?php foreach ($metrics as $metric): ?>
-            <article class="panel command-metric">
+            <article class="panel command-metric" data-metric-kind="<?=e($metric['kind'])?>">
                 <header><h2><?=icon($metric['icon'])?><?=e(t($metric['label']))?></h2><a class="small-link" href="<?=e($metric['url'])?>"><?=e(t('View'))?><?=icon('chevron')?></a></header>
                 <div class="metric-content">
                     <div class="metric-data">
@@ -68,7 +68,7 @@ $canRegister=Auth::can('patients.write');
                         <?php $percent=$capacity['total']?round(100*$capacity['occupied']/$capacity['total'],1):0; $segments=16; ?>
                         <svg class="metric-gauge segmented-gauge" viewBox="0 0 108 70" role="img" aria-label="<?=e($percent.'% occupied; '.$capacity['available'].' available beds')?>">
                             <?php for($i=0;$i<$segments;$i++):$angle=pi()+($i+.5)*pi()/$segments;$x1=54+36*cos($angle);$y1=59+36*sin($angle);$x2=54+46*cos($angle);$y2=59+46*sin($angle); ?>
-                                <line x1="<?=round($x1,2)?>" y1="<?=round($y1,2)?>" x2="<?=round($x2,2)?>" y2="<?=round($y2,2)?>" stroke="<?=$i<round($segments*$percent/100)?'#365b96':'#e2e8f0'?>" stroke-width="5" stroke-linecap="round"/>
+                                <line x1="<?=round($x1,2)?>" y1="<?=round($y1,2)?>" x2="<?=round($x2,2)?>" y2="<?=round($y2,2)?>" stroke="<?=$i<round($segments*$percent/100)?'#006786':'#e2e8f0'?>" stroke-width="5" stroke-linecap="round"/>
                             <?php endfor; ?>
                             <text x="54" y="47" text-anchor="middle" class="gauge-value"><?=number_format($capacity['available'])?></text>
                             <text x="54" y="59" text-anchor="middle" class="gauge-label">AVAILABLE</text>
@@ -95,7 +95,7 @@ $canRegister=Auth::can('patients.write');
                     <div class="capacity-headline"><strong class="numeric"><?=$capacity['available']?></strong><div><?=e(t('Beds available now'))?><small><?=$capacity['total']?> <?=e(t('Total beds'))?></small></div></div>
                     <?php if ($capacity['total']>0): ?>
                         <svg class="capacity-segments" viewBox="0 0 100 5" preserveAspectRatio="none" role="img" aria-label="<?=e($capacity['occupied'].' '.t('Occupied').', '.$capacity['available'].' '.t('Available').', '.$capacity['cleaning'].' '.t('Cleaning').', '.$capacity['other'].' '.t('Unavailable'))?>">
-                            <?php $offset=0;foreach(['occupied'=>'#365b96','available'=>'#85bba8','cleaning'=>'#d9ad62','other'=>'#c6cdd7'] as $key=>$color): $width=100*$capacity[$key]/$capacity['total'];if($width>0): ?>
+                            <?php $offset=0;foreach(['occupied'=>'#006786','available'=>'#13805b','cleaning'=>'#9a6b00','other'=>'#667684'] as $key=>$color): $width=100*$capacity[$key]/$capacity['total'];if($width>0): ?>
                                 <rect x="<?=e($offset)?>" y="0" width="<?=e($width)?>" height="5" fill="<?=e($color)?>"/>
                             <?php endif;$offset+=$width;endforeach; ?>
                         </svg>
@@ -114,7 +114,7 @@ $canRegister=Auth::can('patients.write');
                             <a class="ward-column" href="/bed-board?ward=<?=$ward['id']?>" aria-label="<?=e($ward['name'].': '.$percent.'% occupied, '.$ward['available'].' beds available')?>">
                                 <strong class="ward-column-value numeric"><?=$percent?>%</strong>
                                 <svg class="ward-column-bars" viewBox="0 0 24 76" aria-hidden="true">
-                                    <?php for($i=0;$i<12;$i++): ?><rect x="3" y="<?=2+$i*6?>" width="18" height="3.5" rx="1.1" fill="<?=$i>=12-$filled?'#5b7eaf':'#e5eaf1'?>"/><?php endfor; ?>
+                                    <?php for($i=0;$i<12;$i++): ?><rect x="3" y="<?=2+$i*6?>" width="18" height="3.5" rx="1.1" fill="<?=$i>=12-$filled?'#006786':'#e5eaf1'?>"/><?php endfor; ?>
                                 </svg>
                                 <strong class="ward-column-name" dir="auto"><?=e($ward['name'])?></strong><small><?=$ward['available']?> free</small>
                             </a>
@@ -196,7 +196,7 @@ $canRegister=Auth::can('patients.write');
                 <svg class="activity-bars" viewBox="0 0 350 120" role="img" aria-label="<?=e(implode(', ',array_map(fn($a)=>$a['label'].' '.$a['count'],$activity)))?>">
                     <line x1="9" x2="341" y1="93" y2="93" stroke="#e2e7ee"/>
                     <?php foreach($activity as $i=>$day): $h=70*$day['count']/$max;$x=16+$i*48; ?>
-                        <?php if($h>0): ?><rect x="<?=$x?>" y="<?=93-$h?>" width="30" height="<?=$h?>" rx="4" fill="<?=$i===6?'#365b96':'#b9cae2'?>"/><?php endif; ?>
+                        <?php if($h>0): ?><rect x="<?=$x?>" y="<?=93-$h?>" width="30" height="<?=$h?>" rx="4" fill="<?=$i===6?'#006786':'#66b8d0'?>"/><?php endif; ?>
                         <text x="<?=$x+15?>" y="<?=max(10,87-$h)?>" text-anchor="middle" class="chart-count"><?=$day['count']?></text>
                         <text x="<?=$x+15?>" y="111" text-anchor="middle" class="chart-day"><?=e($day['label'])?></text>
                     <?php endforeach; ?>

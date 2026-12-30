@@ -1,17 +1,34 @@
-# Sehat HMIS — light command center
+# Sehat HMIS — CMYK-inspired light command center
 
-The supplied visual reference drives this release: a compact white sidebar,
-white record surfaces, a restrained blue primary accent, thin borders and
-small, consistent controls. The old dark workspace palette was removed.
+A delicate, glossy screen theme retains the compact white sidebar, white
+record surfaces and established workflows. Fine one-pixel borders, controlled
+highlights and thin category accents create a consistent visual language
+without placing saturated colors behind clinical record text.
+
+The screen colors are sRGB approximations of the print CMYK family, not
+a calibrated print color profile. The bright decorative accents are cyan
+#00aeef, magenta #ec008c, yellow #fff200 and key #231f20. High-contrast
+companion colors carry text, controls and explicitly labeled statuses.
+Decorative category accents do not encode urgency or clinical conditions.
 
 ## Design rules
 
-- Background #f8f9fb (white on the command center), surface #ffffff, primary
-  #34588d, main text #192735, secondary text #5a6879, border #e1e6ed.
+- Canvas #f4f8fa, surface #ffffff, primary #006786, hover #004e69,
+  main text #231f20, secondary text #4b5867, decorative border #d5dfe6.
+  Interactive field/control borders use #748696. The lightest primary
+  gradient stop #007797 has approximately 5.14:1 contrast with white text.
+- Status text/background pairs: information #005c7a/#e8f7fb; success
+  #006847/#e5f7ee; caution #765000/#fff8cd; error #a10043/#fff0f7.
+  All four text pairs exceed 4.5:1. Status colors continue to have labels.
+- Bed occupancy, availability, cleaning, blocked and unknown retain distinct
+  meanings across charts, legend, board and review; no state logic changes.
 - One type scale: 27px page titles, 16px panel titles, 14px body, 12–13px
   labels and compact metadata. A 4/8/12/16/20/24/32px spacing scale.
-- One shared component layer, workspace.css, loaded on authenticated pages
-  and sign-in. The earlier app.css remains the base and print fallback.
+- The shared workspace.css owns layout and foundational tokens. The final
+  screen-only cmyk.css layer owns gloss, CMYK accents, contrast refinements
+  and shared finance aliases. Both authenticated and guest shells load it;
+  accounting loads its finance layer before it. The earlier app.css remains
+  the base and print fallback. No remote dependencies or fonts.
 - Sidebar exposes frequent authorized actions directly; the rest remain
   grouped and discoverable by search and module directory.
 - Responsive grids collapse on tablet and mobile. Native form fields and
@@ -72,3 +89,11 @@ Each recorded event is linked to its source record. Exact times are available
 in the expandable agenda, with 15-minute rounding used only for the visual
 bar geometry. Overlapping visual intervals are separated into lanes. The
 timeline scrolls internally rather than overflowing the mobile page.
+
+## CMYK refresh verification
+
+HTTP checks verify shared theme delivery and calculate contrast for named palette pairs;
+optional browser checks verify the actual primary gradient, dashboard accent, and
+existing responsive interactions. These tests do not establish full WCAG compliance
+or clinical production readiness. Print media, RTL support, role boundaries,
+existing form validation, transaction logic and database schema are preserved.

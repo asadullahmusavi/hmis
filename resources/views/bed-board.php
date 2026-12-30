@@ -84,7 +84,7 @@ $boardUrl=static function(array $changes=[])use($boardParams):string {
             <div><strong class="capacity-big numeric"><?=number_format($counts['total'])?></strong><small><?=$counts['occupied']?> in use</small></div>
             <svg class="capacity-ring" viewBox="0 0 74 74" role="img" aria-label="<?=e($occupancy.'% occupied')?>">
                 <circle cx="37" cy="37" r="30" fill="none" stroke="#edf1f6" stroke-width="6"/>
-                <?php if($occupancy>0): ?><circle cx="37" cy="37" r="30" fill="none" stroke="#34588d" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="<?=$occupancy?> 100" transform="rotate(-90 37 37)"/><?php endif; ?>
+                <?php if($occupancy>0): ?><circle cx="37" cy="37" r="30" fill="none" stroke="#006786" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="<?=$occupancy?> 100" transform="rotate(-90 37 37)"/><?php endif; ?>
                 <text x="37" y="35" text-anchor="middle" class="capacity-ring-number"><?=$occupancy?>%</text>
                 <text x="37" y="46" text-anchor="middle" class="capacity-ring-label">In use</text>
             </svg>
