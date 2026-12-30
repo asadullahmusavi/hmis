@@ -19,19 +19,16 @@ jobs:
           MARIADB_DATABASE: hmis_accounting_test
           MARIADB_USER: hmis_test
           MARIADB_PASSWORD: isolated-ci-finance
-        ports:
-          - 3306/tcp
+        ports: ['3306/tcp']
         options: >-
           --health-cmd "healthcheck.sh --connect --innodb_initialized"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
+          --health-interval 10s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Reconstruct verified candidate while preserving the latest theme
+      - name: Reconstruct exact candidate and verify preserved HCI files
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -39,8 +36,8 @@ jobs:
           python3 - <<'PY'
           import base64, hashlib, json, lzma, os, pathlib, subprocess
           def git(*args):return subprocess.check_output(['git',*args],text=True).strip()
-          theme='cc67bbb8b0060923f75c1150855a6dbb6a2d0f38'
-          assert git('diff','--name-only',theme,'HEAD').splitlines()==['.github/workflows/prepare-finance-access.yml'], 'Application base changed: inspect before retrying'
+          base='e8231e8b48da9c470282bb260b10634434cfb3f0'
+          assert git('diff','--name-only',base,'HEAD').splitlines()==['.github/workflows/prepare-finance-access.yml'], 'New application changes: inspect before retrying'
           def blob(sha):
               obj=json.loads(subprocess.check_output(['gh','api',f'repos/{os.environ["GH_REPO"]}/git/blobs/{sha}']))
               block=base64.b64decode(obj['content'])
@@ -51,12 +48,12 @@ jobs:
           assert hashlib.sha256(patch).hexdigest()=='c0b4e4a85e8de664b5d104cbc6d7388123a20dab99dbf6af03803b048a8e1e7b'
           pathlib.Path('.git/finance-access.patch').write_bytes(patch)
           subprocess.run(['git','apply','--3way','--index','--unidiff-zero','.git/finance-access.patch'])
-          assert git('diff','--name-only','--diff-filter=U').splitlines()==['resources/views/layout.php'], 'Unexpected conflict: stop without publishing'
+          assert git('diff','--name-only','--diff-filter=U').splitlines()==['resources/views/layout.php'], 'Unexpected conflict'
           p=pathlib.Path('resources/views/layout.php');s=p.read_text()
           assert s.count('<<<<<<< ours\n')==s.count('=======\n')==s.count('>>>>>>> theirs\n')==1
           begin=s.index('<<<<<<< ours\n');middle=s.index('=======\n',begin);end=s.index('>>>>>>> theirs\n',middle)
           ours=s[begin+len('<<<<<<< ours\n'):middle]
-          assert ours.startswith('<head>') and '/assets/cmyk.css?v=1' in ours
+          assert ours.startswith('<head>') and '/assets/cmyk.css?v=1' in ours and '/assets/hci.js?v=1' in ours
           marker='<link rel="stylesheet" href="/assets/cmyk.css?v=1">'
           addition="<?php if(in_array($active,['users','roles','audit'],true)): ?><link rel=\"stylesheet\" href=\"/assets/access.css?v=1\"><?php endif; ?>"
           ours=ours.replace(marker,addition+marker).replace('/assets/finance.css?v=2','/assets/finance.css?v=3')
@@ -66,14 +63,18 @@ jobs:
           assert hashlib.sha256(extra).hexdigest()=='2bff5c8e04342f0f477a93fcb5db2c237d3367cac33b613733f9cf57910e8307'
           pathlib.Path('.git/theme-refinements.patch').write_bytes(extra)
           subprocess.run(['git','apply','--index','.git/theme-refinements.patch'],check=True)
+          p=pathlib.Path('docs/FINANCE-ACCESS-UPGRADE.md');s=p.read_text()
+          s=s.replace('154 existing HTTP checks','171 existing HTTP checks').replace('This upgrade is integrated on theme commit `cc67bbb8b0060923f75c1150855a6dbb6a2d0f38`.','This upgrade preserves theme commit `cc67bbb8b0060923f75c1150855a6dbb6a2d0f38`\nand the newer HCI commit `eb9d8b8cf6298599fb187504739858a5f18310df`.').replace('The final shared theme remains the last stylesheet.','The shared CMYK and HCI layers remain after the new access stylesheet; their\nstyles, scripts, translations, form feedback and navigation changes are preserved.')
+          p.write_text(s);subprocess.run(['git','add',str(p)],check=True)
           subprocess.run(['git','rm','.github/workflows/prepare-finance-access.yml'],check=True)
+          protected=['config/translations.php','docs/DESIGN-SYSTEM.md','public/assets/cmyk.css','public/assets/workspace.css','public/assets/favicon.svg','public/assets/app.js','public/assets/finance.js','public/assets/hci.css','public/assets/hci.js','resources/views/account.php','resources/views/dashboard.php','resources/views/form.php','resources/views/guest.php','resources/views/index.php','resources/views/login.php','resources/views/users.php','resources/views/workspace.php','resources/views/bed-board.php','tests/browser_layout.py','tests/http_smoke.py','database/002_finance.sqlite.sql']
+          assert not git('diff','--cached','--name-only',base,'--',*protected), 'Existing HCI/design/schema changed unexpectedly'
           assert not git('diff','--name-only','--diff-filter=U')
-          protected=['docs/DESIGN-SYSTEM.md','public/assets/cmyk.css','public/assets/workspace.css','public/assets/favicon.svg','resources/views/dashboard.php','resources/views/guest.php','resources/views/bed-board.php','tests/browser_layout.py','tests/http_smoke.py','database/002_finance.sqlite.sql']
-          assert not git('diff','--cached','--name-only',theme,'--',*protected), 'Existing design or schema changed unexpectedly'
           subprocess.run(['git','diff','--cached','--check'],check=True)
-          assert git('write-tree')=='b13b065017c687d49dfe7ff84c25b5473806c139', 'Candidate differs from the reviewed complete tree'
+          assert git('write-tree')=='e859057df02c9b467b0a4e6c8cf854c1ed262afc', 'Unexpected candidate tree'
+          print('Verified: latest design, HCI files and legacy schema preserved; exact candidate matches local tests.')
           PY
-      - name: Install native SQLite and MariaDB runtimes
+      - name: Install native database runtimes
         run: |
           sudo apt-get update
           sudo apt-get install -y php-cli php-sqlite3 php-mysql
@@ -82,7 +83,8 @@ jobs:
           find app config database public resources scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
           node --check public/assets/app.js
           node --check public/assets/finance.js
-      - name: Installer, domain and access checks on native SQLite
+          node --check public/assets/hci.js
+      - name: Installer and domain checks on native SQLite
         run: |
           php tests/installer_credentials.php
           php tests/run.php
@@ -93,7 +95,7 @@ jobs:
           python3 tests/http_smoke.py
           python3 tests/accounting_http.py
           python3 tests/access_http.py
-      - name: Accounting and additive role migration on MariaDB
+      - name: Accounting and role migration on MariaDB
         env:
           HMIS_FINANCE_TEST_MYSQL: '1'
           DB_HOST: '127.0.0.1'
@@ -102,7 +104,7 @@ jobs:
           DB_USERNAME: hmis_test
           DB_PASSWORD: isolated-ci-finance
         run: php tests/accounting.php
-      - name: Save tested tree object without moving any branch
+      - name: Save tested tree without moving any branch
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -117,11 +119,10 @@ jobs:
               if not pathlib.Path(path).exists():e['sha']=None
               else:e['content']=subprocess.check_output(['git','show',':'+path]).decode('utf-8')
               entries.append(e)
-          request={'base_tree':git('rev-parse','HEAD^{tree}'),'tree':entries}
-          pathlib.Path('.git/tree-request.json').write_text(json.dumps(request))
+          pathlib.Path('.git/tree-request.json').write_text(json.dumps({'base_tree':git('rev-parse','HEAD^{tree}'),'tree':entries}))
           tree=json.loads(subprocess.check_output(['gh','api','--method','POST',f'repos/{os.environ["GH_REPO"]}/git/trees','--input','.git/tree-request.json']))['sha']
-          assert tree==git('write-tree')=='b13b065017c687d49dfe7ff84c25b5473806c139'
-          receipt={'base':git('rev-parse','HEAD'),'tree':tree,'preserved_theme':'cc67bbb8b0060923f75c1150855a6dbb6a2d0f38','branch_updated':False}
+          assert tree==git('write-tree')=='e859057df02c9b467b0a4e6c8cf854c1ed262afc'
+          receipt={'base':git('rev-parse','HEAD'),'tree':tree,'preserved_hci':'eb9d8b8cf6298599fb187504739858a5f18310df','branch_updated':False}
           pathlib.Path('candidate-receipt.json').write_text(json.dumps(receipt,indent=2))
           subprocess.run(['git','archive','--format=tar.gz','--output=candidate-source.tar.gz',tree],check=True)
           print(json.dumps(receipt))
