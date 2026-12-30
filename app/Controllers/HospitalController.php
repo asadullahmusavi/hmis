@@ -9,7 +9,6 @@ final class HospitalController {
     public function dashboard(): void {
         Auth::require('dashboard.view');
         $data=(new CommandCenterService())->overview();
-        $data['staffOverview']=Auth::can('staff.view')?(new ClinicalWorkspace())->staff():null;
         View::render('dashboard',$data+['title'=>'Command center','active'=>'dashboard']);
     }
     public function index(string $key): void {
