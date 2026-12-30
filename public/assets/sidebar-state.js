@@ -50,9 +50,10 @@
         if (stored && Number.isFinite(stored.scroll)) {
             nav.scrollTop = Math.min(Math.max(0, stored.scroll), Math.max(0, nav.scrollHeight - nav.clientHeight));
         }
-        revealCurrent();
+        if (!stored || !Number.isFinite(stored.scroll)) revealCurrent();
     };
     restore();
+    nav.addEventListener('scroll', save, {passive: true});
     nav.addEventListener('click', event => {
         if (event.target instanceof Element && event.target.closest('a.nav-item[href]')) save();
     }, true);
@@ -71,7 +72,7 @@
         if (document.body.dataset.workspaceFocus !== 'true') restore();
     });
     document.querySelector('[data-sidebar-toggle]')?.addEventListener('click', () => {
-        if (document.body.classList.contains('sidebar-open') && !filtering) revealCurrent();
+        if (document.body.classList.contains('sidebar-open') && !filtering) restore();
     });
     document.querySelectorAll('form[action="/logout"]').forEach(form => form.addEventListener('submit', () => {
         signingOut = true; memory = {};
