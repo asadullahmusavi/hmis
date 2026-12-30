@@ -1,29 +1,204 @@
-<?php use App\Support\Auth; $finance=Auth::can('reports.finance')||Auth::can('payments.view'); ?>
-<section class="page-heading"><div><div class="eyebrow"><?=e(date('l, d F Y'))?> <span>· <?=e(t('Kabul time'))?></span></div><h1><?=e(t('Hospital overview'))?><span class="heading-dot"></span></h1><p>A clear picture of your hospital, so your teams can focus on care.</p></div><div class="heading-actions"><?php if(Auth::can('appointments.write')): ?><a class="button" href="/modules/appointments/create"><?=icon('calendar')?><?=e(t('Book appointment'))?></a><?php endif; ?><?php if(Auth::can('patients.write')): ?><a class="button primary" href="/modules/patients/create"><?=icon('plus')?><?=e(t('New patient'))?></a><?php endif; ?></div></section>
-<?php require ROOT.'/resources/views/partials/role-workspace.php'; ?>
-<section class="stats-grid" aria-label="Hospital summary">
-<?php $cards=[['label'=>'Today’s appointments','value'=>$stats['appointments'],'icon'=>'calendar','color'=>'purple','caption'=>'Scheduled, arrived, and completed'],['label'=>'Active admissions','value'=>$stats['admissions'],'icon'=>'patients','color'=>'teal','caption'=>'Patients currently admitted'],['label'=>'Available beds','value'=>$stats['beds'],'icon'=>'bed','color'=>'blue','caption'=>'Ready for a new admission'],['label'=>$finance?'Today’s collections':'Registered patients','value'=>$finance?number_format($stats['collections']/100,2):$stats['patients'],'icon'=>$finance?'wallet':'patients','color'=>'amber','caption'=>$finance?'AFN · recorded payments':'All registered patient records']]; foreach($cards as $i=>$card): if(![Auth::can('appointments.view'),Auth::can('admissions.view'),Auth::can('beds.view'),$finance||Auth::can('patients.view')][$i]) continue; ?>
-<article class="stat-card"><div class="stat-top"><span><?=e(t($card['label']))?></span><span class="icon-tile <?=$card['color']?>"><?=icon($card['icon'])?></span></div><div class="stat-number numeric"><?=e($card['value'])?></div><div class="stat-caption"><span class="tiny-dot <?=$card['color']?>"></span><?=e($card['caption'])?></div></article>
-<?php endforeach; ?></section>
-<div class="dashboard-grid">
-<?php if(Auth::can('encounters.view')||Auth::can('reports.operations')): ?><section class="panel activity-panel"><div class="panel-heading"><div><h2><?=e(t('Patient activity'))?></h2><p>Recorded clinical encounters across your hospital</p></div><span class="period-pill"><?=icon('calendar')?><?=e(t('Last 7 days'))?></span></div><div class="chart-meta"><strong><?=e(array_sum(array_column($activity,'count')))?></strong><span>total encounters</span><span class="chart-legend"><i></i> Encounters</span></div>
-<div class="chart" role="img" aria-label="Clinical encounters in the last seven days: <?=e(implode(', ',array_map(fn($a)=>$a['label'].' '.$a['count'],$activity)))?>">
-<?php $max=max(4,max(array_column($activity,'count')));$ceiling=(int)(ceil($max/4)*4); ?>
-<div class="chart-labels"><?php for($i=4;$i>=0;$i--): ?><span><?=e((int)($ceiling*$i/4))?></span><?php endfor; ?></div>
-<svg class="activity-chart" viewBox="0 0 700 180" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7668f0" stop-opacity="0.17"/><stop offset="100%" stop-color="#7668f0" stop-opacity="0.01"/></linearGradient></defs>
-<?php for($i=0;$i<=4;$i++): ?><line x1="0" y1="<?=$i*40+10?>" x2="700" y2="<?=$i*40+10?>" class="gridline"/><?php endfor; ?>
-<?php $points=[];foreach($activity as $i=>$a) $points[]=($i*110+20).','.round(170-($a['count']/$ceiling)*160,2); ?>
-<polygon points="20,170 <?=implode(' ',$points)?> 680,170" fill="url(#chartFill)"/><polyline points="<?=implode(' ',$points)?>" class="chart-line"/>
-<?php foreach($points as $point):[$x,$y]=explode(',',$point);?><circle cx="<?=$x?>" cy="<?=$y?>" r="4" class="chart-point"/><?php endforeach; ?></svg>
-<div class="chart-days"><?php foreach($activity as $a): ?><span class="<?=$a['date']===date('Y-m-d')?'today':''?>"><?=e($a['label'])?></span><?php endforeach; ?></div></div></section><?php endif; ?>
-<section class="panel attention-panel"><div class="panel-heading"><div><h2><?=e(t('Needs attention'))?></h2><p>Keep your next actions in view</p></div><span class="icon-tile soft"><?=icon('alert')?></span></div>
-<?php $alerts=[['key'=>'labs','icon'=>'lab','title'=>'Pending laboratory orders','count'=>$stats['labs'],'caption'=>'Awaiting a verified result','color'=>'purple'],['key'=>'prescriptions','icon'=>'pill','title'=>'Prescriptions to dispense','count'=>$stats['rx'],'caption'=>'Review before dispensing','color'=>'teal'],['key'=>'stock','icon'=>'box','title'=>'Medicines at reorder level','count'=>$stats['low_stock'],'caption'=>'Unexpired available stock','color'=>'amber'],['key'=>'assets','icon'=>'settings','title'=>'Equipment follow-up','count'=>$stats['equipment'],'caption'=>'Maintenance or service due','color'=>'blue']];$shown=0;foreach($alerts as $a):if(!Auth::can($a['key'].'.view'))continue;$shown++; ?>
-<a href="/modules/<?=e($a['key'])?>" class="attention-item"><span class="icon-tile <?=$a['color']?>"><?=icon($a['icon'])?></span><span class="attention-copy"><strong><?=e($a['title'])?></strong><small><?=e($a['caption'])?></small></span><span class="attention-count"><?=e($a['count'])?></span><?=icon('chevron')?></a>
-<?php endforeach;if(!$shown): ?><p class="empty-inline">Your care workspace is ready. Use the navigation to open your assigned sections.</p><?php endif; ?>
-<div class="attention-foot"><?=icon('shield')?><span>Every workflow change is recorded.</span></div></section>
-<?php if(Auth::can('appointments.view')): ?><section class="panel queue-panel"><div class="panel-heading"><div><h2><?=e(t('Today’s care queue'))?></h2><p>Upcoming and checked-in appointments</p></div><a class="text-link" href="/modules/appointments?today=1"><?=e(t('View all'))?><?=icon('arrow')?></a></div><div class="table-scroll"><table><thead><tr><th>Patient</th><th>Clinician</th><th>Time</th><th>Status</th><th><span class="sr-only">Open record</span></th></tr></thead><tbody>
-<?php foreach($queue as $i=>$a): ?><tr><td><a class="person-cell" href="/modules/appointments/<?=$a['id']?>"><span class="patient-avatar avatar-<?=$i%4?>"><?=e(initial($a['patient_name']))?></span><span><strong><?=e($a['patient_name'])?></strong><small dir="ltr"><?=e($a['mrn'])?></small></span></a></td><td><?=e($a['clinician'])?></td><td class="numeric" dir="ltr"><?=e(date('H:i',strtotime($a['starts_at'])))?></td><td><?=badge($a['status'])?></td><td><a class="icon-button" href="/modules/appointments/<?=$a['id']?>" aria-label="Open appointment for <?=e($a['patient_name'])?>"><?=icon('chevron')?></a></td></tr><?php endforeach; ?>
-<?php if(!$queue): ?><tr><td colspan="5" class="empty-cell">No appointments are waiting in today’s queue.</td></tr><?php endif; ?></tbody></table></div></section><?php endif; ?>
-<?php if(Auth::can('beds.view')): ?><section class="panel capacity-panel"><div class="panel-heading"><div><h2><?=e(t('Bed capacity'))?></h2><p>Current occupancy by ward</p></div><?=icon('bed')?></div><?php foreach($wards as $ward): ?><div class="capacity-row"><div><strong><?=e($ward['name'])?></strong><span><b class="numeric"><?=e($ward['occupied'])?></b> / <?=e($ward['total'])?></span></div><progress value="<?=e($ward['occupied'])?>" max="<?=max(1,(int)$ward['total'])?>" aria-label="<?=e($ward['name'])?> occupancy"></progress></div><?php endforeach; ?><a class="capacity-footer" href="/bed-board"><?=e(t('Bed board'))?><?=icon('arrow')?></a></section><?php endif; ?>
+<?php
+use App\Support\Auth;
+$firstName=trim(explode(' ',trim((string)$user['name']))[0]??'');
+$greeting=match(true){(int)date('G')<12=>'Good morning',(int)date('G')<18=>'Good afternoon',default=>'Good evening'};
+$canAdmit=Auth::can('admissions.write');
+$canBook=Auth::can('appointments.write');
+$canRegister=Auth::can('patients.write');
+?>
+<div class="command-center">
+    <header class="command-heading">
+        <div>
+            <h1><?=e(t($greeting))?>, <?=e($firstName?:t('Welcome'))?></h1>
+            <div class="command-date">
+                <time datetime="<?=e(date('Y-m-d'))?>"><?=e(date('l, d F Y'))?></time>
+                <span class="command-dot"></span><span><?=e(t($workspace['title']))?></span>
+                <span class="command-dot"></span><span><?=e(t('Updated'))?> <time dir="ltr"><?=e(date('H:i'))?></time></span>
+            </div>
+        </div>
+        <div class="heading-actions">
+            <?php if ($canBook): ?><a class="button" href="/modules/appointments/create"><?=icon('calendar')?><?=e(t('Book appointment'))?></a><?php endif; ?>
+            <?php if ($canAdmit): ?>
+                <a class="button primary" href="/modules/admissions/create"><?=icon('plus')?><?=e(t('Admit patient'))?></a>
+            <?php elseif ($canRegister): ?>
+                <a class="button primary" href="/modules/patients/create"><?=icon('plus')?><?=e(t('New patient'))?></a>
+            <?php else: ?>
+                <a class="button primary" href="/workspace"><?=icon('grid')?><?=e(t('Module directory'))?></a>
+            <?php endif; ?>
+        </div>
+    </header>
+
+    <?php if ($attention): ?>
+        <section class="panel attention-strip" aria-labelledby="attention-title">
+            <header class="attention-strip-heading">
+                <span class="attention-strip-title" id="attention-title"><?=icon('alert')?><?=e(t('Needs attention'))?> <span class="attention-number"><?=count($attention)?></span></span>
+                <small><?=e(t('Recorded work queues'))?></small>
+            </header>
+            <div class="attention-strip-items">
+                <?php foreach (array_slice($attention,0,3) as $item): ?>
+                    <a class="attention-tile" href="<?=e($item['url'])?>">
+                        <span class="attention-icon"><?=icon($item['icon'])?></span>
+                        <span class="attention-tile-copy">
+                            <strong><?=number_format($item['count'])?> · <?=e(t($item['label']))?></strong>
+                            <small><?=e(t('Open queue'))?> <?=icon('chevron')?></small>
+                        </span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+            <?php if (count($attention)>3): ?><a class="button compact" href="#work-queues"><?=e(t('View all'))?></a><?php endif; ?>
+        </section>
+    <?php else: ?>
+        <section class="panel attention-strip attention-clear">
+            <div><?=icon('check')?><strong><?=e(t('No outstanding items in the monitored queues'))?></strong></div>
+            <a class="text-link" href="#work-queues"><?=e(t('View work queues'))?><?=icon('arrow')?></a>
+        </section>
+    <?php endif; ?>
+
+    <section class="command-metrics" aria-label="<?=e(t('Hospital summary'))?>">
+        <?php foreach ($metrics as $metric): ?>
+            <article class="panel command-metric">
+                <header><h2><?=icon($metric['icon'])?><?=e(t($metric['label']))?></h2><a class="small-link" href="<?=e($metric['url'])?>"><?=e(t('View'))?><?=icon('chevron')?></a></header>
+                <div class="metric-content">
+                    <div class="metric-data">
+                        <div class="metric-value numeric"><strong><?=e($metric['value'])?></strong><?php if($metric['unit']!==''): ?><span><?=e($metric['unit'])?></span><?php endif; ?></div>
+                        <p><?=e($metric['detail'])?></p>
+                    </div>
+                    <?php if ($metric['kind']==='capacity' && $capacity): ?>
+                        <?php $percent=$capacity['total']?round(100*$capacity['occupied']/$capacity['total'],1):0; ?>
+                        <svg class="metric-gauge" viewBox="0 0 100 64" role="img" aria-label="<?=e($capacity['available'].' '.t('Available beds'))?>">
+                            <path d="M10 54 A40 40 0 0 1 90 54" pathLength="100" fill="none" stroke="#e4eaf2" stroke-width="9" stroke-linecap="round"/>
+                            <?php if($percent>0): ?><path d="M10 54 A40 40 0 0 1 90 54" pathLength="100" fill="none" stroke="#365b96" stroke-width="9" stroke-linecap="round" stroke-dasharray="<?=e($percent)?> 100"/><?php endif; ?>
+                            <text x="50" y="45" text-anchor="middle" class="gauge-value"><?=number_format($capacity['available'])?></text>
+                            <text x="50" y="56" text-anchor="middle" class="gauge-label"><?=e(t('Available'))?></text>
+                        </svg>
+                    <?php elseif ($metric['kind']==='appointments' && $appointments): ?>
+                        <div class="metric-breakdown">
+                            <?php foreach (['arrived'=>'Arrived','scheduled'=>'Scheduled','completed'=>'Completed'] as $status=>$label): ?>
+                                <div><span class="mini-status mini-<?=e($status)?>"></span><span><?=e(t($label))?></span><b class="numeric"><?=$appointments[$status]?></b></div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <?php if ($metric['kind']==='finance'): ?><span class="metric-foot"><?=icon('shield')?><?=e(t('Recorded transactions'))?></span><?php endif; ?>
+            </article>
+        <?php endforeach; ?>
+    </section>
+
+    <?php if ($capacity!==null || $appointments!==null || $surgery!==null): ?>
+    <div class="command-operational">
+        <?php if ($capacity!==null): ?>
+            <section class="panel command-panel bed-overview-panel">
+                <header class="command-panel-heading"><h2><?=icon('bed')?><?=e(t('Ward capacity'))?></h2><a class="small-link" href="/bed-board"><?=e(t('View all'))?><?=icon('chevron')?></a></header>
+                <div class="bed-overview-content">
+                    <div class="capacity-headline"><strong class="numeric"><?=$capacity['available']?></strong><div><?=e(t('Beds available now'))?><small><?=$capacity['total']?> <?=e(t('Total beds'))?></small></div></div>
+                    <?php if ($capacity['total']>0): ?>
+                        <svg class="capacity-segments" viewBox="0 0 100 5" preserveAspectRatio="none" role="img" aria-label="<?=e($capacity['occupied'].' '.t('Occupied').', '.$capacity['available'].' '.t('Available').', '.$capacity['cleaning'].' '.t('Cleaning').', '.$capacity['other'].' '.t('Unavailable'))?>">
+                            <?php $offset=0;foreach(['occupied'=>'#365b96','available'=>'#85bba8','cleaning'=>'#d9ad62','other'=>'#c6cdd7'] as $key=>$color): $width=100*$capacity[$key]/$capacity['total'];if($width>0): ?>
+                                <rect x="<?=e($offset)?>" y="0" width="<?=e($width)?>" height="5" fill="<?=e($color)?>"/>
+                            <?php endif;$offset+=$width;endforeach; ?>
+                        </svg>
+                    <?php endif; ?>
+                    <div class="capacity-legend">
+                        <span><i class="legend-occupied"></i><?=e(t('Occupied'))?></span>
+                        <span><i class="legend-available"></i><?=e(t('Available'))?></span>
+                        <span><i class="legend-cleaning"></i><?=e(t('Cleaning'))?></span>
+                        <?php if ($capacity['other']): ?><span><i class="legend-other"></i><?=e(t('Unavailable'))?></span><?php endif; ?>
+                    </div>
+                    <div class="ward-preview-list">
+                        <?php foreach (array_slice($capacity['wards'],0,5) as $ward): ?>
+                            <a class="ward-preview" href="/bed-board?ward=<?=$ward['id']?>">
+                                <div><strong dir="auto"><?=e($ward['name'])?></strong><small><?=$ward['available']?> <?=e(t('Available'))?></small></div>
+                                <progress max="<?=max(1,$ward['total'])?>" value="<?=$ward['occupied']?>" aria-label="<?=e($ward['name'].' '.t('Occupancy'))?>"></progress>
+                                <span class="numeric"><?=$ward['occupied']?>/<?=$ward['total']?></span>
+                            </a>
+                        <?php endforeach; ?>
+                        <?php if (!$capacity['wards']): ?><p class="command-empty"><?=e(t('No wards recorded yet.'))?></p><?php endif; ?>
+                    </div>
+                </div>
+            </section>
+        <?php endif; ?>
+
+        <?php if ($appointments!==null): ?>
+            <section class="panel command-panel care-queue-panel">
+                <header class="command-panel-heading"><h2><?=icon('patients')?><?=e(t('Today’s care queue'))?></h2><a class="small-link" href="/modules/appointments?today=1"><?=e(t('View all'))?><?=icon('chevron')?></a></header>
+                <div class="queue-overview">
+                    <div class="queue-label"><span class="mini-status mini-arrived"></span><?=e(t('Checked in'))?> <strong class="numeric"><?=$appointments['arrived']?></strong><span class="mini-status mini-scheduled"></span><?=e(t('Scheduled'))?> <strong class="numeric"><?=$appointments['scheduled']?></strong></div>
+                    <?php foreach ($appointments['queue'] as $i=>$entry): ?>
+                        <a class="command-queue-row" href="/modules/appointments/<?=$entry['id']?>">
+                            <span class="queue-avatar avatar-tone-<?=$i%3?>"><?=e(initial($entry['patient_name']))?></span>
+                            <span class="queue-person"><strong dir="auto"><?=e($entry['patient_name'])?></strong><small dir="auto"><?=e($entry['clinician'])?> · <span dir="ltr"><?=e($entry['mrn'])?></span></small></span>
+                            <span class="queue-time"><time dir="ltr" class="numeric"><?=e(date('H:i',strtotime($entry['starts_at'])))?></time><?=badge($entry['status'])?></span>
+                        </a>
+                    <?php endforeach; ?>
+                    <?php if (!$appointments['queue']): ?><p class="command-empty"><?=e(t('No appointments are waiting in today’s queue.'))?></p><?php endif; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+
+        <?php if ($appointments!==null || $surgery!==null): ?>
+            <section class="panel command-panel schedule-panel">
+                <header class="command-panel-heading"><h2><?=icon('calendar')?><?=e(t('Today’s schedule'))?></h2><a class="small-link" href="<?=$appointments!==null?'/modules/appointments?today=1':'/modules/surgeries'?>"><?=e(t('View all'))?><?=icon('chevron')?></a></header>
+                <div class="schedule-content">
+                    <div class="schedule-date"><span><?=icon('clock')?><?=e(date('D, d M'))?></span><span><?=e(t('Kabul time'))?></span></div>
+                    <?php
+                    $scheduleGroups=[];
+                    if($appointments!==null)$scheduleGroups['Appointments']=$appointments['schedule'];
+                    if($surgery!==null)$scheduleGroups['Surgery schedule']=$surgery;
+                    ?>
+                    <div class="schedule-tabs" data-schedule-tabs hidden role="group" aria-label="<?=e(t('Today’s schedule'))?>">
+                        <?php foreach(array_keys($scheduleGroups) as $i=>$label): ?><button type="button" data-schedule-select="<?=$i?>" aria-pressed="<?=$i===0?'true':'false'?>"><?=e(t($label))?></button><?php endforeach; ?>
+                    </div>
+                    <?php $tab=0;foreach($scheduleGroups as $label=>$entries): ?>
+                        <div class="schedule-list" data-schedule-group="<?=$tab++?>">
+                            <h3 class="schedule-group-label"><?=e(t($label))?></h3>
+                            <?php foreach($entries as $entry): ?>
+                                <?php $isSurgery=isset($entry['procedure_name']);$route=$isSurgery?'surgeries':'appointments'; ?>
+                                <a class="schedule-event <?=$isSurgery?'surgery-event':''?>" href="/modules/<?=$route?>/<?=$entry['id']?>">
+                                    <span class="event-time numeric" dir="ltr"><?=e(date('H:i',strtotime($entry['starts_at'])))?><small><?=e(date('H:i',strtotime($entry['ends_at'])))?></small></span>
+                                    <span class="event-block"><strong dir="auto"><?=e($isSurgery?$entry['procedure_name']:$entry['patient_name'])?></strong><small dir="auto"><?=e($isSurgery?$entry['theatre']:$entry['department'])?> · <?=e(t(ucwords(str_replace('_',' ',$entry['status']))))?></small></span>
+                                </a>
+                            <?php endforeach; ?>
+                            <?php if(!$entries): ?><p class="command-empty"><?=e(t('Nothing scheduled for today.'))?></p><?php endif; ?>
+                            <a class="text-link schedule-more" href="<?=$label==='Appointments'?'/modules/appointments?today=1':'/modules/surgeries'?>"><?=e(t($label))?> <?=icon('arrow')?></a>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
+
+    <div class="command-secondary">
+        <section class="panel command-panel task-panel" id="work-queues">
+            <header class="command-panel-heading"><h2><?=icon('grid')?><?=e(t('Work queues'))?></h2><a class="small-link" href="/workspace"><?=e(t('Module directory'))?><?=icon('chevron')?></a></header>
+            <div class="task-list">
+                <?php
+                // Include any extra monitored queues without hiding them behind an
+                // inert “see all”. Deduplicate by the real destination URL.
+                $tasks=$workspace['tasks'];$known=array_column($tasks,'url');
+                foreach($attention as $item)if(!in_array($item['url'],$known,true)){$tasks[]=$item+['module'=>''];$known[]=$item['url'];}
+                ?>
+                <?php foreach($tasks as $task): ?>
+                    <a class="task-row" href="<?=e($task['url'])?>"><span class="task-icon"><?=icon($task['icon'])?></span><span><strong><?=e(t($task['label']))?></strong><?php if(!empty($task['module'])): ?><small><?=e(t($task['module']))?></small><?php endif; ?></span><b class="numeric"><?=number_format($task['count'])?></b><?=icon('chevron')?></a>
+                <?php endforeach; ?>
+                <?php if(!$tasks): ?><p class="command-empty"><?=e(t('Open your assigned modules.'))?></p><?php endif; ?>
+            </div>
+            <p class="panel-note"><?=e(t('Counts reflect recorded workflow status, not clinical urgency.'))?></p>
+        </section>
+        <?php if($activity): ?>
+            <section class="panel command-panel activity-overview">
+                <header class="command-panel-heading"><h2><?=icon('chart')?><?=e(t('Patient activity'))?></h2><span class="small-link"><?=e(t('Last 7 days'))?></span></header>
+                <div class="activity-summary"><strong class="numeric"><?=array_sum(array_column($activity,'count'))?></strong><span><?=e(t('Recorded encounters'))?></span></div>
+                <?php $max=max(1,max(array_column($activity,'count'))); ?>
+                <svg class="activity-bars" viewBox="0 0 350 120" role="img" aria-label="<?=e(implode(', ',array_map(fn($a)=>$a['label'].' '.$a['count'],$activity)))?>">
+                    <line x1="9" x2="341" y1="93" y2="93" stroke="#e2e7ee"/>
+                    <?php foreach($activity as $i=>$day): $h=70*$day['count']/$max;$x=16+$i*48; ?>
+                        <?php if($h>0): ?><rect x="<?=$x?>" y="<?=93-$h?>" width="30" height="<?=$h?>" rx="4" fill="<?=$i===6?'#365b96':'#b9cae2'?>"/><?php endif; ?>
+                        <text x="<?=$x+15?>" y="<?=max(10,87-$h)?>" text-anchor="middle" class="chart-count"><?=$day['count']?></text>
+                        <text x="<?=$x+15?>" y="111" text-anchor="middle" class="chart-day"><?=e($day['label'])?></text>
+                    <?php endforeach; ?>
+                </svg>
+            </section>
+        <?php endif; ?>
+    </div>
 </div>
-<section class="quick-section"><h2><?=e(t('Quick access'))?></h2><div class="quick-grid"><?php $quick=['patients'=>['patients','Register a patient','A single patient record, from the first visit.'],'labs'=>['lab','Open laboratory','Track specimens, results, and release.'],'prescriptions'=>['pill','Review prescriptions','Connect prescribing and safe dispensing.'],'invoices'=>['wallet','Manage billing','Clear invoices. Traceable payments.']];foreach($quick as $k=>$a):if(!Auth::can($k.'.view'))continue;?><a class="quick-card" href="/modules/<?=$k?><?=($k==='patients'&&Auth::can('patients.write'))?'/create':''?>"><span class="icon-tile soft"><?=icon($a[0])?></span><span><strong><?=e(t($k==='patients'&&!Auth::can('patients.write')?'Patients':$a[1]))?></strong><small><?=e($a[2])?></small></span><?=icon('arrow')?></a><?php endforeach;?></div></section>

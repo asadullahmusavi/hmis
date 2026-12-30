@@ -5,6 +5,23 @@
  * without JavaScript. No patient fields are persisted to browser storage.
  */
 (() => {
+    // The schedule is usable without scripting: all permitted groups are
+    // initially visible. Tabs only enhance the view, never alter records.
+    const tabs = document.querySelector('[data-schedule-tabs]');
+    if (tabs) {
+        const buttons = [...tabs.querySelectorAll('[data-schedule-select]')];
+        const groups = [...document.querySelectorAll('[data-schedule-group]')];
+        if (buttons.length > 1 && buttons.length === groups.length) {
+            const show = id => {
+                buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.scheduleSelect === id)));
+                groups.forEach(group => { group.hidden = group.dataset.scheduleGroup !== id; });
+            };
+            tabs.hidden = false;
+            buttons.forEach(button => button.addEventListener('click', () => show(button.dataset.scheduleSelect)));
+            show(buttons[0].dataset.scheduleSelect);
+        }
+    }
+
     const directory = document.querySelector('[data-module-directory]');
     const search = document.querySelector('[data-directory-search]');
 

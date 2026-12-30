@@ -71,7 +71,7 @@ $transferUrl = static function (array $source, ?array $target = null): string {
 <?php endif; ?>
 
 <?php if ($board['canTransfer']): ?>
-<section class="panel transfer-workspace" id="transfer-workspace" aria-labelledby="transfer-heading">
+<section class="panel transfer-workspace" data-transfer-mode="<?=$target?'review':($source?'select':'idle')?>" id="transfer-workspace" aria-labelledby="transfer-heading">
     <div class="transfer-heading">
         <span class="icon-tile teal"><?=icon('bed')?></span>
         <div>
@@ -81,9 +81,9 @@ $transferUrl = static function (array $source, ?array $target = null): string {
         <?php if ($source): ?><a href="/bed-board#transfer-workspace" class="button compact"><?=e(t('Cancel selection'))?></a><?php endif; ?>
     </div>
     <ol class="transfer-steps">
-        <li class="<?=$source?'step-done':'step-current'?>"><span>1</span><?=e(t('Select patient'))?></li>
-        <li class="<?=$target?'step-done':($source?'step-current':'')?>"><span>2</span><?=e(t('Select destination'))?></li>
-        <li class="<?=$target?'step-current':''?>"><span>3</span><?=e(t('Review transfer'))?></li>
+        <li class="<?=$source?'step-done':'step-current'?>" <?=$source?'':'aria-current="step"'?>><span>1</span><?=e(t('Select patient'))?></li>
+        <li class="<?=$target?'step-done':($source?'step-current':'')?>" <?=$source&&!$target?'aria-current="step"':''?>><span>2</span><?=e(t('Select destination'))?></li>
+        <li class="<?=$target?'step-current':''?>" <?=$target?'aria-current="step"':''?>><span>3</span><?=e(t('Review transfer'))?></li>
     </ol>
     <?php if (!$source): ?>
         <div class="transfer-body">

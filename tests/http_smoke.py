@@ -21,6 +21,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from browser_layout import run_browser_checks
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS: list[dict] = []
@@ -214,6 +217,23 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
                 for asset in ["workspace.js","bed-board.js"]:
                     result=subprocess.run(["node","--check",str(ROOT/"public"/"assets"/asset)],capture_output=True,text=True)
                     check("Stage 3 JavaScript syntax: "+asset,result.returncode==0,result.stderr)
+            # Put a real appointment and surgery in the isolated fixture.
+            today=datetime.now(ZoneInfo("Asia/Kabul")).strftime("%Y-%m-%d")
+            conn.execute("INSERT INTO appointments(id,patient_id,doctor_id,department_id,starts_at,ends_at,duration_minutes,status,created_at,updated_at) VALUES(1,1,?,1,?,?,30,'arrived',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",(doctor_id,today+" 09:00:00",today+" 09:30:00"))
+            conn.execute("INSERT INTO surgeries(id,patient_id,doctor_id,procedure_name,theatre,scheduled_at,ends_at,duration_minutes,consent_status,checklist_status,status,created_at,updated_at) VALUES(1,1,?,'Synthetic surgery schedule','Test theatre',?,?,30,'documented','documented','scheduled',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",(doctor_id,today+" 10:00:00",today+" 10:30:00"))
+            conn.commit()
+            # Command center: real counts, role-scoped operational panels and a
+            # consistent light design loaded by every authenticated view.
+            code, html, _, _ = client.request("/dashboard")
+            check("Command center renders real capacity and schedule", code==200 and 'class="command-center"' in html and 'Bed occupancy' in html and 'Ward capacity' in html and 'Today’s schedule' in html and 'Synthetic test ward' in html)
+            check("Command center contains real appointment and surgery events", 'href="/modules/appointments/1"' in html and 'href="/modules/surgeries/1"' in html and "Synthetic surgery schedule" in html)
+            check("Command center reports true occupied-bed count", 'aria-label="1 Occupied, 0 Available, 2 Cleaning, 0 Unavailable"' in html)
+            code, html, _, _ = manager.request("/dashboard")
+            check("Manager command center omits unauthorized patient queue", code==200 and 'Ward capacity' in html and 'care-queue-panel' not in html and 'HTTP synthetic' not in html)
+            code, html, _, _ = lab.request("/dashboard")
+            check("Lab command center uses permitted metrics only", code==200 and 'Laboratory workspace' in html and 'Bed occupancy' not in html and 'care-queue-panel' not in html)
+            check("All modules share the command center design asset", 'workspace.css?v=4' in client.request("/modules/patients")[1] and 'workspace.css?v=4' in client.request("/bed-board")[1])
+            run_browser_checks(base,client.jar,check)
             locale=client.request("/locale",{**client.form("/dashboard"),"locale":"ps"})
             check("Pashto switches document to RTL", 'dir="rtl"' in locale[1] and 'lang="ps"' in locale[1])
             token=client.form("/dashboard");out=client.request("/logout",token)

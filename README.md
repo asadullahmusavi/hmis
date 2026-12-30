@@ -1,8 +1,8 @@
 # Sehat HMIS — Afghanistan
 
-**Stage 3 · Working local evaluation build**
+**Command center design · Working local evaluation build**
 
-Stage 3 adds the role-specific workspace, visual ward/bed board, confirmed drag-and-drop transfers, a module directory, grouped forms and table/card views across all existing modules. See [HCI Stage 3](docs/HCI-STAGE-3.md). Existing clinical release gates still apply.
+Stage 3 adds the role-specific workspace, visual ward/bed board, confirmed drag-and-drop transfers, a module directory, grouped forms and table/card views across all existing modules. See [HCI Stage 3](docs/HCI-STAGE-3.md) and the [light command center design system](docs/DESIGN-SYSTEM.md). Existing clinical release gates still apply.
 
 A database-backed hospital-management application with a white, responsive interface, Afghanistan registration fields, explicit role permissions, and linked clinical and operational workflows. Built for PHP 8.2+ and XAMPP's MySQL/MariaDB service. No Composer, Node, remote fonts, CDN, or paid API is required to run the application.
 

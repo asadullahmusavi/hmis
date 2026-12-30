@@ -50,22 +50,25 @@
     const input = finder.querySelector('input');
     const groups = [...nav.querySelectorAll('.nav-group')];
     const links = [...nav.querySelectorAll('.nav-item')];
-    const systemHeading = nav.querySelector('.nav-heading');
+    const primaryHeading = nav.querySelector('.primary-nav-heading');
+    const systemHeading = nav.querySelector('.system-nav-heading');
     const empty = finder.querySelector('[data-module-empty]');
+    if (systemHeading) systemHeading.hidden = !nav.querySelector('[data-nav-system]');
     let previous = null;
     input.addEventListener('input', () => {
       const query = input.value.trim().toLocaleLowerCase();
       if (query && !previous) previous = new Map(groups.map(group => [group, group.open]));
       links.forEach(link => {
         const groupName = link.closest('.nav-group')?.querySelector('summary')?.textContent || '';
-        link.hidden = Boolean(query) && !(link.textContent + ' ' + groupName).toLocaleLowerCase().includes(query);
+        link.hidden = Boolean(query) && !(link.textContent + ' ' + groupName + ' ' + (link.dataset.searchLabel || '')).toLocaleLowerCase().includes(query);
       });
       groups.forEach(group => {
         group.hidden = Boolean(query) && !group.querySelector('.nav-item:not([hidden])');
         if (query) group.open = !group.hidden;
         else if (previous) group.open = previous.get(group);
       });
-      if (systemHeading) systemHeading.hidden = Boolean(query) && ![...nav.querySelectorAll(':scope > .nav-item')].some(link => link.getAttribute('href') !== '/dashboard' && !link.hidden);
+      if (primaryHeading) primaryHeading.hidden = !nav.querySelector('[data-nav-primary]:not([hidden])');
+      if (systemHeading) systemHeading.hidden = !nav.querySelector('[data-nav-system]:not([hidden])');
       if (empty) empty.hidden = links.some(link => !link.hidden);
       if (!query) previous = null;
     });

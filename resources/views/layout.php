@@ -1,28 +1,43 @@
 <?php use App\Support\{Auth,I18n}; $rtl=in_array(I18n::locale(),['fa','ps'],true); ?>
 <!doctype html>
 <html lang="<?=e(I18n::locale())?>" dir="<?=$rtl?'rtl':'ltr'?>">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title><?=e(t($title))?> · Sehat HMIS</title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/app.css?v=2"><link rel="stylesheet" href="/assets/workspace.css?v=3"><script src="/assets/app.js?v=2" defer></script><script src="/assets/workspace.js?v=3" defer></script><script src="/assets/bed-board.js?v=3" defer></script></head>
-<body>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title><?=e(t($title))?> · Sehat HMIS</title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/app.css?v=2"><link rel="stylesheet" href="/assets/workspace.css?v=4"><script src="/assets/app.js?v=4" defer></script><script src="/assets/workspace.js?v=4" defer></script><script src="/assets/bed-board.js?v=3" defer></script></head>
+<body class="hmis-shell <?=$active==='dashboard'?'command-page':''?>">
 <a class="skip-link" href="#main">Skip to content</a>
 <button class="sidebar-backdrop" data-sidebar-close aria-label="<?=e(t('Close navigation'))?>" tabindex="-1" hidden></button>
 <aside class="sidebar" id="sidebar" aria-label="<?=e(t('Main navigation'))?>">
-<a class="brand" href="/dashboard"><span class="brand-symbol"><?=icon('cross')?></span><span>sehat<span class="brand-sub">HOSPITAL WORKSPACE</span></span></a>
+<a class="brand" href="/dashboard"><span class="brand-symbol"><?=icon('cross')?></span><span>sehat<span class="brand-sub">HMIS</span></span></a>
 <button type="button" class="icon-button drawer-close" data-drawer-close aria-label="<?=e(t('Close navigation'))?>">×</button>
-<div class="workspace-label"><span class="workspace-avatar">H</span><div><strong><?=e(t('Hospital management'))?></strong><small>Afghanistan · AFN</small></div><?=icon('chevron')?></div>
+<div class="workspace-label"><span class="workspace-avatar"><?=icon('cross')?></span><div><strong><?=e(t('Hospital management'))?></strong><small>Afghanistan · AFN</small></div></div>
 <div class="module-finder" hidden data-module-finder><label for="module-finder"><?=e(t('Find a module'))?></label><div class="search-input"><?=icon('search')?><input id="module-finder" type="search" placeholder="<?=e(t('Find a module'))?>" autocomplete="off" aria-controls="module-navigation"></div><p class="module-empty" data-module-empty hidden role="status"><?=e(t('No matching modules'))?></p></div>
 <nav class="navigation" id="module-navigation" aria-label="<?=e(t('Modules'))?>">
-<a class="nav-item <?=$active==='dashboard'?'active':''?>" href="/dashboard" <?=$active==='dashboard'?'aria-current="page"':''?>><?=icon('grid')?><span><?=e(t('Overview'))?></span></a>
-<a class="nav-item <?=$active==='workspace'?'active':''?>" href="/workspace" <?=$active==='workspace'?'aria-current="page"':''?>><?=icon('grid')?><span><?=e(t('Module directory'))?></span></a>
-<?php if(Auth::can('beds.view')): ?><a class="nav-item <?=$active==='bed-board'?'active':''?>" href="/bed-board" <?=$active==='bed-board'?'aria-current="page"':''?>><?=icon('bed')?><span><?=e(t('Bed board'))?></span></a><?php endif; ?>
-<?php $groups=[]; foreach($modules as $k=>$module) if(Auth::can($k.'.view')) $groups[$module['group']][$k]=$module; ?>
-<?php foreach($groups as $group=>$entries): $open=isset($entries[$active]) || ($active==='dashboard' && in_array($group,['Care delivery','Diagnostics'],true)); ?>
+<div class="nav-heading primary-nav-heading"><?=e(t('Main'))?></div>
+<a data-nav-primary class="nav-item <?=$active==='dashboard'?'active':''?>" href="/dashboard" <?=$active==='dashboard'?'aria-current="page"':''?>><?=icon('grid')?><span><?=e(t('Command center'))?></span></a>
+<?php
+// Keep the high-frequency destinations immediately visible. The remaining
+// permitted modules stay discoverable in grouped navigation and directory.
+$primary=[
+    'patients'=>'Patients','appointments'=>'Appointments','encounters'=>'Clinical encounters',
+    'admissions'=>'Admissions','prescriptions'=>'Pharmacy','labs'=>'Laboratory',
+    'radiology'=>'Radiology','invoices'=>'Billing & invoices',
+];
+foreach($primary as $k=>$label):
+    if($k==='admissions'&&Auth::can('beds.view')): ?>
+        <a data-nav-primary class="nav-item <?=$active==='bed-board'?'active':''?>" href="/bed-board" <?=$active==='bed-board'?'aria-current="page"':''?>><?=icon('bed')?><span><?=e(t('Wards & beds'))?></span></a>
+    <?php endif;
+    if(!Auth::can($k.'.view')||!isset($modules[$k]))continue; ?>
+    <a data-nav-primary data-search-label="<?=e(t($modules[$k]['title']))?>" class="nav-item <?=$active===$k?'active':''?>" href="/modules/<?=e($k)?>" <?=$active===$k?'aria-current="page"':''?>><?=icon($modules[$k]['icon'])?><span><?=e(t($label))?></span></a>
+<?php endforeach; ?>
+<a data-nav-primary class="nav-item <?=$active==='workspace'?'active':''?>" href="/workspace" <?=$active==='workspace'?'aria-current="page"':''?>><?=icon('grid')?><span><?=e(t('All modules'))?></span><?=icon('chevron','nav-trailing')?></a>
+<?php $groups=[]; foreach($modules as $k=>$module) if(!isset($primary[$k])&&Auth::can($k.'.view')) $groups[$module['group']][$k]=$module; ?>
+<?php foreach($groups as $group=>$entries): $open=isset($entries[$active]); ?>
 <details class="nav-group" <?=$open?'open':''?>><summary><?=e(t($group))?><?=icon('chevron')?></summary>
 <?php foreach($entries as $k=>$module): ?><a class="nav-item <?=$active===$k?'active':''?>" href="/modules/<?=e($k)?>" <?=$active===$k?'aria-current="page"':''?>><?=icon($module['icon'])?><span><?=e(t($module['title']))?></span></a><?php endforeach; ?></details>
 <?php endforeach; ?>
-<div class="nav-heading"><?=e(t('System'))?></div>
-<?php if(Auth::can('reports.operations')||Auth::can('reports.finance')): ?><a href="/reports" class="nav-item <?=$active==='reports'?'active':''?>" <?=$active==='reports'?'aria-current="page"':''?>><?=icon('chart')?><span><?=e(t('Reports'))?></span></a><?php endif; ?>
-<?php if(Auth::can('audit.view')): ?><a href="/audit" class="nav-item <?=$active==='audit'?'active':''?>" <?=$active==='audit'?'aria-current="page"':''?>><?=icon('shield')?><span><?=e(t('Audit trail'))?></span></a><?php endif; ?>
-<?php if(Auth::can('users.manage')): ?><a href="/users" class="nav-item <?=$active==='users'?'active':''?>" <?=$active==='users'?'aria-current="page"':''?>><?=icon('staff')?><span><?=e(t('User access'))?></span></a><?php endif; ?>
+<div class="nav-heading system-nav-heading"><?=e(t('System'))?></div>
+<?php if(Auth::can('reports.operations')||Auth::can('reports.finance')): ?><a data-nav-system href="/reports" class="nav-item <?=$active==='reports'?'active':''?>" <?=$active==='reports'?'aria-current="page"':''?>><?=icon('chart')?><span><?=e(t('Reports'))?></span></a><?php endif; ?>
+<?php if(Auth::can('audit.view')): ?><a data-nav-system href="/audit" class="nav-item <?=$active==='audit'?'active':''?>" <?=$active==='audit'?'aria-current="page"':''?>><?=icon('shield')?><span><?=e(t('Audit trail'))?></span></a><?php endif; ?>
+<?php if(Auth::can('users.manage')): ?><a data-nav-system href="/users" class="nav-item <?=$active==='users'?'active':''?>" <?=$active==='users'?'aria-current="page"':''?>><?=icon('staff')?><span><?=e(t('User access'))?></span></a><?php endif; ?>
 </nav>
 <div class="sidebar-bottom"><div class="environment"><span class="status-dot"></span><?=env('DEMO_MODE')==='true'?'Training workspace':'Local workspace'?></div><a class="user-card" href="/account"><span class="avatar"><?=e(initial($user['name']))?></span><span><strong><?=e($user['name'])?></strong><small><?=e(ucwords(str_replace('_',' ',$user['role'])))?></small></span><?=icon('settings')?></a></div>
 </aside>
@@ -39,7 +54,7 @@
 <?php if($errors): ?><div class="notice error" role="alert"><strong>Please review the following:</strong><ul><?php foreach($errors as $error): ?><li><?=e($error)?></li><?php endforeach; ?></ul></div><?php endif; ?>
 <?php if($flash): ?><div class="toast" role="status" data-toast><?=icon('check')?><span><?=e($flash)?></span><button class="icon-button" data-dismiss-toast aria-label="Dismiss notification">×</button></div><?php endif; ?>
 <?=$content?>
-<footer class="footer"><span>Sehat HMIS <span class="footer-dot">·</span> Connected care, considered.</span><span>Local evaluation build · Workspace stage 3</span></footer>
+<footer class="footer"><span>Sehat HMIS <span class="footer-dot">·</span> Connected care, considered.</span><span>Local evaluation build · Command center</span></footer>
 </main>
 </div>
 </body></html>

@@ -2,28 +2,14 @@
 declare(strict_types=1);
 namespace App\Controllers;
 use App\Support\{Auth,Audit,Database,View,ValidationException};
-use App\Services\{HospitalService,WorkspaceService};
+use App\Services\{HospitalService,WorkspaceService,CommandCenterService};
 final class HospitalController {
     private HospitalService $service; private Database $db;
     public function __construct() {$this->service=new HospitalService();$this->db=Database::get();}
     public function dashboard(): void {
         Auth::require('dashboard.view');
-        $today=date('Y-m-d');$tomorrow=date('Y-m-d',strtotime('+1 day'));$stats=[];
-        $stats['appointments']=(int)$this->db->value("SELECT COUNT(*) FROM appointments WHERE starts_at>=? AND starts_at<? AND status<>'cancelled'",[$today,$tomorrow]);
-        $stats['admissions']=(int)$this->db->value("SELECT COUNT(*) FROM admissions WHERE status='active'");
-        $stats['beds']=(int)$this->db->value("SELECT COUNT(*) FROM beds WHERE status='available' AND id NOT IN (SELECT current_bed_id FROM admissions WHERE current_bed_id IS NOT NULL)");
-        $stats['collections']=(int)$this->db->value('SELECT COALESCE(SUM(amount_minor),0) FROM payments WHERE created_at>=? AND created_at<?',[$today,$tomorrow]);
-        $stats['patients']=(int)$this->db->value('SELECT COUNT(*) FROM patients');
-        $stats['labs']=(int)$this->db->value("SELECT COUNT(*) FROM lab_orders WHERE status<>'released'");
-        $stats['rx']=(int)$this->db->value("SELECT COUNT(*) FROM prescriptions WHERE status='prescribed'");
-        $stats['low_stock']=(int)$this->db->value("SELECT COUNT(*) FROM medicines m WHERE status='active' AND (SELECT COALESCE(SUM(quantity_available),0) FROM medicine_batches b WHERE b.medicine_id=m.id AND b.expires_on>=?)<=m.reorder_level",[$today]);
-        $stats['equipment']=(int)$this->db->value("SELECT COUNT(*) FROM assets WHERE status='maintenance' OR next_service_on<?",[$today]);
-        $activity=[];
-        for($i=6;$i>=0;$i--) {$date=date('Y-m-d',strtotime('-'.$i.' days'));$activity[]=['date'=>$date,'label'=>date('D',strtotime($date)),'count'=>(int)$this->db->value('SELECT COUNT(*) FROM encounters WHERE created_at>=? AND created_at<?',[$date,date('Y-m-d',strtotime($date.' +1 day'))])];}
-        $queue=Auth::can('appointments.view')?$this->db->all("SELECT a.*,p.name patient_name,p.mrn,u.name clinician FROM appointments a JOIN patients p ON p.id=a.patient_id JOIN users u ON u.id=a.doctor_id WHERE starts_at>=? AND starts_at<? AND status IN ('scheduled','arrived') ORDER BY starts_at LIMIT 6",[$today,$tomorrow]):[];
-        $wards=Auth::can('beds.view')?$this->db->all("SELECT w.name,COUNT(b.id) total,(SELECT COUNT(*) FROM admissions a JOIN beds bb ON bb.id=a.current_bed_id WHERE bb.ward_id=w.id) occupied FROM wards w LEFT JOIN beds b ON b.ward_id=w.id GROUP BY w.id,w.name ORDER BY w.name LIMIT 4"):[];
-        $workspace=(new WorkspaceService())->overview();
-        View::render('dashboard',compact('stats','activity','queue','wards','workspace')+['title'=>'Overview','active'=>'dashboard']);
+        $data=(new CommandCenterService())->overview();
+        View::render('dashboard',$data+['title'=>'Command center','active'=>'dashboard']);
     }
     public function index(string $key): void {
         $m=$this->service->module($key);

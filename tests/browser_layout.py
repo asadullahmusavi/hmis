@@ -1,0 +1,145 @@
+"""Optional actual browser layout/interaction smoke checks using ChromeDriver.
+
+Runs against the temporary synthetic-data HTTP server. No external sites,
+production credentials or screenshots of real patient records are involved.
+If Chrome/ChromeDriver are absent, report the explicit verification gap.
+"""
+import json
+import os
+import shutil
+import socket
+import subprocess
+import time
+import urllib.request
+import urllib.error
+from pathlib import Path
+
+
+def run_browser_checks(base, cookies, check):
+    chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
+    driver = shutil.which("chromedriver")
+    if not driver and os.environ.get("CHROMEWEBDRIVER"):
+        candidate = Path(os.environ["CHROMEWEBDRIVER"]) / "chromedriver"
+        if candidate.is_file():
+            driver = str(candidate)
+    if not chrome or not driver:
+        print("SKIP Browser layout checks: Chrome/ChromeDriver not available.")
+        return
+
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    server = f"http://127.0.0.1:{port}"
+    process = subprocess.Popen([driver, f"--port={port}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    session = None
+
+    def request(method, path, body=None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(server + path, data=data, method=method, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=25) as response:
+            result = json.load(response)
+        return result["value"]
+
+    def post(path, body):
+        return request("POST", f"/session/{session}" + path, body)
+
+    def execute(script):
+        return post("/execute/sync", {"script": script, "args": []})
+
+    def navigate(path):
+        post("/url", {"url": base + path})
+
+    def viewport(width, height):
+        post("/goog/cdp/execute", {"cmd": "Emulation.setDeviceMetricsOverride", "params": {
+            "width": width, "height": height, "deviceScaleFactor": 1, "mobile": False,
+        }})
+
+    try:
+        try:
+            for _ in range(50):
+                try:
+                    request("GET", "/status")
+                    break
+                except (OSError, urllib.error.URLError):
+                    time.sleep(.1)
+            result = request("POST", "/session", {"capabilities": {"alwaysMatch": {
+                "browserName": "chrome",
+                "goog:chromeOptions": {"binary": chrome, "args": [
+                    "--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu",
+                    "--window-size=1366,900",
+                ]},
+            }}})
+            session = result["sessionId"]
+        except Exception as exc:
+            print("SKIP Browser layout checks: driver could not start:", type(exc).__name__)
+            return
+
+        navigate("/login")
+        for cookie in cookies:
+            post("/cookie", {"cookie": {"name": cookie.name, "value": cookie.value, "path": cookie.path or "/"}})
+        viewport(1366, 900)
+        navigate("/dashboard")
+        desktop = execute("""
+            const c=document.querySelector('.command-center');
+            if(!c)return null;
+            const metrics=document.querySelector('.command-metrics');
+            const ops=document.querySelector('.command-operational');
+            return {
+                white:getComputedStyle(document.querySelector('.sidebar')).backgroundColor,
+                cards:getComputedStyle(metrics).gridTemplateColumns.split(' ').length,
+                panels:getComputedStyle(ops).gridTemplateColumns.split(' ').length,
+                fits:document.documentElement.scrollWidth<=innerWidth+2,
+                blue:getComputedStyle(document.querySelector('.command-heading .primary')).backgroundColor
+            };
+        """)
+        check("Browser desktop: white navigation, blue actions, four metrics and three panels",
+              bool(desktop and desktop["white"]=="rgb(255, 255, 255)" and desktop["blue"]=="rgb(52, 88, 141)" and desktop["cards"]==4 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
+        tab = execute("""
+            const buttons=document.querySelectorAll('[data-schedule-select]');
+            if(buttons.length!==2)return false;
+            buttons[1].click();
+            return buttons[1].getAttribute('aria-pressed')==='true' &&
+                document.querySelector('[data-schedule-group="0"]').hidden &&
+                !document.querySelector('[data-schedule-group="1"]').hidden;
+        """)
+        check("Browser schedule switches to the authorized surgery tab", bool(tab))
+
+        navigate("/bed-board")
+        check("Browser bed board fits desktop and retains actual draggable cards", bool(execute("""
+            return !!document.querySelector('[data-bed-drag]') &&
+                document.documentElement.scrollWidth<=innerWidth+2 &&
+                getComputedStyle(document.querySelector('.bed-card')).backgroundColor==='rgb(255, 255, 255)';
+        """)))
+        viewport(390, 844)
+        navigate("/dashboard")
+        mobile = execute("""
+            const c=document.querySelector('.command-center');
+            if(!c)return false;
+            const sidebar=document.querySelector('.sidebar');
+            const closed=getComputedStyle(sidebar).visibility==='hidden';
+            document.querySelector('[data-sidebar-toggle]').click();
+            const opened=document.body.classList.contains('sidebar-open') && !sidebar.inert;
+            document.querySelector('[data-drawer-close]').click();
+            return closed&&opened&&!document.body.classList.contains('sidebar-open')&&
+                document.documentElement.scrollWidth<=innerWidth+2;
+        """)
+        check("Browser mobile: responsive dashboard and working navigation drawer", bool(mobile))
+        navigate("/modules/patients?view=cards")
+        check("Browser mobile: patient cards stay within the viewport", bool(execute("""
+            return !!document.querySelector('.module-record-card') &&
+                document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+    except Exception as exc:
+        check("Browser interaction and layout checks execute", False, type(exc).__name__+": "+str(exc)[:300])
+    finally:
+        if session:
+            try:
+                request("DELETE", "/session/"+session)
+            except Exception:
+                pass
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
