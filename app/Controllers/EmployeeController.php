@@ -85,9 +85,9 @@ final class EmployeeController
         $kind=$tab==='attendance'?'employee-attendance-register':'employee-payroll-register';
         $doc=['kind'=>$kind,'title'=>\App\Support\PrintSettings::TYPES[$kind],'reference'=>substr($period,0,7),'status'=>'Recorded snapshot','meta'=>['Month'=>substr($period,0,7),'Employee scope'=>$staff?$staff['name'].' · '.$staff['staff_code']:'All employees'],'sections'=>[],'totals'=>[],'notes'=>[],'signatures'=>['Prepared by'=>'','Reviewed by'=>'']];
         if($tab==='attendance'){
-            $rows=$db->all('SELECT a.work_date,s.staff_code,s.name,a.status,a.check_in,a.check_out,a.worked_minutes FROM hr_attendance a JOIN staff s ON s.id=a.staff_id WHERE a.work_date BETWEEN ? AND ?'.($employee?' AND a.staff_id=?':'').' ORDER BY s.staff_code,a.work_date LIMIT 501',$employee?[$period,$end,$employee]:[$period,$end]);
+            $rows=$db->all('SELECT a.work_date,s.staff_code,s.name,a.status,a.check_in,a.check_out,a.worked_minutes,a.id,a.record_version FROM hr_attendance a JOIN staff s ON s.id=a.staff_id WHERE a.work_date BETWEEN ? AND ?'.($employee?' AND a.staff_id=?':'').' ORDER BY s.staff_code,a.work_date LIMIT 501',$employee?[$period,$end,$employee]:[$period,$end]);
             if(count($rows)>500)throw new ValidationException(['This register exceeds 500 records. Select an employee before printing.']);
-            $doc['sections'][]=PrintDocuments::table('Recorded attendance',['Code','Employee','Date','Status','Check-in','Check-out','Minutes'],array_map(static fn($r)=>array_values($r),$rows),[6]);
+            $doc['sections'][]=PrintDocuments::table('Recorded attendance',['Code','Employee','Date','Status','Check-in','Check-out','Minutes','Source'],array_map(static fn($r)=>[$r['staff_code'],$r['name'],$r['work_date'],$r['status'],$r['check_in'],$r['check_out'],$r['worked_minutes'],\App\Services\FingerprintAttendance::attendanceSource((int)$r['id'],(int)$r['record_version'])],$rows),[6]);
             $doc['totals']=['Recorded entries'=>(string)count($rows),'Worked minutes'=>(string)array_sum(array_column($rows,'worked_minutes'))];
             $doc['notes'][]='Unrecorded dates are not assumed absent. Only the selected scope is included.';
         }else{
@@ -119,7 +119,8 @@ final class EmployeeController
             $doc['meta']=['Employee'=>$staff['name'],'Employee code'=>$staff['staff_code'],'Work date'=>$r['work_date']];
             $doc['sections'][]=PrintDocuments::table('Recorded shift',['Check-in','Check-out','Worked minutes'],[[$r['check_in'],$r['check_out'],$r['worked_minutes']]]);
             if($r['notes'])$doc['sections'][]=['title'=>'Recorded notes','text'=>$r['notes']];
-            $doc['notes'][]='Recorded attendance only; not proof of biometric verification.';
+            $doc['meta']['Attendance source']=\App\Services\FingerprintAttendance::attendanceSource($id,(int)$r['record_version']);
+            $doc['notes'][]='Recorded attendance only; not independent proof of biometric verification.';
         }else{
             $doc['meta']=['Employee'=>$r['employee_name'],'Employee code'=>$r['employee_code'],'Job title'=>$r['job_title']];
             if($tab==='contracts'){

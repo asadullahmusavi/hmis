@@ -16,6 +16,7 @@ $quickActions=[
 ];
 if(Auth::can('hr.view')&&\App\Support\HrMigrator::ready()){
     $quickActions[]=['hr.attendance.view','hr.view','/hr/attendance','Attendance','calendar'];
+    if(Auth::can('hr.attendance.view')&&Auth::can('hr.fingerprint.view'))$quickActions[]=['hr.fingerprint.view','hr.view','/hr/fingerprint','Fingerprint attendance','fingerprint'];
     $quickActions[]=['hr.contracts.view','hr.view','/hr/contracts','Contracts & salaries','file'];
     $quickActions[]=['hr.payroll.view','hr.view','/hr/payroll','Payroll','wallet'];
 }

@@ -4,6 +4,7 @@ param(
     [switch]$ApplyAccess,
     [switch]$ApplyPrinting,
     [switch]$ApplyHR,
+    [switch]$ApplyFingerprint,
     [switch]$ResetAdminPassword
 )
 $ErrorActionPreference = "Stop"
@@ -37,6 +38,10 @@ if ($ApplyPrinting) {
 if ($ApplyHR) {
     & $Php scripts/upgrade-hr.php --apply
     if ($LASTEXITCODE -ne 0) { throw "Employee management migration failed. The server was not started." }
+}
+if ($ApplyFingerprint) {
+    & $Php scripts/upgrade-fingerprint.php --apply
+    if ($LASTEXITCODE -ne 0) { throw "Fingerprint attendance migration failed. The server was not started." }
 }
 if ($ResetAdminPassword) {
     & (Join-Path $PSScriptRoot "reset-admin-password.ps1") -XamppPath $XamppPath

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 return array (
+  'fingerprint' => '<path d="M3 12a9 9 0 0 1 18 0m-15 1v-1a6 6 0 0 1 12 0v2m-9 2v-4a3 3 0 0 1 6 0v5m-3-5v7m-3-1v2m6-1v2m3-4v2M6 16v2m15-3v2"/>',
   'grid' => '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   'patients' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m18 0v-2a4 4 0 0 0-3-3.87M14 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/>',
   'calendar' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18m-13 5h2m4 0h2"/>',

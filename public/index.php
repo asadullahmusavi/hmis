@@ -3,9 +3,11 @@ declare(strict_types=1);
 require dirname(__DIR__).'/app/bootstrap.php';
 use App\Support\{Security,Auth,View,ValidationException};
 use App\Controllers\{HospitalController,AccountController,BedBoardController,WorkspaceController};
-Security::start();
 header_remove('X-Powered-By');
 $method=$_SERVER['REQUEST_METHOD'];$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH)?:'/';
+// A fixed, machine-authenticated endpoint, isolated from browser sessions/CSRF.
+if($path==='/api/hr/fingerprint/punches'){(new \App\Controllers\FingerprintController())->api($method);exit;}
+Security::start();
 try {
     if($method==='POST') Security::verify();
     if($method==='GET' && $path==='/health') {header('Content-Type: application/json');echo '{"status":"ok","service":"hmis"}';exit;}
@@ -24,6 +26,7 @@ try {
     if($path==='/users'||str_starts_with($path,'/users/')||$path==='/roles') {(new \App\Controllers\AccessController())->dispatch($method,$path);exit;}
     if($method==='POST' && in_array($path,['/intake/duplicates','/intake/admission-context','/intake/reference'],true)) {(new \App\Controllers\IntakeController())->dispatch($path);exit;}
     if($method==='GET' && $path==='/references') {(new HospitalController())->references();exit;}
+    if($path==='/hr/fingerprint'){(new \App\Controllers\FingerprintController())->dispatch($method);exit;}
     if($path==='/hr'||str_starts_with($path,'/hr/')) {(new \App\Controllers\EmployeeController())->dispatch($method,$path);exit;}
     if($path==='/printing'||str_starts_with($path,'/printing/')) {(new \App\Controllers\PrintingController())->dispatch($method,$path);exit;}
     if($path==='/accounting'||str_starts_with($path,'/accounting/')) {(new \App\Controllers\AccountingController())->dispatch($method,$path);exit;}

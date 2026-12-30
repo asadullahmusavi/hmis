@@ -23,6 +23,8 @@ jobs:
         run: php tests/installer_credentials.php
       - name: Domain and security checks
         run: php tests/run.php
+      - name: Fingerprint attendance domain regression
+        run: php tests/fingerprint.php
       - name: Actual HTTP form and permission checks
         run: python3 tests/http_smoke.py
       - name: Finance domain and control checks

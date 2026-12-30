@@ -15,3 +15,5 @@ Back up the database and APP_KEY; run `php scripts/upgrade-hr.php --apply` from 
 
 ## Authorization and limitations
 Manager: employee/attendance/contract management. Accountant: payroll preparation and salary review. Finance controller: approval and recording payment. Administrator: all permissions, but no self-approval. Custom roles can select explicit HR permissions. Payroll does not automatically transfer money, create accounting ledger entries, apply statutory withholding, calculate partial-month proration, or enforce a leave accrual policy. Review employment terms and payroll policies before production use. Do not seed real personal information into the public repository. Print audits record requests rather than physical output.
+
+Fingerprint devices and review: see [Fingerprint attendance](FINGERPRINT-ATTENDANCE.md). Device-linked attendance remains subject to the existing payroll review and lock.

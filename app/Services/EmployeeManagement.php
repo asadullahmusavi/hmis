@@ -123,6 +123,11 @@ final class EmployeeManagement
             if($this->db->value("SELECT id FROM hr_payroll WHERE staff_id=? AND period_start=? AND status IN ('approved','paid')",[$staffId,$period]))
                 $this->fail('Attendance is locked for an approved or paid payroll month.');
             $old=$this->db->one('SELECT * FROM hr_attendance WHERE staff_id=? AND work_date=?'.$this->db->lock(),[$staffId,$day]);
+            if($status==='present'&&$this->db->value("SELECT id FROM hr_attendance WHERE staff_id=? AND status='present' AND check_in<? AND check_out>? AND id<>?",[$staffId,$out,$in,$id??0]))
+                $this->fail('This shift overlaps another recorded working interval.');
+            if($id!==null&&$old&&FingerprintAttendance::attendanceSource($id,(int)$old['record_version'])!=='Manual'){
+                if(!$notes||$notes===($old['notes']??null))$this->fail('Enter a new correction reason before changing fingerprint-linked attendance.');
+            }
             $data=['status'=>$status,'check_in'=>$in,'check_out'=>$out,'worked_minutes'=>$minutes,'notes'=>$notes,'updated_by'=>Auth::id()];
             if($id!==null){
                 if(!$old||(int)$old['id']!==$id)$this->fail('Employee and date cannot be changed on an existing attendance record.');
@@ -187,6 +192,8 @@ final class EmployeeManagement
                 if((int)$r['created_by']===Auth::id())$this->fail('A different authorized user must approve this payroll.');
                 if(self::end($r['period_start'])>=date('Y-m-d'))$this->fail('Approve payroll only after the month has ended.');
                 $contract=$this->payableContract((int)$r['staff_id'],$r['period_start']);
+                if(\App\Support\FingerprintMigrator::ready()&&$this->db->value("SELECT id FROM hr_fingerprint_punches WHERE staff_id=? AND status='pending' AND occurred_at>=? AND occurred_at<?",[$r['staff_id'],$r['period_start'],(new \DateTimeImmutable(self::end($r['period_start'])))->modify('+1 day')->format('Y-m-d')]))
+                    $this->fail('Mapped fingerprint punches are still pending for this month. Ask HR to review or exclude them before payroll approval.');
                 $summary=$this->attendanceSummary((int)$r['staff_id'],$r['period_start']);
                 if($summary['attendance_fingerprint']!==$r['attendance_fingerprint']||(int)$contract['id']!==(int)$r['contract_id']||(int)$contract['salary_minor']!==(int)$r['base_minor'])
                     $this->fail('Attendance or contract changed. Refresh and review the draft before approval.');

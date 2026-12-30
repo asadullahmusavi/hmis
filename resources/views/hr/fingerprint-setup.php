@@ -1,0 +1,2 @@
+<section class="page-heading"><div><div class="eyebrow">HUMAN RESOURCES</div><h1>Fingerprint attendance</h1><p>Register terminals, link employees and review device attendance.</p></div><div class="heading-actions"><a class="button" href="/hr/attendance">Back to attendance</a></div></section>
+<section class="panel hr-panel"><h2>Attendance upgrade required</h2><p>Back up your database, then run <code>php scripts/upgrade-fingerprint.php --apply</code>. Existing employees, attendance and payroll are preserved.</p></section>
