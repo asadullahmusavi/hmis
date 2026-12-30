@@ -60,6 +60,7 @@ final class PatientIntake
                 'father_name'=>$r['father_name'],'sex'=>$r['sex'],'date_of_birth'=>$r['date_of_birth'],
                 'birth_date_estimated'=>$r['birth_date_estimated'],'province'=>$r['province'],
                 'phone_match'=>strlen($phone)>=7&&hash_equals($phone,self::normalizedPhone((string)$r['phone'])),
+                'registry_state'=>PatientRegistry::state((int)$r['id'])['state']??'active',
             ];
         }
         return ['candidates'=>$candidates,'more'=>$more,'token'=>$token];
@@ -79,7 +80,7 @@ final class PatientIntake
     /** The admission module may identify a patient but not read restricted clinical details. */
     public function admissionContext(?int $patientId,?int $bedId): array {
         Auth::require('admissions.write');
-        $patient=$patientId?$this->db->one('SELECT id,mrn,name,sex,date_of_birth,birth_date_estimated FROM patients WHERE id=?',[$patientId]):null;
+        $patient=$patientId&&!PatientRegistry::state($patientId)?$this->db->one('SELECT id,mrn,name,sex,date_of_birth,birth_date_estimated FROM patients WHERE id=?',[$patientId]):null;
         $active=$patientId?$this->db->one('SELECT id,admitted_at FROM admissions WHERE current_patient_id=?',[$patientId]):null;
         $bed=$bedId?$this->db->one("SELECT b.id,b.label,b.status,w.name AS ward,d.name AS department,d.status AS department_status,
             CASE WHEN b.status='available' AND d.status='active' AND NOT EXISTS(SELECT 1 FROM admissions a WHERE a.current_bed_id=b.id) THEN 1 ELSE 0 END AS available
@@ -98,9 +99,11 @@ final class PatientIntake
                 $where.=')';
             }
             $query='SELECT id,mrn,name,date_of_birth,birth_date_estimated FROM patients';
+            $registryFilter=PatientRegistry::ready()?'id NOT IN (SELECT patient_id FROM patient_registry_states)':'';
+            if($registryFilter!=='')$where.=$where===''?' WHERE '.$registryFilter:' AND '.$registryFilter;
             $rows=$this->db->all($query.$where.' ORDER BY name,id LIMIT 100',$params);
             if($selected&&!in_array($selected,array_map('intval',array_column($rows,'id')),true)){
-                $row=$this->db->one($query.' WHERE id=?',[$selected]);
+                $row=$this->db->one($query.' WHERE id=?'.($registryFilter!==''?' AND '.$registryFilter:''),[$selected]);
                 if($row)array_unshift($rows,$row);
             }
             return array_map(static fn($r)=>['id'=>(int)$r['id'],
