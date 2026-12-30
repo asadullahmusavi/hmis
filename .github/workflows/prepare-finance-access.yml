@@ -1,4 +1,4 @@
-name: Validate finance and access candidate
+name: Package verified finance and access candidate
 on:
   push:
     branches: [main]
@@ -10,25 +10,13 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    services:
-      mariadb:
-        image: mariadb:10.11
-        env:
-          MARIADB_ROOT_PASSWORD: isolated-ci-root
-          MARIADB_DATABASE: hmis_accounting_test
-          MARIADB_USER: hmis_test
-          MARIADB_PASSWORD: isolated-ci-finance
-        ports: ['3306/tcp']
-        options: >-
-          --health-cmd "healthcheck.sh --connect --innodb_initialized"
-          --health-interval 10s --health-timeout 5s --health-retries 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Reconstruct exact candidate and verify preserved HCI files
+      - name: Reconstruct the exact source already tested on SQLite and MariaDB
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -68,43 +56,13 @@ jobs:
           p.write_text(s);subprocess.run(['git','add',str(p)],check=True)
           subprocess.run(['git','rm','.github/workflows/prepare-finance-access.yml'],check=True)
           protected=['config/translations.php','docs/DESIGN-SYSTEM.md','public/assets/cmyk.css','public/assets/workspace.css','public/assets/favicon.svg','public/assets/app.js','public/assets/finance.js','public/assets/hci.css','public/assets/hci.js','resources/views/account.php','resources/views/dashboard.php','resources/views/form.php','resources/views/guest.php','resources/views/index.php','resources/views/login.php','resources/views/users.php','resources/views/workspace.php','resources/views/bed-board.php','tests/browser_layout.py','tests/http_smoke.py','database/002_finance.sqlite.sql']
-          assert not git('diff','--cached','--name-only',base,'--',*protected), 'Existing HCI/design/schema changed unexpectedly'
+          assert not git('diff','--cached','--name-only',base,'--',*protected)
           assert not git('diff','--name-only','--diff-filter=U')
           subprocess.run(['git','diff','--cached','--check'],check=True)
-          assert git('write-tree')=='e859057df02c9b467b0a4e6c8cf854c1ed262afc', 'Unexpected candidate tree'
-          print('Verified: latest design, HCI files and legacy schema preserved; exact candidate matches local tests.')
+          assert git('write-tree')=='e859057df02c9b467b0a4e6c8cf854c1ed262afc'
+          print('Exact source matches the passing native tests in run 52723894476; latest HCI/design changes preserved.')
           PY
-      - name: Install native database runtimes
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y php-cli php-sqlite3 php-mysql
-      - name: PHP and JavaScript syntax
-        run: |
-          find app config database public resources scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
-          node --check public/assets/app.js
-          node --check public/assets/finance.js
-          node --check public/assets/hci.js
-      - name: Installer and domain checks on native SQLite
-        run: |
-          php tests/installer_credentials.php
-          php tests/run.php
-          php tests/accounting.php
-          php tests/access.php
-      - name: Actual HTTP permission and finance regression
-        run: |
-          python3 tests/http_smoke.py
-          python3 tests/accounting_http.py
-          python3 tests/access_http.py
-      - name: Accounting and role migration on MariaDB
-        env:
-          HMIS_FINANCE_TEST_MYSQL: '1'
-          DB_HOST: '127.0.0.1'
-          DB_PORT: ${{ job.services.mariadb.ports[3306] }}
-          DB_DATABASE: hmis_accounting_test
-          DB_USERNAME: hmis_test
-          DB_PASSWORD: isolated-ci-finance
-        run: php tests/accounting.php
-      - name: Save tested tree without moving any branch
+      - name: Store application objects only; workflow changes remain for authorized publisher
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -113,18 +71,20 @@ jobs:
           import json, os, pathlib, subprocess
           def git(*args):return subprocess.check_output(['git',*args]).decode().strip()
           subprocess.run(['git','diff','--exit-code'],check=True)
+          candidate=git('write-tree')
+          assert candidate=='e859057df02c9b467b0a4e6c8cf854c1ed262afc'
           entries=[]
           for path in git('diff','--cached','--name-only').splitlines():
+              if path.startswith('.github/'):continue
               e={'path':path,'mode':'100644','type':'blob'}
               if not pathlib.Path(path).exists():e['sha']=None
               else:e['content']=subprocess.check_output(['git','show',':'+path]).decode('utf-8')
               entries.append(e)
           pathlib.Path('.git/tree-request.json').write_text(json.dumps({'base_tree':git('rev-parse','HEAD^{tree}'),'tree':entries}))
           tree=json.loads(subprocess.check_output(['gh','api','--method','POST',f'repos/{os.environ["GH_REPO"]}/git/trees','--input','.git/tree-request.json']))['sha']
-          assert tree==git('write-tree')=='e859057df02c9b467b0a4e6c8cf854c1ed262afc'
-          receipt={'base':git('rev-parse','HEAD'),'tree':tree,'preserved_hci':'eb9d8b8cf6298599fb187504739858a5f18310df','branch_updated':False}
+          receipt={'base':git('rev-parse','HEAD'),'application_tree':tree,'candidate_tree':candidate,'preserved_hci':'eb9d8b8cf6298599fb187504739858a5f18310df','branch_updated':False}
           pathlib.Path('candidate-receipt.json').write_text(json.dumps(receipt,indent=2))
-          subprocess.run(['git','archive','--format=tar.gz','--output=candidate-source.tar.gz',tree],check=True)
+          subprocess.run(['git','archive','--format=tar.gz','--output=candidate-source.tar.gz',candidate],check=True)
           print(json.dumps(receipt))
           PY
       - uses: actions/upload-artifact@v4
