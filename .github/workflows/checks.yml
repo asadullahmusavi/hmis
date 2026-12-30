@@ -25,6 +25,8 @@ jobs:
         run: php tests/run.php
       - name: Fingerprint attendance domain regression
         run: php tests/fingerprint.php
+      - name: Fingerprint attendance HTTP regression
+        run: python3 tests/fingerprint_http.py
       - name: Actual HTTP form and permission checks
         run: python3 tests/http_smoke.py
       - name: Finance domain and control checks

@@ -303,7 +303,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
                 ratio=(light+0.05)/(dark+0.05)
                 check("Theme contrast "+foreground+" / "+background,ratio>=threshold,f"{ratio:.2f}:1")
             for route in ["/dashboard","/modules/patients","/modules/invoices","/bed-board","/accounting"]:
-                check("Imperial Fluent light final stylesheet: "+route, '/assets/imperial-fluent.css?v=2' in client.request(route)[1] and '/assets/workspace-2030.css' not in client.request(route)[1])
+                check("Imperial Fluent light final stylesheet: "+route, '/assets/imperial-fluent.css?v=3' in client.request(route)[1] and '/assets/workspace-2030.css' not in client.request(route)[1])
             bed_page=client.request("/modules/beds")[1]
             check("Refined workspace styles and bed directory semantics", '/assets/workspace-refinement.css?v=3' in bed_page and 'class="status-card-label"' in bed_page and 'class="demo-message"' in bed_page and 'data-language-menu' in bed_page and 'Physical bed status' in bed_page)
             check("2030 print shortcut from invoice list", bool(re.search(r'/printing/document/invoice/[1-9][0-9]*', client.request("/modules/invoices")[1])))

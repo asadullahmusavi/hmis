@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli')exit;
+// Avoid header warnings and argument traces in CLI regression output.
+ob_start();ini_set('zend.exception_ignore_args','1');
 $file=sys_get_temp_dir().'/hmis-fp-'.bin2hex(random_bytes(12)).'.sqlite';
 putenv('APP_ENV=testing');putenv('DB_DRIVER=sqlite');putenv('DB_DATABASE='.$file);putenv('APP_KEY='.base64_encode(random_bytes(32)));
 require dirname(__DIR__).'/app/bootstrap.php';

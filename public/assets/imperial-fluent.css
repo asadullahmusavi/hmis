@@ -165,7 +165,7 @@
         border-radius: 12px; background-color: var(--imperial-accent-soft);
         border-color: #c9daf3; color: var(--imperial-accent);
     }
-    .hmis-shell .main .status-summary-card { border-radius: 12px; }
+    .hmis-shell .main .register-status-nav .status-summary-card { border-radius: 12px; }
     .hmis-shell .main .status-summary-card.selected {
         background: #f1f6ff; border-color: var(--imperial-accent);
     }
