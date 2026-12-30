@@ -1,5 +1,5 @@
 <?php use App\Support\AccountingView as FV; ?>
-<div class="finance-paper-toolbar"><a class="back-link" href="/accounting/reports">← Report library</a>
+<div class="finance-paper-toolbar"><a class="back-link" href="<?=e($financeHref('/accounting/reports'))?>">← Report library</a>
     <div class="heading-actions">
         <?php if($paper): ?>
             <?php if($canExport): ?><a class="button" href="?<?=e(http_build_query(['start'=>$start,'end'=>$end,...$filters,'export'=>'csv']))?>"><?=icon('download')?>Export CSV</a><?php endif; ?>
@@ -16,10 +16,12 @@
         <?php if($key==='general-ledger'): ?><div class="field report-account-field"><label for="report-account">Ledger account</label><select id="report-account" name="account_id" required><?=FV::accounts($accounts,$filters['account_id'])?></select></div><?php endif; ?>
         <button class="button primary" type="submit">Run report</button>
     </form>
+    <?php if(!in_array($key,['budget','inventory','receivables','payables'],true)): $periodParams=$key==='general-ledger'?['account_id'=>$filters['account_id']]:[];require ROOT.'/resources/views/accounting/_period-shortcuts.php';endif; ?>
 </section>
 <?php if(!$paper): ?><div class="panel empty-state"><h3>No accounting period configured</h3><p>Create a period before generating the budget comparison.</p><a class="button" href="/accounting/periods">Accounting periods</a></div>
 <?php else: ?>
     <?php if($paper['metrics']): ?><div class="finance-report-metrics"><?php foreach($paper['metrics'] as $metric): ?><article class="panel finance-metric"><span><?=e($metric['label'])?></span><strong class="finance-amount numeric"><?=e($metric['type']==='money'?$fmt($metric['value']):$metric['value'])?><?php if($metric['type']==='money'): ?><small>AFN</small><?php endif; ?></strong></article><?php endforeach; ?></div><?php endif; ?>
+    <?php if(count($paper['tables'])>1): ?><nav class="panel finance-paper-index no-print" aria-label="Report sections"><strong>In this report</strong><?php foreach(array_values($paper['tables']) as $i=>$section): ?><a href="#paper-section-<?=$i?>"><?=e($section['name'])?></a><?php endforeach; ?><a href="#paper-notes">Notes & limitations</a></nav><?php endif; ?>
     <section class="panel finance-paper finance-report-paper">
         <header class="finance-paper-heading"><div><div class="finance-paper-brand"><?=icon('cross')?> SEHAT HMIS</div><h2><?=e($paper['title'])?></h2><p><?=e($paper['description'])?></p></div><div class="paper-status"><span class="badge blue">Management working paper</span><strong>AFN</strong><small>Unaudited</small></div></header>
         <dl class="finance-paper-meta">
@@ -29,8 +31,8 @@
             <div><dt>Basis</dt><dd>Posted ledger, unless explicitly identified as operational</dd></div>
             <?php if(isset($paper['pagination'])): ?><div><dt>Page</dt><dd><?=$paper['pagination']['page']?> / <?=$paper['pagination']['pages']?> · <?=$paper['pagination']['count']?> records</dd></div><?php endif; ?>
         </dl>
-        <?php foreach($paper['tables'] as $table): ?>
-            <section class="finance-paper-table-section"><h3><?=e($table['name'])?></h3>
+        <?php foreach(array_values($paper['tables']) as $i=>$table): ?>
+            <section class="finance-paper-table-section" id="paper-section-<?=$i?>"><h3><?=e($table['name'])?></h3>
             <div class="table-scroll" role="region" aria-label="<?=e($table['name'])?>" tabindex="0"><table class="finance-table paper-table">
                 <thead><tr><?php foreach($table['columns'] as $column): ?><th scope="col" class="<?=$column['type']==='money'?'money-cell':''?>"><?=e($column['label'])?></th><?php endforeach; ?></tr></thead>
                 <tbody>
@@ -45,7 +47,7 @@
                 </tbody>
             </table></div></section>
         <?php endforeach; ?>
-        <div class="finance-paper-section"><h3>Accounting notes and limitations</h3><ul><?php foreach($paper['notes'] as $note): ?><li><?=e($note)?></li><?php endforeach; ?></ul><p class="muted">No audit opinion or statutory compliance is implied.</p></div>
+        <div class="finance-paper-section" id="paper-notes"><h3>Accounting notes and limitations</h3><ul><?php foreach($paper['notes'] as $note): ?><li><?=e($note)?></li><?php endforeach; ?></ul><p class="muted">No audit opinion or statutory compliance is implied.</p></div>
         <div class="finance-signatures"><div><span>Prepared by</span><strong><?=e($user['name'])?></strong></div><div><span>Independent review</span><strong>Signature / date: __________________</strong></div></div>
         <p class="finance-paper-foot">Internal financial working paper · AFN · Confidential accounting information</p>
     </section>

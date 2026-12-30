@@ -1,41 +1,75 @@
 <?php use App\Support\{AccountingView as FV,AccountingInput as FI}; ?>
-<?php $performance=$summary['performance']; ?>
-<section class="panel finance-filter-panel">
-    <div><h2>Reporting snapshot</h2><p>Only posted journal entries affect the balances below.</p></div>
+<?php $performance=$summary['performance'];$periodQuery=http_build_query(['start'=>$start,'end'=>$end]); ?>
+<section class="panel finance-filter-panel finance-overview-filter">
+    <div><span class="finance-eyebrow">REPORTING PERIOD</span><h2><?=e(date('d M Y',strtotime($start)))?> – <?=e(date('d M Y',strtotime($end)))?></h2><p>Balances and movements from posted ledger entries only.</p></div>
     <form method="get" action="/accounting" class="finance-filter-form">
         <?php require ROOT.'/resources/views/accounting/_date-filter.php'; ?>
         <button class="button primary">Apply period</button>
     </form>
+    <?php $periodParams=[];require ROOT.'/resources/views/accounting/_period-shortcuts.php'; ?>
 </section>
 <?php if(!$summary['first_posting']): ?>
-    <div class="notice warning"><strong>No posted ledger records yet.</strong> Operational invoices and receipts are not automatically recognized. Configure periods, opening balances and reviewed source postings before relying on financial reports.</div>
-<?php else: ?>
-    <div class="finance-snapshot-label"><?=icon('clock')?> Ledger postings available from <?=e($summary['first_posting'])?> through <?=e($summary['last_posting'])?>. Report range: <?=e($start)?> to <?=e($end)?>.</div>
-<?php endif; ?>
-
-<section class="finance-metrics" aria-label="Financial summary">
-    <?php foreach([
-        ['Operating income',$performance['operating_income'],'wallet','profit-loss','Period income'],
-        ['Operating expenses',$performance['operating_expense'],'box','profit-loss','Period expense'],
-        ['Profit / (loss)',$performance['profit'],'chart','profit-loss','Posted period result'],
-        ['Cash & bank',$summary['cash'],'wallet','cash-flow','Closing cash balance'],
-        ['Patient receivables',$summary['ar'],'patients','receivables','Ledger control balance'],
-        ['Supplier payables',$summary['ap'],'file','financial-position','Ledger control balance']
-    ] as [$label,$amount,$symbol,$report,$detail]): ?>
-        <article class="panel finance-metric"><div class="finance-metric-top"><span><?=icon($symbol)?><?=e($label)?></span><a class="small-link" href="/accounting/reports/<?=e($report)?>?<?=e(http_build_query(['start'=>$start,'end'=>$end]))?>">View <?=icon('chevron')?></a></div><strong class="finance-amount numeric <?=$amount<0?'negative':''?>"><?=e($fmt($amount))?> <small>AFN</small></strong><span class="muted"><?=e($detail)?></span></article>
-    <?php endforeach; ?>
+<section class="panel finance-onboarding">
+    <div><span class="finance-eyebrow">GETTING STARTED</span><h2>Prepare your ledger for reporting</h2><p>No posted vouchers yet. Zero balances do not mean the hospital has no financial activity. Operational invoices and receipts are not automatically posted.</p></div>
+    <div class="finance-onboarding-steps">
+        <a href="/accounting/accounts"><span>1</span><div><strong>Review accounts</strong><small>Confirm the chart of accounts.</small></div><?=icon('chevron')?></a>
+        <a href="/accounting/periods"><span>2</span><div><strong>Accounting periods</strong><small>Check the accounting calendar.</small></div><?=icon('chevron')?></a>
+        <a href="<?=$canPrepare?'/accounting/journals/create':'/accounting/journals'?>"><span>3</span><div><strong>Opening balances</strong><small>Review supported journal vouchers.</small></div><?=icon('chevron')?></a>
+        <a href="/accounting/sources"><span>4</span><div><strong>Source review</strong><small>Reconcile and prepare source records.</small></div><?=icon('chevron')?></a>
+    </div>
+    <p class="finance-panel-note">Opening entries and source posting require a reviewed cutover and independent approval.</p>
 </section>
-
+<?php else: ?>
+    <div class="finance-snapshot-label"><?=icon('clock')?> Ledger postings available from <?=e($summary['first_posting'])?> through <?=e($summary['last_posting'])?>. Completeness depends on reviewed opening balances and source coverage.</div>
+<?php endif; ?>
+<?php foreach([
+    ['Period performance','Income and expenses for the selected interval',[
+        ['Operating income',$performance['operating_income'],'wallet','profit-loss','Operating income · period','income'],
+        ['Operating expenses',$performance['operating_expense'],'box','profit-loss','Operating expenses · period','expense'],
+        ['Profit / (loss)',$performance['profit'],'chart','profit-loss','Overall posted result · period','result'],
+    ]],
+    ['Financial position','Balances as of the selected through date',[
+        ['Cash & bank',$summary['cash'],'wallet','cash-flow','Closing cash balance','cash'],
+        ['Patient receivables',$summary['ar'],'patients','receivables','Ledger control balance','receivable'],
+        ['Supplier payables',$summary['ap'],'file','payables','Ledger control balance','payable'],
+    ]]
+] as [$heading,$subheading,$metrics]): ?>
+<section class="finance-metric-section" aria-label="<?=e($heading)?>">
+    <div class="finance-section-label"><h2><?=e($heading)?></h2><p><?=e($subheading)?></p></div>
+    <div class="finance-metrics">
+        <?php foreach($metrics as [$label,$amount,$symbol,$report,$detail,$tone]): ?>
+        <a class="panel finance-metric finance-metric-link" data-finance-tone="<?=e($tone)?>" href="/accounting/reports/<?=e($report)?>?<?=e($periodQuery)?>">
+            <div class="finance-metric-top"><span><?=icon($symbol)?><?=e($label)?></span><?=icon('chevron')?></div>
+            <strong class="finance-amount numeric <?=$amount<0?'negative':''?>"><?=e($fmt($amount))?> <small>AFN</small></strong>
+            <span class="muted"><?=e($detail)?></span>
+        </a>
+        <?php endforeach; ?>
+    </div>
+</section>
+<?php endforeach; ?>
 <div class="finance-shortcuts">
-    <a class="panel finance-shortcut" href="/accounting/review"><span class="icon-tile soft"><?=icon('check')?></span><span><strong>Approval inbox</strong><small>Review journals, budgets and reconciliations</small></span><?=icon('chevron')?></a>
+    <a class="panel finance-shortcut" href="/accounting/review?scope=all"><span class="icon-tile soft"><?=icon('check')?></span><span><strong>Approval inbox</strong><small><?=array_sum(array_column(array_filter($summary['controls'],static fn($c)=>in_array($c['url'],['/accounting/journals?status=draft','/accounting/budgets','/accounting/reconciliations'],true)),'count'))?> pending across journals, budgets and reconciliations</small></span><?=icon('chevron')?></a>
     <a class="panel finance-shortcut" href="/accounting/close"><span class="icon-tile soft"><?=icon('shield')?></span><span><strong>Period close readiness</strong><small>Live blocking checks, not a static checklist</small></span><?=icon('chevron')?></a>
 </div>
-<section class="panel finance-panel"><header class="finance-panel-heading"><div><h2>Six-month financial trend</h2><p>All posted income and expenses · Last month runs through <?=e($end)?>. This context chart is independent of the snapshot start date.</p></div><a class="button compact" href="/accounting/reports/profit-loss?<?=e(http_build_query(['start'=>$start,'end'=>$end]))?>">Detailed performance</a></header>
-<?php $scale=max(1,...array_values(array_map(static fn($m)=>max(abs($m['income']),abs($m['expense'])),$trend))); ?>
-<div class="table-scroll"><table class="finance-table trend-table"><thead><tr><th scope="col">Month</th><th scope="col">Income / expense scale</th><th scope="col" class="money-cell">Net income AFN</th><th scope="col" class="money-cell">Expenses AFN</th><th scope="col" class="money-cell">Profit / (loss) AFN</th><th scope="col" class="money-cell">Cash movement AFN</th><th scope="col">Postings</th></tr></thead><tbody><?php foreach($trend as$month=>$m):?><tr><th scope="row"><?=e($month)?></th><td class="trend-bars"><label>Income<progress max="10000" value="<?=(int)round(abs($m['income'])/$scale*10000)?>" aria-label="<?=e($month.' income magnitude')?>"></progress></label><label>Expense<progress max="10000" value="<?=(int)round(abs($m['expense'])/$scale*10000)?>" aria-label="<?=e($month.' expense magnitude')?>"></progress></label></td><td class="money-cell numeric"><?=e($fmt($m['income']))?></td><td class="money-cell numeric"><?=e($fmt($m['expense']))?></td><td class="money-cell numeric <?=$m['income']-$m['expense']<0?'negative':''?>"><?=e($fmt($m['income']-$m['expense']))?></td><td class="money-cell numeric"><?=e($fmt($m['cash']))?></td><td><?=$m['count']?></td></tr><?php endforeach;?></tbody></table></div><p class="finance-panel-note">Bars show absolute magnitude; signed values remain visible in the table. Zero postings can mean incomplete data. Cash movement is not profit.</p></section>
+<section class="panel finance-panel finance-trend-panel">
+    <header class="finance-panel-heading"><div><h2>Financial performance trend</h2><p>Six calendar months through <?=e($end)?> · All posted income and expenses · AFN</p></div><a class="button compact" href="/accounting/reports/profit-loss?<?=e($periodQuery)?>">Detailed performance</a></header>
+    <?php if(array_sum(array_column($trend,'count'))>0): ?>
+        <?php require ROOT.'/resources/views/accounting/_trend-chart.php'; ?>
+    <?php else: ?>
+        <div class="finance-chart-empty"><span class="icon-tile soft"><?=icon('chart')?></span><h3>No posted activity in these six months</h3><p>Review source documents and vouchers to populate actual results.</p><a class="button compact" href="/accounting/sources">Review source documents</a></div>
+    <?php endif; ?>
+    <details class="finance-monthly-details">
+        <summary><span>Monthly figures <small>Income, expenses, result, cash and posting counts</small></span><?=icon('chevron')?></summary>
+        <div class="table-scroll"><table class="finance-table trend-table">
+            <thead><tr><th scope="col">Month</th><th scope="col" class="money-cell">Net income AFN</th><th scope="col" class="money-cell">Expenses AFN</th><th scope="col" class="money-cell">Profit / (loss) AFN</th><th scope="col" class="money-cell">Cash movement AFN</th><th scope="col">Postings</th></tr></thead>
+            <tbody><?php foreach($trend as $month=>$m): ?><tr><th scope="row"><?=e($month)?></th><td class="money-cell numeric"><?=e($fmt($m['income']))?></td><td class="money-cell numeric"><?=e($fmt($m['expense']))?></td><td class="money-cell numeric <?=$m['income']-$m['expense']<0?'negative':''?>"><?=e($fmt($m['income']-$m['expense']))?></td><td class="money-cell numeric"><?=e($fmt($m['cash']))?></td><td><?=$m['count']?></td></tr><?php endforeach; ?></tbody>
+        </table></div>
+    </details>
+    <p class="finance-panel-note">The chart is independent of the snapshot start date. Zero postings may indicate missing records; cash movement is not profit.</p>
+</section>
 <div class="finance-main-grid">
     <section class="panel finance-panel">
-        <header class="finance-panel-heading"><div><h2>Posting control</h2><p>Source documents and approved journal coverage</p></div><a class="button compact" href="/accounting/reports/source-coverage?<?=e(http_build_query(['start'=>$start,'end'=>$end]))?>">Reconcile</a></header>
+        <header class="finance-panel-heading"><div><h2>Source posting coverage</h2><p><?=array_sum(array_column($summary['summary'],'unposted_count'))?> outstanding documents in the selected period</p></div><a class="button compact" href="/accounting/reports/source-coverage?<?=e(http_build_query(['start'=>$start,'end'=>$end]))?>">Reconcile</a></header>
         <div class="finance-coverage">
             <?php foreach($summary['summary'] as $type=>$item): ?>
                 <a class="coverage-row" href="/accounting/sources?<?=e(http_build_query(['type'=>$type,'start'=>$start,'end'=>$end,'status'=>'unposted']))?>">
@@ -50,7 +84,7 @@
     <section class="panel finance-panel">
         <header class="finance-panel-heading"><div><h2>Control work queues</h2><p>Resolve items before period close.</p></div><?=icon('shield')?></header>
         <div class="finance-task-list">
-            <?php foreach($summary['controls'] as $control): ?><a class="finance-task" href="<?=e($control['url'])?>"><span><?=e($control['label'])?></span><b class="numeric"><?=$control['count']?></b><?=icon('chevron')?></a><?php endforeach; ?>
+            <?php foreach($summary['controls'] as $control): ?><a class="finance-task" href="<?=e($control['url']==='/accounting/sources'?$control['url'].'?status=unposted&'.$periodQuery:$control['url'])?>"><span><?=e($control['label'])?></span><b class="numeric"><?=$control['count']?></b><?=icon('chevron')?></a><?php endforeach; ?>
         </div>
     </section>
 </div>

@@ -28,6 +28,14 @@
     </a>
 <?php endif; ?>
 
+<?php if(Auth::can('accounting.view')): ?>
+    <a class="directory-feature panel" href="/accounting">
+        <span class="feature-icon"><?=icon('wallet')?></span>
+        <span><strong>Finance &amp; accounting</strong><small>Review posted balances, journal vouchers, budgets and financial reports.</small></span>
+        <?=icon('arrow')?>
+    </a>
+<?php endif; ?>
+
 <div class="panel directory-toolbar" data-directory-search hidden>
     <div class="field">
         <label for="directory-query"><?=e(t('Find a module'))?></label>

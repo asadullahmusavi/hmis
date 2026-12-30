@@ -99,7 +99,25 @@
                     row.querySelector('[data-line-field="department_id"]')?.value ||
                     row.querySelector('[data-line-field="memo"]')?.value || cashField?.value);
 
-                if (!populated) continue;
+                const status = row.querySelector('[data-line-status]');
+                if (!populated) {
+                    row.removeAttribute('data-line-state');
+                    if (status) { status.hidden = true; status.textContent = ''; }
+                    continue;
+                }
+                const issues = [];
+                if (!account?.value) issues.push('Select an account');
+                if (debit === null || credit === null) issues.push('Use an exact amount (up to 2 decimal places)');
+                else if ((debit > 0n) === (credit > 0n)) issues.push('Enter one positive debit or credit');
+                if (cash && !cashField?.value) issues.push('Select the cash-flow class');
+                if (!cash && cashField?.value) issues.push('Clear the cash-flow class for a noncash account');
+                if (cash && kind?.value === 'opening' && cashField?.value !== 'opening') issues.push('Use opening cash for opening balances');
+                if (cash && kind?.value !== 'opening' && cashField?.value === 'opening') issues.push('Opening cash is for opening balances only');
+                row.dataset.lineState = issues.length ? 'check' : 'ready';
+                if (status) {
+                    status.hidden = false;
+                    status.textContent = issues.length ? issues.join(' · ') : 'Line preview complete';
+                }
                 nonempty++;
                 if (account?.value) accounts.add(account.value);
                 if (!account?.value || debit === null || credit === null) invalid = true;
@@ -157,12 +175,77 @@
 
     const recon = page.querySelector('[data-recon-form]');
     if (recon) {
+        const preview = recon.querySelector('[data-recon-preview]');
+        const statement = recon.querySelector('#recon-statement');
+        const signedMinor = text => {
+            const value = String(text).trim();
+            const negative = value.startsWith('-');
+            const amount = parseMinor(negative ? value.slice(1) : value);
+            return amount === null ? null : negative ? -amount : amount;
+        };
+        const updatePreview = rows => {
+            if (!preview || typeof BigInt !== 'function') return;
+            preview.hidden = false;
+            const external = statement.value.trim() ? signedMinor(statement.value) : null;
+            let adjustments = 0n;
+            let valid = true;
+            for (const row of rows) {
+                const type = row.querySelector('[data-line-field="kind"]').value;
+                const raw = row.querySelector('[data-line-field="amount"]').value;
+                const other = row.querySelector('[data-line-field="reference"]').value || row.querySelector('[data-line-field="description"]').value;
+                if (!type && !raw && !other) continue;
+                const value = signedMinor(raw);
+                if (!type || value === null || value === 0n ||
+                    (type === 'deposit_in_transit' && value <= 0n) ||
+                    (type === 'outstanding_payment' && value >= 0n)) { valid = false; continue; }
+                adjustments += value;
+            }
+            preview.querySelector('[data-recon-statement]').textContent = external === null ? '—' : formatMinor(external);
+            preview.querySelector('[data-recon-adjustments]').textContent = valid ? formatMinor(adjustments) : 'Check items';
+            preview.querySelector('[data-recon-adjusted]').textContent = valid && external !== null ? formatMinor(external + adjustments) : '—';
+            preview.querySelector('[data-recon-feedback]').textContent = !valid
+                ? 'Check adjustment types and signed amounts. Deposits are positive and outstanding payments negative.'
+                : 'External-side preview only. The server calculates the book balance and checks the reconciliation.';
+        };
+        statement?.addEventListener('input', () => updatePreview(Array.from(recon.querySelectorAll('[data-recon-line]'))));
         bindLines({
             form: recon, container: recon.querySelector('[data-recon-lines]'),
             template: recon.querySelector('[data-recon-template]'), rowSelector: '[data-recon-line]',
             prefix: 'rl', max: 30, min: 0, add: recon.querySelector('[data-add-recon-line]'),
-            remove: '[data-remove-recon-line]'
+            remove: '[data-remove-recon-line]', changed: updatePreview
         });
+    }
+
+    const reportSearch = page.querySelector('[data-report-search]');
+    if (reportSearch) {
+        const input = reportSearch.querySelector('input');
+        const count = reportSearch.querySelector('[data-report-count]');
+        const empty = page.querySelector('[data-report-empty]');
+        const groups = Array.from(page.querySelectorAll('[data-report-category]'));
+        const reports = Array.from(page.querySelectorAll('[data-report-item]'));
+        reportSearch.hidden = false;
+        const filterReports = () => {
+            const terms = input.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+            let shown = 0;
+            reports.forEach(report => {
+                const group = report.closest('[data-report-category]');
+                const text = (group.querySelector('h2').textContent + ' ' + report.textContent).toLocaleLowerCase();
+                report.hidden = !terms.every(term => text.includes(term));
+                if (!report.hidden) shown++;
+            });
+            groups.forEach(group => {
+                group.hidden = !group.querySelector('[data-report-item]:not([hidden])');
+                const jump = Array.from(page.querySelectorAll('.finance-report-index a')).find(a => a.hash === '#' + group.id);
+                if (jump) jump.hidden = group.hidden;
+            });
+            count.textContent = shown + ' of ' + reports.length + ' reports';
+            empty.hidden = shown !== 0;
+        };
+        input.addEventListener('input', filterReports);
+        reportSearch.querySelector('[data-report-clear]').addEventListener('click', () => {
+            input.value = ''; filterReports(); input.focus();
+        });
+        filterReports();
     }
 
     const search = page.querySelector('[data-finance-search]');

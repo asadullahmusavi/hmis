@@ -6,6 +6,7 @@
         <div class="field line-amount"><label for="jl-<?=$lineIndex?>-credit">Credit (AFN)</label><input id="jl-<?=$lineIndex?>-credit" name="lines[<?=$lineIndex?>][credit]" type="text" inputmode="decimal" value="<?=e(FV::old($line,'credit'))?>" placeholder="0.00" maxlength="12" data-line-field="credit" data-credit></div>
         <button class="icon-button finance-remove" type="button" data-remove-journal-line aria-label="Remove journal line">×</button>
     </div>
+    <div class="journal-line-status" data-line-status hidden></div>
     <div class="journal-line-detail">
         <div class="field"><label for="jl-<?=$lineIndex?>-department">Department / cost centre</label><select id="jl-<?=$lineIndex?>-department" name="lines[<?=$lineIndex?>][department_id]" data-line-field="department_id"><?=FV::departments($departments,FV::old($line,'department_id'))?></select></div>
         <div class="field"><label for="jl-<?=$lineIndex?>-cash">Cash-flow class</label><select id="jl-<?=$lineIndex?>-cash" name="lines[<?=$lineIndex?>][cash_class]" data-line-field="cash_class" data-cash-class><?=FV::choices(['operating'=>'Operating','investing'=>'Investing','financing'=>'Financing','transfer'=>'Internal cash transfer','opening'=>'Opening cash'],FV::old($line,'cash_class'),'Not a cash line')?></select></div>

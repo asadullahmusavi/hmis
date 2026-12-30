@@ -216,7 +216,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Module directory excludes unauthorized modules", lab.request("/workspace")[0]==200 and 'href="/modules/labs"' in lab.request("/workspace")[1] and 'href="/modules/patients"' not in lab.request("/workspace")[1])
             check("Known zero-count queue filters remain active", 'value="resulted" selected' in lab.request("/modules/labs?status=resulted")[1])
             code, html, _, _ = client.request("/modules/admissions/create?bed_id=2")
-            check("Available bed is preselected in admission form", code==200 and re.search(r'<option value="2"\s+selected[^>]*>HTTP-BED-B',html) is not None)
+            check("Available bed is preselected in admission form", code==200 and re.search(r'<option value="2"\s+selected[^>]*>HTTP-BED-B',html) is not None and 'data-selected-bed' in html)
             context=client.request("/intake/admission-context",{**client.form("/modules/admissions/create"),"patient_id":"1","bed_id":"2"})
             details=json.loads(context[1])
             check("Admission context identifies patient, active admission and real ward",context[0]==200 and int(details["patient"]["id"])==1 and int(details["active"]["id"])==1 and details["bed"]["ward"]=="Synthetic test ward")
@@ -273,7 +273,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             # All module routes share the HCI shell; no JavaScript is required for form submission.
             for route in ["/dashboard","/workspace","/modules/patients","/modules/patients/create","/bed-board","/accounting","/reports","/users","/audit","/account"]:
                 status_code, markup, _, _ = client.request(route)
-                check("Shared HCI shell: "+route,status_code==200 and '/assets/hci.css?v=1' in markup and '/assets/hci.js?v=1' in markup)
+                check("Shared HCI shell: "+route,status_code==200 and '/assets/hci.css?v=1' in markup and '/assets/hci.js?v=1' in markup and '/assets/interface.css?v=1' in markup and '/assets/interface.js?v=1' in markup)
             patient_form=client.request("/modules/patients/create")[1]
             check("Patient form has accessible section navigation",'href="#form-section-1"' in patient_form and 'id="form-section-1"' in patient_form and 'aria-labelledby="form-title-1"' in patient_form)
             invoice_form=client.request("/modules/invoices/create")[1]

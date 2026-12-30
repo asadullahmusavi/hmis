@@ -96,7 +96,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
 
     <?php if($rows && $view==='table'): ?>
         <div class="table-hint"><?=e(t('Scroll horizontally to see all columns'))?></div>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="<?=e(t($m['title']))?>">
+        <div class="table-scroll records-table-region" tabindex="0" role="region" aria-label="<?=e(t($m['title']))?>">
             <table>
                 <thead><tr>
                     <?php foreach($m['columns'] as $column): ?><th scope="col"><?=e(View::label($column))?></th><?php endforeach; ?>
@@ -106,7 +106,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                     <?php foreach($rows as $row): ?>
                         <tr>
                             <?php foreach($m['columns'] as $j=>$column): ?>
-                                <td>
+                                <td class="<?=str_ends_with($column,'_minor')?'money-cell numeric':($column==='status'?'status-cell':'')?>">
                                     <?php if($j===0): ?><a class="table-link" href="/modules/<?=e($key)?>/<?=$row['id']?>"><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></a>
                                     <?php else: ?><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?><?php endif; ?>
                                 </td>

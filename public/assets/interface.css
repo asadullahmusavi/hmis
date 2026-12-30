@@ -1,0 +1,125 @@
+/*
+ * Sehat HMIS — unified interaction and component layer.
+ * Inherits the existing CMYK palette and HCI/intake styles. Screen only.
+ * No status meanings, layouts for print, or authorization behavior change.
+ */
+@media screen {
+    :root {
+        --ui-gutter: clamp(14px,1.65vw,28px);
+        --ui-gap: 16px;
+        --ui-card-radius: 12px;
+        --ui-control-height: 42px;
+    }
+    .hmis-shell .main { width: 100%; max-width: 1840px; padding-inline: var(--ui-gutter); }
+    .hmis-shell .topbar { padding-inline: var(--ui-gutter); }
+    .hmis-shell .main>.page-heading,.command-heading,.finance-page-header { margin-block: 4px 17px; min-width: 0; }
+    .hmis-shell .page-heading h1,.command-heading h1,.finance-page-heading h1 { font-size: clamp(23px,2.05vw,29px); font-weight: 650; line-height: 1.25; }
+    .hmis-shell .page-heading p,.module-heading-main p,.finance-page-heading p { max-width: 76ch; line-height: 1.55; }
+    .hmis-shell .main :is(.panel,.record-form,.module-record-card,.directory-card) { border-radius: var(--ui-card-radius); min-width: 0; }
+    .hmis-shell .heading-actions { flex-wrap: wrap; }
+    .hmis-shell .heading-actions .button,.guest-body .login-card .button { min-height: var(--ui-control-height); }
+    .hmis-shell .nav-item { min-height: 40px; line-height: 1.35; }
+    .hmis-shell .nav-item>span { min-width: 0; overflow-wrap: anywhere; }
+    .hmis-shell .nav-item .icon { flex-shrink: 0; }
+    .hmis-shell .sidebar-bottom { background: var(--surface); }
+    .hmis-shell .topbar .breadcrumb { line-height: 1.4; }
+    .hmis-shell .demo-strip { flex-wrap: wrap; gap: 5px 9px; margin-bottom: var(--ui-gap); }
+    .hmis-shell .demo-end { margin-inline-start: auto; }
+    .command-center { gap: var(--ui-gap); }
+    .command-metric { padding: 16px; }
+    .command-metric header h2,.command-panel-heading h2 { font-size: 14px; }
+    .command-metric .metric-foot,.command-metric .metric-data p { font-size: 12px; }
+    .command-panel-heading,.records-panel-heading,.panel-heading,.finance-panel-heading { min-width: 0; border-radius: var(--ui-card-radius) var(--ui-card-radius) 0 0; }
+    .command-panel-heading .small-link,.finance-metric-top .small-link { min-height: 32px; }
+    .command-panel-heading h2 { min-width: 0; overflow-wrap: anywhere; }
+    .command-queue-row,.task-list a { min-width: 0; }
+    .main .module-status-summary { gap: 10px; }
+    .main .status-summary-card { padding: 13px 14px; min-height: 74px; }
+    .main .status-summary-card strong { font-variant-numeric: tabular-nums; }
+    .main .records-panel .list-toolbar { padding: 14px 17px; background: var(--surface); }
+    .main .records-panel .search-form { justify-content: flex-start; flex-wrap: wrap; gap: 10px; }
+    .main .records-panel .filter-field { min-width: 0; flex: 1 1 140px; }
+    .main .records-panel .filter-field:first-of-type { flex: 2 1 220px; }
+    .main .records-panel .search-form>.button { min-height: 38px; }
+    .main .records-panel .filter-field label,.main .finance-filter-form label,.main .access-filters label { color: var(--ink); font-weight: 600; font-size: 12px; }
+    /* Wide records expand their own scrolling region, never the document.
+       Preserve the full value of money and IDs instead of truncating them. */
+    .main .table-scroll { min-width: 0; max-width: 100%; overscroll-behavior-inline: contain; }
+    .main :is(.records-table-region,.finance-panel,.finance-paper,.access-panel) .table-scroll table,
+    .main .records-table-region>table { min-width: 100%; width: max-content; table-layout: auto; }
+    .main :is(.records-panel,.finance-workspace,.access-panel,.record-details) .table-scroll :is(td,th) { padding: 11px 14px; max-width: 30rem; vertical-align: middle; overflow-wrap: anywhere; }
+    .main :is(.records-panel,.finance-workspace,.access-panel) .table-scroll th { font-size: 12px; line-height: 1.4; white-space: normal; }
+    .main :is(.records-panel,.finance-workspace,.access-panel) .table-scroll .money-cell { white-space: nowrap; overflow-wrap: normal; text-align: end; font-variant-numeric: tabular-nums; }
+    .finance-workspace .table-scroll .money-cell { text-align: right; }
+    .main .table-scroll td .table-action { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; white-space: normal; }
+    .main .table-scroll tbody tr:focus-within { background: var(--info-bg); }
+    .main .table-scroll .status-cell { min-width: 105px; }
+    .main .module-record-card { padding: 16px; }
+    .main .module-record-card header h3,.main .directory-card h3 { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+    .main .module-record-card dl { gap: 10px; }
+    .main .module-record-card dd,.main .record-details dd { line-height: 1.6; overflow-wrap: anywhere; }
+    .main .directory-feature { margin-bottom: 12px; min-height: 72px; }
+    .main .directory-card-actions { flex-wrap: wrap; }
+    .main .directory-card-actions .button { min-height: 36px; }
+    .main .record-form { width: 100%; max-width: 1120px; }
+    .main .record-form .form-section-heading { background-image: var(--gloss-white); border-radius: var(--ui-card-radius) var(--ui-card-radius) 0 0; }
+    .main .form-block>h3 { display: flex; align-items: center; gap: 9px; font-size: 15px; line-height: 1.45; }
+    .interface-section-step { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding-inline: 4px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 8px; color: var(--link-ink); background: var(--info-bg); font-size: 13px; font-weight: 650; }
+    .main .form-section-nav a { min-height: 34px; padding: 6px 8px; border-radius: 6px; text-decoration: none; }
+    .main .form-section-nav a:hover,.main .form-section-nav a[aria-current=location] { background: var(--info-bg); color: var(--link-ink); text-decoration: underline; }
+    .main :is(.record-form,.workflow-panel,.finance-panel,.access-panel,.narrow-panel) .field>label { line-height: 1.45; }
+    .main :is(.record-form,.workflow-panel,.access-panel,.narrow-panel) .field> :is(input:not([type=checkbox]):not([type=radio]),select),.guest-body .login-card .field>input { min-height: var(--ui-control-height); }
+    .main .field>textarea { resize: vertical; }
+    .main .form-block :is(input,select,textarea),.main .finance-workspace :is(input,select,textarea) { scroll-margin-block: 88px 24px; }
+    .main :is(.form-footer,.finance-form-footer) { gap: 12px; flex-wrap: wrap; }
+    .main :is(.form-footer,.finance-form-footer)>div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .main :is(.form-footer,.finance-form-footer) .button { min-height: 42px; }
+    .main .workflow-panel h2,.main .access-panel h2 { font-size: 16px; }
+    .main .workflow-panel .button.full { min-height: 40px; }
+    .main .record-details .detail-list { row-gap: 15px; }
+    .main .record-details dt { font-size: 12px; line-height: 1.4; }
+    .main .intake-review,.main .intake-selection,.main .intake-confirm { border-radius: 10px; }
+    .main .intake-candidate { min-height: 64px; }
+    .main .capacity-workspace .ward-nav-card,.main .capacity-workspace .bed-card { border-radius: var(--ui-card-radius); }
+    .main .capacity-workspace .bed-card-actions { flex-wrap: wrap; gap: 6px; }
+    .main .access-panel { padding: clamp(14px,1.6vw,22px); }
+    .main .access-metrics { gap: 12px; }
+    .main .access-role-grid,.main .access-permission-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr)); }
+    .main .access-role,.main .access-permission-grid fieldset { padding: 14px; background: var(--surface); }
+    .main .access-permission-grid fieldset label { min-width: 0; overflow-wrap: anywhere; }
+    .interface-permission-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-block: 10px; padding: 12px; background: var(--canvas); border: 1px solid var(--border); border-radius: 8px; }
+    .interface-permission-toolbar .field { flex: 1 1 220px; }
+    .interface-permission-toolbar [role=status] { font-size: 12px; color: var(--muted); align-self: center; }
+    .guest-body .login-layout { overflow: hidden; }
+    .guest-body .login-card h2 { font-size: clamp(22px,2vw,27px); }
+    .guest-body .login-card .stack-form { gap: 16px; }
+    .guest-body .login-card .password-wrap input { min-height: 46px; }
+    .guest-body .login-card .button { min-height: 46px; }
+    .interface-permission-toolbar[hidden],.main .access-permission-grid [hidden],.main .finance-workspace [hidden] { display: none !important; }
+    .main :is(.finance-panel,.access-panel,.record-details) :is(h2,h3) { overflow-wrap: anywhere; }
+    .main [id].finance-paper-table-section,.main [id].finance-library-category { scroll-margin-block-start: 90px; }
+}
+@media screen and (max-width: 760px) {
+    :root { --ui-gutter: 12px; --ui-gap: 12px; }
+    .hmis-shell .main>.page-heading,.command-heading,.finance-page-header { margin-block: 2px 12px; }
+    .hmis-shell .heading-actions { max-width: 100%; }
+    .hmis-shell .heading-actions>.button { min-height: 44px; }
+    .main .command-metric { padding: 13px; }
+    .main .command-metric .metric-data p { font-size: 11px; }
+    .main .records-panel .list-toolbar { padding: 12px; }
+    .main .records-panel .filter-field:first-of-type { flex: 1 1 100%; }
+    .main .records-panel .search-form>.button { flex: 1 1 100px; }
+    .main :is(.records-panel,.finance-workspace,.access-panel) .table-scroll :is(td,th) { padding: 10px 12px; }
+    .main .form-section-nav { gap: 6px; }
+    .main .form-section-nav a { min-height: 44px; padding-inline: 8px; }
+    .main :is(.form-footer,.finance-form-footer)>div { width: 100%; }
+    .main :is(.form-footer,.finance-form-footer)>div>.button { flex: 1 1 120px; }
+    .main .access-permission-grid fieldset label { min-height: 44px; }
+    .main .demo-end { margin-inline-start: 0; }
+}
+@media screen and (pointer:coarse) {
+    :root { --ui-control-height: 44px; }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+    .hmis-shell *, .guest-body * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

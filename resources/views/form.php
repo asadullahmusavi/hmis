@@ -41,7 +41,7 @@ if($intake&&$key==='admissions'){
 <?php endif; ?>
 <?php $sectionIndex=0; foreach($fieldGroups as $groupName=>$fields): ++$sectionIndex; ?>
 <section class="form-block" id="form-section-<?=$sectionIndex?>" aria-labelledby="form-title-<?=$sectionIndex?>">
-<h3 id="form-title-<?=$sectionIndex?>"><?php if($intake): ?><span class="intake-step"><?=$sectionIndex?></span><?php endif; ?><?=e(t($groupName))?></h3>
+<h3 id="form-title-<?=$sectionIndex?>"><span class="interface-section-step" aria-hidden="true"><?=$sectionIndex?></span><?=e(t($groupName))?></h3>
 <div class="form-grid">
 <?php foreach($fields as $name=>$field):
 $type=$field['type'];$value=$old[$name]??($row[$name]??($field['default']??''));

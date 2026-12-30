@@ -127,3 +127,22 @@ usability certification; test actual workflows with representative hospital staf
 ## Patient intake and admissions
 
 Dedicated grouped capture and server-side duplicate review follow DHIS2 Tracker-inspired identity/episode separation. See [Patient and admission intake](PATIENT-ADMISSION-INTAKE.md) for scope, controls and limitations.
+
+
+## Unified interaction layer
+
+The system-wide interface layer follows the existing CMYK palette and screen-only
+HCI rules. It loads after the shared theme and patient/admission intake styles.
+It standardizes spacing, page and panel headings, form section markers, filter
+layout, responsive action groups and internal table scrolling across the
+clinical, operational, finance, access and login screens. It does not replace
+the existing stylesheets, clinical state labels, navigation permissions, intake
+logic, print formats or server validation.
+
+Finance is promoted into the visible primary navigation, with a permission-gated
+directory shortcut. User role permissions can be searched without changing
+which permissions are selected or submitted. Existing form section links
+highlight the visible section when IntersectionObserver is available. All
+native forms and links remain usable without the enhancement. Reduced-motion
+preferences are respected. The two intake partials explicitly qualify Auth to
+avoid a PHP error caused by aliases not being inherited from the parent file.

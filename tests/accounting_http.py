@@ -129,6 +129,12 @@ $db->insert('suppliers',['name'=>'Synthetic supplier','status'=>'active','create
                 check("Supplier voucher links to allocated bill",f"/accounting/payables/{bill_id}" in reviewer.request(f"/accounting/journals/{bill_journal}")[1])
                 result=reviewer.request(f"/accounting/journals/{bill_journal}/post",{**reviewer.form(f"/accounting/journals/{bill_journal}"),"confirm":"1","review_note":"Independent review"})
                 check("Supplier bill posts through independent review",result[0]==200 and "Posted" in result[1])
+                dashboard=admin.request("/accounting?start="+start+"&end="+today)[1]
+                check("Finance groups, date shortcuts and signed chart", all(x in dashboard for x in ["finance-nav-groups","finance-period-shortcuts","finance-trend-chart","Monthly figures","Period performance","Financial position"]))
+                library=admin.request("/accounting/reports?start="+start+"&end="+today)[1]
+                check("Report library retains selected period and provides searchable catalog", "data-report-search" in library and ("start="+start) in library and library.count("data-report-item")==15)
+                check("Journal preparation exposes per-line preview", "data-line-status" in preparer.request("/accounting/journals/create")[1])
+                check("Reconciliation preview is separate from approval", "data-recon-preview" in preparer.request("/accounting/reconciliations/create")[1])
                 keys=["trial-balance","profit-loss","financial-position","cash-flow","equity","general-ledger","journal-register",
                       "source-coverage","receivables","payables","cash-register","inventory","department","budget","notes"]
                 query=f"start={start}&end={today}&account_id={ids['1000']}&period_id={period}"

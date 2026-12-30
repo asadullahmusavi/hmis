@@ -128,7 +128,8 @@ final class AccountingController
                 return;
             case '/accounting/reports':
                 $catalog=AccountingReports::catalog();
-                $this->render('reports','Financial reports and working papers',compact('catalog'));
+                [$start,$end]=$this->dates();
+                $this->render('reports','Financial reports and working papers',compact('catalog','start','end'));
                 return;
             case '/accounting/budgets':
                 $budgets=$this->controls->budgets();$accounts=$this->ledger->accounts(true);$periods=$this->ledger->periods();
