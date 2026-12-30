@@ -3,14 +3,14 @@ declare(strict_types=1);
 namespace App\Services;
 use App\Support\{Auth,Audit,Database,Security,TrashMigration,Validator,ValidationException};
 
-/** Reversible archive of unused catalog rows; never clinical or posted records. */
+/** Reversible archive of unused catalog and patient registration rows; never clinical or posted records. */
 final class TrashService {
-    public const MODULES=['medicines'=>['table'=>'medicines','label'=>'Medicines'],'suppliers'=>['table'=>'suppliers','label'=>'Suppliers'],'services'=>['table'=>'service_catalog','label'=>'Service catalog']];
+    public const MODULES=['patients'=>['table'=>'patients','label'=>'Patients'],'medicines'=>['table'=>'medicines','label'=>'Medicines'],'suppliers'=>['table'=>'suppliers','label'=>'Suppliers'],'services'=>['table'=>'service_catalog','label'=>'Service catalog']];
     public const RETAIN_DAYS=30;
     private Database $db;
     public function __construct(){ $this->db=Database::get(); }
     public static function offered(string $key):bool {
-        return isset(self::MODULES[$key]) && Auth::can('trash.manage') && TrashMigration::ready();
+        return isset(self::MODULES[$key]) && Auth::can('trash.manage') && TrashMigration::ready() && ($key!=='patients'||PatientRegistry::canManage());
     }
     private function authorize():void {
         Auth::require('trash.manage');
@@ -18,6 +18,7 @@ final class TrashService {
     }
     private function table(string $module):string {
         if(!isset(self::MODULES[$module]))throw new ValidationException(['This record type is protected from deletion.']);
+        if($module==='patients'&&!PatientRegistry::ready())throw new ValidationException(['Install patient registry management before using patient Trash.']);
         return self::MODULES[$module]['table'];
     }
     private function confirmed(array $input):string {
@@ -52,13 +53,19 @@ final class TrashService {
         foreach($refs as $ref){
             if($ref['target']!=='id')throw new ValidationException(['A nonstandard reference requires manual review.']);
             $sql='SELECT '.$this->quote($ref['column']).' FROM '.$this->quote($ref['child']).' WHERE '.$this->quote($ref['column']).'=? LIMIT 1'.$this->db->lock();
-            if($this->db->one($sql,[$id]))throw new ValidationException(['This record is referenced by existing records. Keep it in the catalog or mark it inactive.']);
+            if($this->db->one($sql,[$id]))throw new ValidationException(['This record is referenced by existing records. Deletion is blocked to preserve history.']);
         }
+    }
+    public function assertPatientUnused(int $id):void {
+        $this->authorize();Auth::require('patients.write');
+        if(!PatientRegistry::ready())throw new ValidationException(['Install patient registry management first.']);
+        $this->assertUnreferenced('patients',$id);
     }
     public function preview(string $module,int $id):array {
         $this->authorize();$table=$this->table($module);Auth::require($module.'.write');
         $row=$this->db->one('SELECT * FROM '.$this->quote($table).' WHERE id=?',[$id]);
-        if(!$row)throw new ValidationException(['Record not found in the active catalog.']);
+        if(!$row)throw new ValidationException(['Record not found in the active register.']);
+        if($module==='patients'&&PatientRegistry::state($id))throw new ValidationException(['Reactivate or unmerge the patient before considering Trash.']);
         return $row;
     }
     public function move(string $module,int $id,array $input):int {
@@ -66,8 +73,10 @@ final class TrashService {
         $reason=$this->confirmed($input);$version=$input['_version']??null;
         if(!is_string($version)||!ctype_digit($version))throw new ValidationException(['Reload the record before deleting.']);
         return $this->db->transaction(function()use($module,$table,$id,$version,$reason):int{
+            if($module==='patients')PatientRegistry::lockGate();
             $row=$this->db->one('SELECT * FROM '.$this->quote($table).' WHERE id=?'.$this->db->lock(),[$id]);
             if(!$row||(int)$version!==(int)$row['record_version'])throw new ValidationException(['The record changed or was already moved. Reload before continuing.']);
+            if($module==='patients'&&PatientRegistry::state($id,true))throw new ValidationException(['Archived or merged patients cannot be moved to Trash.']);
             $this->assertUnreferenced($table,$id);
             $snapshot=Security::encrypt(json_encode(['module'=>$module,'id'=>$id,'row'=>$row,'reason'=>$reason],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
             $at=now();
@@ -93,7 +102,7 @@ final class TrashService {
         $this->authorize();
         $entry['label']='Record #'.$entry['record_id'];$entry['reason']=Security::decrypt($entry['reason_cipher']??null);$entry['closed_reason']=Security::decrypt($entry['closed_reason_cipher']??null);$entry['readable']=true;
         if($entry['state']==='trashed'){
-            try{$snapshot=$this->decoded($entry);$entry['label']=$snapshot['row']['name']??$entry['label'];$entry['reason']=$snapshot['reason'];}
+            try{$snapshot=$this->decoded($entry);$entry['label']=$snapshot['row']['name']??$entry['label'];if($entry['module_key']==='patients')$entry['mrn']=$snapshot['row']['mrn']??'';$entry['reason']=$snapshot['reason'];}
             catch(ValidationException){$entry['readable']=false;}
         }
         unset($entry['snapshot_cipher'],$entry['reason_cipher'],$entry['closed_reason_cipher']);
@@ -120,6 +129,8 @@ final class TrashService {
     public function restore(int $id,array $input):array {
         $this->authorize();$reason=$this->confirmed($input);
         return $this->db->transaction(function()use($id,$reason):array{
+            // Serialize patient restore with registration/merge; catalog restores also use this harmless gate.
+            PatientRegistry::lockGate();
             $entry=$this->item($id,true);$module=$entry['module_key'];$table=$this->table($module);Auth::require($module.'.write');
             if($entry['state']!=='trashed')throw new ValidationException(['This entry was already resolved.']);
             $data=$this->decoded($entry)['row'];$record=(int)$entry['record_id'];
@@ -135,10 +146,11 @@ final class TrashService {
         $this->authorize();$reason=$this->confirmed($input);
         if(($input['confirmation']??null)!=='DELETE')throw new ValidationException(['Type DELETE to confirm permanent deletion.']);
         Auth::reauthenticate(Validator::password($input,'current_password'));
-        $this->db->transaction(function()use($id,$reason):void{
+        $this->db->transaction(function()use($id,$reason,$input):void{
             $entry=$this->item($id,true);Auth::require($entry['module_key'].'.write');
             if($entry['state']!=='trashed')throw new ValidationException(['This entry was already resolved.']);
             if($entry['retain_until']>now())throw new ValidationException(['The minimum recovery period has not expired.']);
+            if($entry['module_key']==='patients'&&($input['retention_review']??null)!=='1')throw new ValidationException(['Confirm the applicable patient retention and legal-hold review before purging.']);
             $this->decoded($entry);
             $this->close($entry,'purged',$reason);
         });
