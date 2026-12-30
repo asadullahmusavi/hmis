@@ -25,6 +25,7 @@ foreach(['department_id'=>'Department','priority'=>'Priority','day'=>'Order date
     }
     $filterChips[$filterKey]=t($filterLabel).': '.($filterKey==='department_id'?$filterValue:t(ucwords(str_replace('_',' ',$filterValue))));
 }
+$printKind=match($key){'invoices'=>'invoice','payments'=>'receipt','prescriptions'=>'prescription','labs'=>'lab','radiology'=>'imaging','admissions'=>'admission','patients'=>'patient','vitals'=>'vitals','encounters'=>'encounter',default=>null};
 $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appointment','admissions'=>'Admit patient','staff'=>'Add staff','labs'=>'New lab order','radiology'=>'New imaging order',default=>'Create record'};
 ?>
 <section class="page-heading module-heading">
@@ -143,7 +144,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                                     <?php else: ?><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?><?php endif; ?>
                                 </td>
                             <?php endforeach; ?>
-                            <td><a class="table-action" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('chevron')?></a></td>
+                            <td><div class="record-actions"><a class="table-action" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('chevron')?></a><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -167,7 +168,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                             <div><dt><?=e(View::label($column))?></dt><dd><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></dd></div>
                         <?php endforeach; ?>
                     </dl>
-                    <a class="button full" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('arrow')?></a>
+                    <div class="record-card-actions"><a class="button full" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('arrow')?></a><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div>
                 </article>
             <?php endforeach; ?>
         </div>

@@ -7,14 +7,14 @@
         <div class="field"><label for="ap-status">Voucher status</label><select id="ap-status" name="status"><option value="">All</option><?php foreach(['draft','posted','void'] as $value): ?><option value="<?=$value?>" <?=$status===$value?'selected':''?>><?=e(ucfirst($value))?></option><?php endforeach; ?></select></div><button class="button primary">Apply filters</button>
     </form>
     <div class="table-scroll"><table class="finance-table"><thead><tr>
-        <th scope="col">Supplier / reference</th><th scope="col">Bill date</th><th scope="col">Due date</th><th scope="col" class="money-cell">Bill AFN</th><th scope="col" class="money-cell">Posted payments</th><th scope="col" class="money-cell">Posted outstanding</th><th scope="col">Voucher status</th>
+        <th scope="col">Supplier / reference</th><th scope="col">Bill date</th><th scope="col">Due date</th><th scope="col" class="money-cell">Bill AFN</th><th scope="col" class="money-cell">Posted payments</th><th scope="col" class="money-cell">Posted outstanding</th><th scope="col">Voucher status</th><th scope="col">Document</th>
     </tr></thead><tbody>
     <?php foreach($rows as $row): ?><tr>
         <td><a class="table-link" href="/accounting/payables/<?=$row['id']?>"><?=e($row['supplier_name'])?></a><small class="cell-sub"><?=e($row['document_number'])?></small></td>
         <td><?=e($row['journal_date'])?></td><td><?=e($row['due_date'])?></td><td class="money-cell numeric"><?=e($fmt($row['amount']))?></td>
-        <td class="money-cell numeric"><?=e($fmt($row['paid']))?></td><td class="money-cell numeric"><?=$row['status']==='posted'?e($fmt($row['balance'])):'—'?></td><td><?=FV::state($row['status'])?></td>
+        <td class="money-cell numeric"><?=e($fmt($row['paid']))?></td><td class="money-cell numeric"><?=$row['status']==='posted'?e($fmt($row['balance'])):'—'?></td><td><?=FV::state($row['status'])?></td><td><a class="button compact record-print" href="/accounting/payables/<?=(int)$row['id']?>?print=1" aria-label="Print supplier bill <?=e($row['document_number'])?>"><?=icon('print')?>Print / PDF</a></td>
     </tr><?php endforeach; ?>
-    <?php if(!$rows): ?><tr><td colspan="7" class="empty-cell">No supplier bills match the selected dates and status.</td></tr><?php endif; ?>
+    <?php if(!$rows): ?><tr><td colspan="8" class="empty-cell">No supplier bills match the selected dates and status.</td></tr><?php endif; ?>
     </tbody></table></div>
     <div class="pagination"><span><?=$count?> bills · Page <?=$page?> of <?=max(1,ceil($count/25))?></span><div><?php foreach([-1=>'Previous',1=>'Next'] as $delta=>$label):$next=$page+$delta;if($next<1||$next>max(1,ceil($count/25)))continue; ?><a class="button compact" href="?<?=e(http_build_query(['start'=>$start,'end'=>$end,'status'=>$status,'page'=>$next]))?>"><?=e($label)?></a><?php endforeach; ?></div></div>
 </section>

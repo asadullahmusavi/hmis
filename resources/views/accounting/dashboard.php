@@ -5,6 +5,7 @@
     <form method="get" action="/accounting" class="finance-filter-form">
         <?php require ROOT.'/resources/views/accounting/_date-filter.php'; ?>
         <button class="button primary">Apply period</button>
+        <a class="button" href="/accounting/reports/profit-loss?<?=e($periodQuery.'&print=1')?>"><?=icon('print')?>Print performance</a>
     </form>
     <?php $periodParams=[];require ROOT.'/resources/views/accounting/_period-shortcuts.php'; ?>
 </section>

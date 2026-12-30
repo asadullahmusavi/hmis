@@ -17,6 +17,7 @@ $canRegister=Auth::can('patients.write');
             </div>
         </div>
         <div class="heading-actions">
+            <?php if(Auth::can('reports.operations')||Auth::can('reports.finance')): ?><a class="button" href="/reports?<?=e(http_build_query(['start'=>date('Y-m-d'),'end'=>date('Y-m-d'),'print'=>'1']))?>"><?=icon('print')?><?=e(t('Print daily summary'))?></a><?php endif; ?>
             <?php if (Auth::can('accounting.view')): ?><a class="button" href="/accounting"><?=icon('wallet')?>Finance</a><?php endif; ?>
             <?php if ($canBook): ?><a class="button" href="/modules/appointments/create"><?=icon('calendar')?><?=e(t('Book appointment'))?></a><?php endif; ?>
             <?php if ($canAdmit): ?>

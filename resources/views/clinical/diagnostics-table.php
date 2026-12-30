@@ -7,5 +7,5 @@
 <td><?=e($record[$key==='labs'?'specimen':'modality'])?></td>
 <td><?=badge($record['priority'])?></td>
 <?php if($key==='labs'): ?><td><?=($record['result_flag']??null)?badge($record['result_flag']):'<span class="muted">Not recorded</span>'?></td><?php endif; ?>
-<td><?=badge($record['status'])?></td><td><?=View::display('created_at',$record['created_at'])?></td><td><a class="button compact" href="/modules/<?=e($key)?>/<?=$record['id']?>">Review <?=icon('chevron')?></a></td>
+<td><?=badge($record['status'])?></td><td><?=View::display('created_at',$record['created_at'])?></td><td><div class="record-actions"><a class="button compact" href="/modules/<?=e($key)?>/<?=$record['id']?>">Review <?=icon('chevron')?></a><a class="button compact record-print" href="/printing/document/<?=$key==='labs'?'lab':'imaging'?>/<?=(int)$record['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$record['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a></div></td>
 </tr><?php endforeach; ?></tbody></table></div>

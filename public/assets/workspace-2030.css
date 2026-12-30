@@ -1,0 +1,206 @@
+/*
+ * Sehat 2030 | coherent clinical workspace, no external dependencies.
+ * Screen only: preserve audited document previews, print profiles, existing
+ * permission checks, responsive layout, native controls and workflow semantics.
+ */
+@media screen {
+    :root {
+        --s30-navy:#112b3d;
+        --s30-navy-deep:#0c2030;
+        --s30-navy-border:#30495a;
+        --s30-teal:#006f78;
+        --s30-teal-dark:#00565e;
+        --s30-canvas:#f2f6f8;
+        --s30-line:#d7e2e8;
+        --s30-surface:#fff;
+        --s30-ink:#162f40;
+        --s30-muted:#526a7b;
+        --s30-radius:18px;
+        --s30-shadow:0 2px 5px rgb(22 47 64 / 4%),0 10px 28px rgb(22 47 64 / 5%);
+    }
+    body.hmis-shell,body.command-page,body.guest-body {
+        background:var(--s30-canvas);
+        color:var(--s30-ink);
+    }
+    .hmis-shell .main,.guest-body .guest-main { --ui-card-radius:var(--s30-radius); }
+    .hmis-shell .sidebar {
+        color:#eaf5fa; background:var(--s30-navy-deep);
+        border-inline-end:1px solid var(--s30-navy-border); box-shadow:none;
+        scrollbar-color:#496375 var(--s30-navy-deep);
+    }
+    .hmis-shell .sidebar .brand {
+        color:#fff; background:none; border-block-end:1px solid var(--s30-navy-border);
+        margin-block-end:12px; letter-spacing:-.5px;
+    }
+    .hmis-shell .sidebar .brand-sub { color:#a9c7d5; }
+    .hmis-shell .sidebar .brand-symbol { background:#087e88; color:#fff; box-shadow:none; border-radius:12px; }
+    .hmis-shell .sidebar .workspace-label {
+        background:#183548; color:#f1f7fa; border-color:#355267;
+        box-shadow:none; border-radius:12px;
+    }
+    .hmis-shell .sidebar .workspace-label small,
+    .hmis-shell .sidebar .nav-heading,
+    .hmis-shell .sidebar .module-finder label,
+    .hmis-shell .sidebar .module-empty,
+    .hmis-shell .sidebar .user-card small,
+    .hmis-shell .sidebar .environment { color:#b7cdd8; }
+    .hmis-shell .sidebar .workspace-avatar { background:#28556a; color:#fff; }
+    .hmis-shell .sidebar .nav-item,
+    .hmis-shell .sidebar .nav-group summary { color:#dceaf0; }
+    .hmis-shell .sidebar .nav-item .icon,
+    .hmis-shell .sidebar .nav-group summary .icon { color:#abc7d7; }
+    .hmis-shell .sidebar :is(.nav-item,.nav-group summary) {
+        border-radius:10px; min-height:42px; line-height:1.3;
+    }
+    .hmis-shell .sidebar :is(.nav-item,.nav-group summary):hover {
+        background:#203f52; color:#fff;
+    }
+    .hmis-shell .sidebar .nav-item.active {
+        color:#fff; background:#245669; box-shadow:none; font-weight:650;
+    }
+    .hmis-shell .sidebar .nav-item.active::before { background:#7ce4d8; }
+    .hmis-shell .sidebar .nav-item.active .icon { color:#a8f2e8; }
+    .hmis-shell .sidebar .nav-group[open] summary { color:#fff; }
+    .hmis-shell .sidebar .search-input {
+        background:#183548; color:#eaf5fa; border-color:#496375;
+    }
+    .hmis-shell .sidebar .search-input input { color:#fff; background:transparent; }
+    .hmis-shell .sidebar .search-input input::placeholder { color:#b7cdd8; opacity:1; }
+    .hmis-shell .sidebar .search-input .icon,
+    .hmis-shell .sidebar .icon-button { color:#dceaf0; }
+    .hmis-shell .sidebar .sidebar-bottom {
+        background:var(--s30-navy-deep); border-color:var(--s30-navy-border);
+    }
+    .hmis-shell .sidebar .user-card {
+        color:#fff; background:#183548; border-color:#355267; border-radius:12px;
+    }
+    .hmis-shell .sidebar .user-card:hover { background:#203f52; }
+    .hmis-shell .sidebar .user-card .icon { color:#b7cdd8; }
+    .hmis-shell .sidebar .avatar { background:#2b6173; color:#fff; }
+    .hmis-shell .sidebar :focus-visible { outline:2px solid #a8f2e8; outline-offset:2px; }
+    .hmis-shell .topbar {
+        background:#fff; border-color:var(--s30-line);
+        box-shadow:0 3px 14px rgb(22 47 64 / 4%);
+    }
+    .hmis-shell .topbar .breadcrumb { color:var(--s30-muted); }
+    .hmis-shell .main {
+        padding-inline:clamp(16px,2.2vw,34px);
+        padding-block-start:clamp(14px,1.6vw,25px);
+    }
+    .hmis-shell .main :is(.page-heading,.command-heading,.finance-page-header) {
+        background:linear-gradient(118deg,#fff 0%,#fff 62%,#e7f5f4 100%);
+        border:1px solid var(--s30-line); border-radius:var(--s30-radius);
+        padding:clamp(16px,2.2vw,30px); gap:16px;
+        box-shadow:var(--s30-shadow); min-width:0; flex-wrap:wrap;
+    }
+    .hmis-shell .main :is(.page-heading,.command-heading,.finance-page-header) > div:first-child {
+        min-width:0; flex:1 1 220px;
+    }
+    .hmis-shell .main :is(.page-heading h1,.command-heading h1,.finance-page-heading h1) {
+        color:var(--s30-ink); font-size:clamp(25px,2.45vw,36px);
+        line-height:1.2; font-weight:680;
+    }
+    .hmis-shell .main :is(.page-heading p,.command-date,.finance-page-heading p) {
+        color:var(--s30-muted); line-height:1.55;
+    }
+    .hmis-shell .main .heading-actions {
+        display:flex; flex-wrap:wrap; align-items:center; gap:9px; flex-shrink:1;
+    }
+    .hmis-shell .main :is(.module-page-icon,.finance-page-icon) {
+        color:var(--s30-teal-dark); background:#e3f4f2; border:1px solid #b8dedb;
+        border-radius:15px; box-shadow:none;
+    }
+    .hmis-shell .main :is(.panel,.record-form,.directory-card,.module-record-card,.clinical-staff-card,.ward-nav-card) {
+        background-color:#fff; border-color:var(--s30-line);
+        border-radius:var(--s30-radius); box-shadow:var(--s30-shadow);
+    }
+    .hmis-shell .main :is(.command-metric,.finance-metric,.clinical-stat,.stat-card,.directory-intro) {
+        background:#fff; border:1px solid var(--s30-line);
+        border-block-start:3px solid #16838a; border-radius:var(--s30-radius);
+        box-shadow:var(--s30-shadow);
+    }
+    /* Accent indicates card grouping, not urgency. Preserve explicit status badges. */
+    .hmis-shell .main :is(.command-metric,.finance-metric) { padding:clamp(15px,1.5vw,22px); }
+    .hmis-shell .main :is(.metric-value strong,.finance-amount,.clinical-stat strong) {
+        color:var(--s30-ink); font-weight:680; letter-spacing:-.65px;
+        font-variant-numeric:tabular-nums; line-height:1.22;
+    }
+    .hmis-shell .main .finance-amount.negative { color:#9b1748; }
+    .hmis-shell .main :is(.panel-heading,.records-panel-heading,.finance-panel-heading,.command-panel-heading) {
+        background:#fff; border-block-end-color:var(--s30-line); padding-block:18px;
+    }
+    .hmis-shell .main :is(.panel-heading h2,.records-panel-heading h2,.finance-panel-heading h2,.command-panel-heading h2) {
+        font-weight:670; color:var(--s30-ink); line-height:1.35;
+    }
+    .hmis-shell .main :is(.button,.workspace-launch-button) {
+        border-radius:11px; min-height:42px; font-weight:600; box-shadow:none;
+    }
+    .hmis-shell .main .button:not(.primary):not(.danger-outline) {
+        background:#fff; border-color:#b9ccd6; color:#21485a;
+    }
+    .hmis-shell .main .button:not(.primary):not(.danger-outline):hover {
+        background:#edf7f7; border-color:#16838a; color:var(--s30-teal-dark);
+    }
+    .hmis-shell .main .button.primary,.guest-body .button.primary {
+        background:var(--s30-teal); border-color:var(--s30-teal);
+        color:white; box-shadow:0 3px 8px rgb(0 111 120 / 15%);
+    }
+    .hmis-shell .main .button.primary:hover,.guest-body .button.primary:hover {
+        background:var(--s30-teal-dark); border-color:var(--s30-teal-dark);
+    }
+    .hmis-shell .main .button.compact { min-height:36px; }
+    .hmis-shell .main :is(.button,.table-link,.table-action,input,select,textarea,summary):focus-visible,
+    .guest-body :is(button,input,a):focus-visible {
+        outline:2px solid var(--s30-teal); outline-offset:3px;
+    }
+    .hmis-shell .main :is(.finance-navigation,.clinical-tabs,.capacity-tabs) {
+        border-radius:14px; background:#fff; border-color:var(--s30-line);
+    }
+    .hmis-shell .main :is(.finance-nav-group,.finance-nav-sub a,.clinical-tabs a) {
+        border-radius:10px; min-height:40px;
+    }
+    .hmis-shell .main :is(.finance-nav-group.is-selected,.finance-nav-sub a[aria-current=page],.clinical-tabs a[aria-current=page]) {
+        background:#e5f4f3; color:var(--s30-teal-dark); border-color:#b6dbd8;
+    }
+    .hmis-shell .main .table-scroll thead th {
+        background:#eef4f6; color:#294759; border-block-end:1px solid var(--s30-line);
+        font-weight:650;
+    }
+    .hmis-shell .main .table-scroll tbody td { border-block-end-color:#e3ebef; }
+    .hmis-shell .main .table-scroll tbody tr:nth-child(even) td { background:#fafcfd; }
+    .hmis-shell .main .table-scroll tbody tr:hover td { background:#f0f8f8; }
+    .hmis-shell .main .table-scroll :is(th,td) { vertical-align:middle; }
+    .hmis-shell .main .record-actions {
+        display:flex; align-items:center; flex-wrap:wrap; gap:7px;
+    }
+    .hmis-shell .main .record-actions > a { white-space:nowrap; }
+    .hmis-shell .main .record-print { gap:6px; font-size:12px; white-space:nowrap; }
+    .hmis-shell .main .record-card-actions { display:flex; gap:8px; flex-wrap:wrap; margin-block-start:auto; }
+    .hmis-shell .main .record-card-actions .button.full { flex:1 1 112px; width:auto; }
+    .hmis-shell .main .record-card-actions .record-print { flex:0 0 auto; }
+    .hmis-shell .main .demo-strip {
+        border:1px solid #d5c69e; background:#fff9e8; color:#654d1c;
+        border-radius:11px; box-shadow:none;
+    }
+    .hmis-shell .main .demo-strip .demo-label { background:#f7e4ae; color:#654d1c; border-color:#ddc57f; }
+    .guest-body .login-layout { border:1px solid var(--s30-line); border-radius:25px; box-shadow:var(--s30-shadow); }
+    .guest-body .login-story { background:linear-gradient(145deg,#e3f4f2,#fff 72%); }
+    .guest-body .login-story .brand { background:none; color:var(--s30-teal-dark); }
+    html[dir=rtl] .hmis-shell .main :is(h1,h2,h3,.metric-value strong,.finance-amount) { letter-spacing:normal; }
+    @media (max-width:760px) {
+        .hmis-shell .main { padding-inline:12px; }
+        .hmis-shell .main :is(.page-heading,.command-heading,.finance-page-header) { padding:16px; gap:12px; }
+        .hmis-shell .main :is(.page-heading,.command-heading,.finance-page-header) .heading-actions {
+            width:100%; justify-content:flex-start; flex-wrap:wrap;
+        }
+        .hmis-shell .main .heading-actions .button { min-height:44px; white-space:normal; }
+        .hmis-shell .main .record-card-actions .record-print { min-height:44px; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+        .hmis-shell .sidebar,.hmis-shell .main :is(.button,.panel,.nav-item) { transition:none; animation:none; }
+    }
+    @media (forced-colors:active) {
+        .hmis-shell .sidebar .nav-item.active { outline:2px solid Highlight; }
+        .hmis-shell .main :is(.panel,.button,.page-heading,.command-heading,.finance-page-header) { border:1px solid CanvasText; box-shadow:none; }
+    }
+}

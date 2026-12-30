@@ -27,6 +27,8 @@ jobs:
         run: python3 tests/http_smoke.py
       - name: Finance domain and control checks
         run: php tests/accounting.php
+      - name: 2030 synthetic finance regression
+        run: php tests/finance_2030.php
       - name: Finance HTTP and report checks
         run: python3 tests/accounting_http.py
       - name: Users roles and recovery regression
