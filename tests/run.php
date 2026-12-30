@@ -215,6 +215,8 @@ test('Trash moves, encrypts, restores the original ID and prevents stale retries
     equal($db->value('SELECT name FROM suppliers WHERE id=?',[$id]),'Synthetic private catalog trash test');
     equal($db->value('SELECT state FROM record_trash WHERE id=?',[$entry]),'restored');
     equal($db->value('SELECT snapshot_cipher FROM record_trash WHERE id=?',[$entry]),null);
+    $history=$trash->listing('restored','suppliers',(string)$id,1)['rows'][0];
+    equal($history['reason'],'Synthetic correction');equal($history['closed_reason'],'Synthetic restoration');
     rejects(fn()=>$trash->restore($entry,['confirm'=>'1','reason'=>'Duplicate']),'resolved');
     rejects(fn()=>$trash->move('suppliers',$id,$input),'changed');
 });
