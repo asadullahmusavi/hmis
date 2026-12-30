@@ -27,3 +27,8 @@ the existing permission-filtered patient context service. No database changes.
 HTTP and browser regressions cover the new assets and layout while retaining
 existing functional checks. A real visual/clinical accessibility review remains
 necessary before use; this is not clinical validation.
+
+The clinical stage includes a compact patient identity card and per-vital mini
+point plots. The plots use only recorded numeric samples in the selected period,
+label systolic pressure separately, and show an honest empty state; the existing
+full charts and exact observations table remain available.

@@ -222,3 +222,25 @@
 @media print {
     .care-anatomy,.care-consultations,.care-account,.care-rail-toggle {display:none!important}
 }
+
+@media screen {
+    .care-observation-column {min-width:0;display:flex;flex-direction:column;gap:10px}
+    .care-patient-heading {font-size:19px;line-height:1.3;font-weight:650;color:var(--care-ink);margin:0}
+    .hmis-shell .main .care-observation-column .patient-banner {
+        padding:12px;gap:9px;flex-wrap:wrap;margin:0;align-items:center;
+    }
+    .care-observation-column .patient-banner .patient-avatar {width:48px;height:48px;flex:0 0 48px}
+    .care-observation-column .patient-banner>div {min-width:0;flex:1 1 140px}
+    .care-observation-column .patient-banner h2 {font-size:15px;overflow-wrap:anywhere;margin-bottom:3px}
+    .care-observation-column .patient-banner p {font-size:11px;gap:4px;overflow-wrap:anywhere}
+    .care-observation-column .patient-banner>.button {flex:0 0 auto;margin-inline-start:0}
+    .care-health-stage .care-vital-card {display:flex;flex-direction:column;gap:7px;min-width:0}
+    .care-vital-label {display:flex;align-items:center;gap:5px;min-width:0;font-size:11px;font-weight:600;color:var(--care-muted);overflow-wrap:anywhere}
+    .care-vital-icon {display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;background:#e0eaff;color:var(--care-blue);border-radius:50%}
+    .care-vital-icon .icon {width:15px;height:15px}
+    .care-health-stage .care-vital-card strong {font-size:clamp(17px,1.45vw,23px);line-height:1.2}
+    .care-mini-plot {display:block;width:100%;height:40px;margin-block-start:auto}
+    .care-mini-caption {font-size:10px;line-height:1.35;color:var(--care-muted);overflow-wrap:anywhere}
+    .care-mini-empty {margin-block-start:auto;padding-block:5px}
+    @media(max-width:370px) {.care-health-stage .clinical-vitals-grid {grid-template-columns:minmax(0,1fr)}}
+}

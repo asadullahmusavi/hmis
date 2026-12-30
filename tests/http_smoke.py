@@ -349,7 +349,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Patient profile shows actual measured and billing context",profile[0]==200 and "Latest recorded vitals" in profile[1] and "73" in profile[1] and "Patient billing" in profile[1])
             health=client.request("/modules/patients/1/health?days=7")
             check("Patient health plots recorded values with date selection",health[0]==200 and "Patient health overview" in health[1] and "clinical-chart-point" in health[1] and "118" in health[1])
-            check("Reference clinical health layout uses real patient observations and local illustration", health[0]==200 and "care-health-stage" in health[1] and "/assets/care-anatomy.svg" in health[1] and "Illustration only" in health[1] and "care-consultations" in health[1])
+            check("Reference clinical health layout uses real patient observations and local illustration", health[0]==200 and "care-health-stage" in health[1] and "care-observation-column" in health[1] and "data-care-mini-plot" in health[1] and "/assets/care-anatomy.svg" in health[1] and "Illustration only" in health[1] and "care-consultations" in health[1])
             check("Reference dashboard includes the permission-scoped care workspace", "care-dashboard-stage" in client.request("/dashboard")[1] and "care-consultations" in client.request("/dashboard")[1])
             check("Vitals direct route denies users without vital permission",manager.request("/modules/patients/1/health")[0]==403 and lab.request("/modules/patients/1/health")[0]==403)
             filtered=client.request("/modules/vitals?patient_id=1&q=unmatched-filter")[1]
