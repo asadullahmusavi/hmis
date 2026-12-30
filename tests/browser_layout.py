@@ -99,24 +99,21 @@ def run_browser_checks(base, cookies, check):
                 canvas:getComputedStyle(document.body).backgroundColor,
                 cardBackground:getComputedStyle(document.querySelector('.command-metric')).backgroundColor,
                 categoryAccents:[...document.querySelectorAll('.command-metric')].map(el=>getComputedStyle(el).borderTopColor),
-                theme:[...document.styleSheets].some(s=>s.href&&s.href.includes('/assets/clinical-glass.css')),
+                theme:[...document.styleSheets].some(s=>s.href&&s.href.includes('/assets/ios-workspace.css')),
                 metricAccent:getComputedStyle(document.querySelector('.command-metric[data-metric-kind="capacity"]')).borderTopColor
             };
         """)
-        check("Browser desktop: Clinical Glass compact rail, blue controls, clinical workspace and CMYK metrics",
-              bool(desktop and desktop["rail"]=="rgb(237, 244, 249)" and desktop["railText"]=="rgb(255, 255, 255)" and desktop["cyan"]=="rgb(32, 72, 206)" and desktop["primaryText"]=="rgb(255, 255, 255)" and desktop["controlRadius"]=="9px" and desktop["panelRadius"]=="16px" and "linear-gradient" in desktop["hero"] and desktop["heroBackground"]=="rgb(255, 255, 255)" and desktop["canvas"]=="rgb(234, 243, 250)" and desktop["cardBackground"]=="rgb(255, 255, 255)" and desktop["theme"] and desktop["metricAccent"]=="rgb(0, 174, 239)" and set(desktop["categoryAccents"])=={"rgb(0, 174, 239)","rgb(236, 0, 140)","rgb(255, 242, 0)","rgb(35, 31, 32)"} and desktop["cards"]==2 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
-        check("Reference dashboard: three columns, local anatomy art and reversible navigation rail",bool(execute("""
-            const stage=document.querySelector('.care-dashboard-stage');
-            const image=stage?.querySelector('.care-anatomy-art img');
-            const toggle=document.querySelector('[data-care-rail-toggle]');
-            if(!stage||!image||!toggle)return false;
-            const initial=document.body.dataset.careRail==='compact' && getComputedStyle(stage).gridTemplateColumns.split(' ').length===3;
-            const art=image.complete&&image.naturalWidth>0;
-            const disclaimer=stage.querySelector('.care-art-note')?.textContent.includes('Not patient imaging');
-            toggle.click();
-            const expanded=document.body.dataset.careRail==='expanded'&&toggle.getAttribute('aria-pressed')==='false';
-            toggle.click();
-            return initial&&art&&disclaimer&&expanded&&document.body.dataset.careRail==='compact'&&document.documentElement.scrollWidth<=innerWidth+2;
+        check("Browser desktop: iOS grouped workspace, labeled sidebar and uniform operational metrics",
+              bool(desktop and desktop["rail"]=="rgb(247, 247, 250)" and desktop["railText"]=="rgb(0, 94, 203)" and desktop["cyan"]=="rgb(0, 94, 203)" and desktop["primaryText"]=="rgb(255, 255, 255)" and desktop["controlRadius"]=="10px" and desktop["panelRadius"]=="16px" and desktop["hero"]=="none" and desktop["heroBackground"]=="rgba(0, 0, 0, 0)" and desktop["canvas"]=="rgb(242, 242, 247)" and desktop["cardBackground"]=="rgb(255, 255, 255)" and desktop["theme"] and desktop["metricAccent"]=="rgb(217, 217, 225)" and set(desktop["categoryAccents"])=={"rgb(217, 217, 225)"} and desktop["cards"]==4 and desktop["panels"]==2 and desktop["fits"]), str(desktop))
+        check("Operational dashboard has no anatomy and gives the schedule a full-width row",bool(execute("""
+            const summary=document.querySelector('#hospital-summary');
+            const attention=document.querySelector('#attention');
+            const schedule=document.querySelector('.command-operational .schedule-panel');
+            return !!summary && !!attention && !!schedule &&
+                !document.querySelector('.care-anatomy,.care-dashboard-stage,[data-care-rail-toggle]') &&
+                !!(summary.compareDocumentPosition(attention)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+                getComputedStyle(schedule).gridColumnStart==='1' &&
+                document.documentElement.scrollWidth<=innerWidth+2;
         """)))
         check("Task navigation groups and dashboard jump links", bool(execute("""
             const groups=[...document.querySelectorAll('#module-navigation [data-nav-section]')].filter(g=>!g.hidden);
@@ -185,6 +182,44 @@ def run_browser_checks(base, cookies, check):
                 event.getBoundingClientRect().width>0;
         """)))
 
+        sidebar_before=execute("""
+            const nav=document.getElementById('module-navigation');
+            const group=nav.querySelector('details[data-nav-group]');
+            if(group)group.open=true;
+            nav.scrollTop=nav.scrollHeight;
+            return {scroll:nav.scrollTop, group:group?.dataset.navGroup};
+        """)
+        navigate("/users")
+        sidebar_after=execute("""
+            const nav=document.getElementById('module-navigation');
+            const selected=nav.querySelector('.nav-item[aria-current="page"]');
+            const group=nav.querySelector('details[data-nav-group]');
+            const bounds=nav.getBoundingClientRect(),row=selected?.getBoundingClientRect();
+            return {scroll:nav.scrollTop,group:group?.dataset.navGroup,open:group?.open,
+                current:selected?.getAttribute('href'),visible:!!row&&row.top>=bounds.top-2&&row.bottom<=bounds.bottom+2,
+                pageScroll:window.scrollY};
+        """)
+        check("Sidebar restores scroll and expanded group on a full page navigation",
+              bool(sidebar_before and sidebar_after and sidebar_before["scroll"]>0 and
+                   abs(sidebar_after["scroll"]-sidebar_before["scroll"])<=12 and
+                   sidebar_before["group"]==sidebar_after["group"] and sidebar_after["open"] and
+                   sidebar_after["current"]=="/users" and sidebar_after["visible"] and
+                   sidebar_after["pageScroll"]<=2),str([sidebar_before,sidebar_after]))
+        navigate("/users")
+        check("Sidebar preserves selected destination and scroll after reload",bool(execute("""
+            const nav=document.getElementById('module-navigation');
+            const active=nav.querySelector('.nav-item[aria-current="page"]');
+            const row=active?.getBoundingClientRect(),bounds=nav.getBoundingClientRect();
+            return active?.getAttribute('href')==='/users' && nav.scrollTop>0 &&
+                !!row&&row.top>=bounds.top-2&&row.bottom<=bounds.bottom+2;
+        """)))
+        navigate("/modules/patients/1/health")
+        check("Anatomy is retained only in the patient health page",bool(execute("""
+            const art=document.querySelector('.care-health-stage .care-anatomy-art img');
+            return !!art&&art.complete&&art.naturalWidth>0&&
+                document.querySelector('.care-art-note')?.textContent.includes('Not patient imaging')&&
+                !!document.querySelector('[data-care-mini-plot]')&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         navigate("/modules/beds")
         bed_directory = execute("""
             const cards=[...document.querySelectorAll('.status-summary-card')];

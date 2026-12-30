@@ -9,8 +9,9 @@ $canRegister=Auth::can('patients.write');
 <div class="command-center">
     <header class="command-heading">
         <div>
-            <h1><?=e(t($greeting))?>, <?=e($firstName?:t('Welcome'))?></h1>
+            <h1><?=e(t('Command center'))?></h1>
             <div class="command-date">
+                <span dir="auto"><?=e(t($greeting))?>, <?=e($firstName?:t('Welcome'))?></span><span class="command-dot"></span>
                 <time datetime="<?=e(date('Y-m-d'))?>"><?=e(date('l, d F Y'))?></time>
                 <span class="command-dot"></span><span><?=e(t($workspace['title']))?></span>
                 <span class="command-dot"></span><span><?=e(t('Updated'))?> <time dir="ltr"><?=e(date('H:i'))?></time></span>
@@ -38,33 +39,6 @@ $canRegister=Auth::can('patients.write');
         <?php if($activity): ?><a href="#patient-activity-chart"><?=icon('chart')?><?=e(t('Patient activity'))?></a><?php endif; ?>
     </nav>
 
-    <?php if ($attention): ?>
-        <section class="panel attention-strip" id="attention" aria-labelledby="attention-title">
-            <header class="attention-strip-heading">
-                <span class="attention-strip-title" id="attention-title"><?=icon('alert')?><?=e(t('Needs attention'))?> <span class="attention-number"><?=count($attention)?></span></span>
-                <small><?=e(t('Recorded work queues'))?></small>
-            </header>
-            <div class="attention-strip-items">
-                <?php foreach (array_slice($attention,0,3) as $item): ?>
-                    <a class="attention-tile" href="<?=e($item['url'])?>">
-                        <span class="attention-icon"><?=icon($item['icon'])?></span>
-                        <span class="attention-tile-copy">
-                            <strong><?=number_format($item['count'])?> · <?=e(t($item['label']))?></strong>
-                            <small><?=e(t('Open queue'))?> <?=icon('chevron')?></small>
-                        </span>
-                    </a>
-                <?php endforeach; ?>
-            </div>
-            <?php if (count($attention)>3): ?><a class="button compact" href="#work-queues"><?=e(t('View all'))?></a><?php endif; ?>
-        </section>
-    <?php else: ?>
-        <section class="panel attention-strip attention-clear" id="attention">
-            <div><?=icon('check')?><strong><?=e(t('No outstanding items in the monitored queues'))?></strong></div>
-            <a class="text-link" href="#work-queues"><?=e(t('View work queues'))?><?=icon('arrow')?></a>
-        </section>
-    <?php endif; ?>
-
-    <div class="care-stage-frame"><div class="care-stage care-dashboard-stage">
     <section class="command-summary" id="hospital-summary" aria-labelledby="summary-heading">
         <div class="workspace-section-heading"><h2 id="summary-heading"><?=e(t('Hospital summary'))?></h2><span><?=e(t('Recorded hospital activity'))?></span></div>
         <div class="command-metrics">
@@ -98,8 +72,32 @@ $canRegister=Auth::can('patients.write');
         <?php endforeach; ?>
         </div>
     </section>
-    <?php require ROOT.'/resources/views/partials/care-dashboard-stage.php'; ?>
-    </div></div>
+
+    <?php if ($attention): ?>
+        <section class="panel attention-strip" id="attention" aria-labelledby="attention-title">
+            <header class="attention-strip-heading">
+                <span class="attention-strip-title" id="attention-title"><?=icon('alert')?><?=e(t('Needs attention'))?> <span class="attention-number"><?=count($attention)?></span></span>
+                <small><?=e(t('Recorded work queues'))?></small>
+            </header>
+            <div class="attention-strip-items">
+                <?php foreach (array_slice($attention,0,3) as $item): ?>
+                    <a class="attention-tile" href="<?=e($item['url'])?>">
+                        <span class="attention-icon"><?=icon($item['icon'])?></span>
+                        <span class="attention-tile-copy">
+                            <strong><?=number_format($item['count'])?> · <?=e(t($item['label']))?></strong>
+                            <small><?=e(t('Open queue'))?> <?=icon('chevron')?></small>
+                        </span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+            <?php if (count($attention)>3): ?><a class="button compact" href="#work-queues"><?=e(t('View all'))?></a><?php endif; ?>
+        </section>
+    <?php else: ?>
+        <section class="panel attention-strip attention-clear" id="attention">
+            <div><?=icon('check')?><strong><?=e(t('No outstanding items in the monitored queues'))?></strong></div>
+            <a class="text-link" href="#work-queues"><?=e(t('View work queues'))?><?=icon('arrow')?></a>
+        </section>
+    <?php endif; ?>
 
     <?php if ($capacity!==null || $appointments!==null || $surgery!==null): ?>
     <section class="command-operations-section" id="daily-operations" aria-labelledby="operations-heading">
@@ -188,18 +186,6 @@ $canRegister=Auth::can('patients.write');
     </div></section>
     <?php endif; ?>
 
-    <?php if($staffOverview!==null): ?>
-        <div class="clinical-operations-grid">
-            <?php require ROOT.'/resources/views/clinical/staff-departments.php'; ?>
-            <section class="panel clinical-panel">
-                <header class="panel-heading"><div><h2><?=icon('alert')?> Operational attention</h2><p>Recorded queues requiring follow-up, not clinical severity scores.</p></div></header>
-                <div class="clinical-attention-list">
-                    <?php foreach($attention as $item): ?><a href="<?=e($item['url'])?>" class="clinical-attention-row"><span class="icon-tile soft"><?=icon($item['icon'])?></span><span><strong><?=e(t($item['label']))?></strong><small>Open the relevant work queue</small></span><b class="numeric"><?=number_format($item['count'])?></b><?=icon('chevron')?></a><?php endforeach; ?>
-                    <?php if(!$attention): ?><p class="empty-inline">No outstanding items in the monitored queues. This does not certify clinical safety.</p><?php endif; ?>
-                </div>
-            </section>
-        </div>
-    <?php endif; ?>
     <div class="command-secondary">
         <section class="panel command-panel task-panel" id="work-queues">
             <header class="command-panel-heading"><h2><?=icon('grid')?><?=e(t('Work queues'))?></h2><a class="small-link" href="/workspace"><?=e(t('Module directory'))?><?=icon('chevron')?></a></header>
@@ -233,4 +219,9 @@ $canRegister=Auth::can('patients.write');
             </section>
         <?php endif; ?>
     </div>
+    <?php if($staffOverview!==null): ?>
+    <div class="command-staff-section">
+        <?php require ROOT.'/resources/views/clinical/staff-departments.php'; ?>
+    </div>
+    <?php endif; ?>
 </div>

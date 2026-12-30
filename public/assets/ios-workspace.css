@@ -1,0 +1,294 @@
+/*
+ * Sehat HMIS — iOS-inspired professional workspace.
+ * Screen-only visual system; preserve functional module geometry,
+ * clinical status meanings, authorization and print layouts.
+ */
+@media screen {
+    :root {
+        --ios-canvas:#f2f2f7; --ios-rail:#f7f7fa; --ios-surface:#ffffff;
+        --ios-ink:#1c1c1e; --ios-muted:#515158; --ios-blue:#005ecb;
+        --ios-blue-hover:#004a9f; --ios-blue-soft:#e7f0ff; --ios-line:#d9d9e1;
+        --ios-control:#85858e; --ios-subtle:#f7f7fa;
+        --ios-radius:16px; --ios-control-radius:10px;
+        --ios-shadow:0 1px 3px rgb(28 28 30 / 4%); --ios-raised:0 12px 34px rgb(28 28 30 / 12%);
+        --fluent-canvas:var(--ios-canvas);--fluent-rail:var(--ios-rail);--fluent-surface:var(--ios-surface);
+        --fluent-subtle:var(--ios-subtle);--fluent-ink:var(--ios-ink);--fluent-secondary:var(--ios-muted);
+        --fluent-cyan:var(--ios-blue);--fluent-cyan-hover:var(--ios-blue-hover);--fluent-cyan-soft:var(--ios-blue-soft);
+        --fluent-line:var(--ios-line);--fluent-control:var(--ios-control);--fluent-shadow:var(--ios-shadow);
+        --refine-accent:var(--ios-blue);--refine-accent-soft:var(--ios-blue-soft);--refine-text:var(--ios-ink);
+        --refine-muted:var(--ios-muted);--refine-border:var(--ios-line);--refine-input-border:var(--ios-control);
+        --refine-hover:var(--ios-subtle);--refine-panel:var(--ios-radius);--refine-control:var(--ios-control-radius);--refine-shadow:var(--ios-shadow);
+        --imperial-canvas:var(--ios-canvas);--imperial-rail:var(--ios-rail);--imperial-ink:var(--ios-ink);
+        --imperial-muted:var(--ios-muted);--imperial-accent:var(--ios-blue);--imperial-accent-hover:var(--ios-blue-hover);
+        --imperial-accent-soft:var(--ios-blue-soft);--imperial-line:var(--ios-line);--imperial-control:var(--ios-control);
+        --imperial-radius:var(--ios-radius);--imperial-control-radius:var(--ios-control-radius);
+        --imperial-shadow:var(--ios-shadow);--imperial-raised:var(--ios-raised);
+        --care-canvas:var(--ios-canvas);--care-blue:var(--ios-blue);--care-blue-hover:var(--ios-blue-hover);
+        --care-ink:var(--ios-ink);--care-muted:var(--ios-muted);--care-border:var(--ios-line);--care-shadow:var(--ios-shadow);
+        --primary:var(--ios-blue);--primary-hover:var(--ios-blue-hover);--primary-light:var(--ios-blue-soft);
+        --link-ink:var(--ios-blue);--focus:var(--ios-blue);--sidebar:248px;
+        --ui-card-radius:var(--ios-radius);--radius:var(--ios-radius);--sehat-2028-radius:var(--ios-radius);
+        --ui-gutter:clamp(12px,1.65vw,28px);--ui-gap:16px;--sehat-2028-elevation:var(--ios-shadow);
+        accent-color:var(--ios-blue);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",Tahoma,Arial,sans-serif;
+    }
+    body.hmis-shell,body.command-page,body.guest-body {background:var(--ios-canvas);color:var(--ios-ink);font-size:14px;line-height:1.5}
+    html[dir=rtl] body.hmis-shell,html[dir=rtl] body.guest-body {font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+    .hmis-shell .main {min-width:0;--ui-card-radius:var(--ios-radius);padding-block-start:18px}
+    /* Stable labeled navigation, independent of page and document scroll. */
+    .hmis-shell .sidebar {inset-block:0;inset-inline-start:0;width:var(--sidebar);min-height:0;overflow:hidden;border:0;border-inline-end:1px solid var(--ios-line);border-radius:0;background:var(--ios-rail);box-shadow:none}
+    .hmis-shell .sidebar :is(.brand,.workspace-label,.module-finder,.sidebar-bottom) {flex:0 0 auto}
+    .hmis-shell .sidebar .brand {background:none;color:var(--ios-ink);padding-block:20px 16px;margin-block-end:0;border:0;font-weight:650;letter-spacing:-.5px}
+    .hmis-shell .sidebar .brand-symbol,.guest-body .brand-symbol {background:var(--ios-blue);border-radius:12px;box-shadow:none;color:#fff}
+    .hmis-shell .sidebar .workspace-label {border:1px solid var(--ios-line);border-radius:12px;background:#fff;box-shadow:none}
+    .hmis-shell .sidebar .workspace-avatar {background:var(--ios-blue-soft);color:var(--ios-blue);border-radius:10px}
+    .hmis-shell .sidebar .module-finder {padding-block-end:10px}
+    .hmis-shell .sidebar .module-finder .search-input {border-radius:10px;background:#fff}
+    .hmis-shell .sidebar .navigation {flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;overflow-anchor:none;scroll-behavior:auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#bdbdc6 transparent;padding:4px 10px 14px}
+    .hmis-shell .sidebar .nav-section {border-block-end:1px solid var(--ios-line);padding-block:5px 10px;margin-block-end:6px}
+    .hmis-shell .sidebar .nav-section:last-child {border:0;margin-block-end:0}
+    .hmis-shell .sidebar .nav-section>.nav-heading {min-height:27px;padding-inline:10px;font-size:11px;font-weight:650;color:var(--ios-muted)}
+    .hmis-shell .sidebar :is(.nav-item,.nav-group summary) {min-height:39px;border-radius:9px;color:var(--ios-ink);font-size:13px;line-height:1.35;box-shadow:none}
+    .hmis-shell .sidebar .nav-section .nav-item {min-height:40px;margin:2px 0;padding:8px 10px;gap:9px}
+    .hmis-shell .sidebar .nav-item .icon {color:var(--ios-muted);width:19px;height:19px;flex-shrink:0}
+    .hmis-shell .sidebar .nav-item>span {min-width:0;overflow-wrap:anywhere}
+    .hmis-shell .sidebar :is(.nav-item,.nav-group summary):hover {background:#e9e9ef;color:var(--ios-ink)}
+    .hmis-shell .sidebar .nav-item.active {background:var(--ios-blue-soft);color:var(--ios-blue);font-weight:650;box-shadow:none}
+    .hmis-shell .sidebar .nav-item.active .icon {color:var(--ios-blue)}
+    .hmis-shell .sidebar .nav-item.active::before {background:var(--ios-blue);width:3px;inset-block:9px}
+    .hmis-shell .sidebar .nav-group summary {font-size:12px;font-weight:600;padding-inline:10px}
+    .hmis-shell .sidebar .nav-more-section .nav-group .nav-item {margin-inline-start:7px}
+    .hmis-shell .sidebar .sidebar-bottom {border-block-start:1px solid var(--ios-line);background:var(--ios-rail);padding:10px 13px 14px}
+    .hmis-shell .sidebar .user-card {background:#fff;border:1px solid var(--ios-line);border-radius:12px;box-shadow:none}
+    .hmis-shell .sidebar .avatar {background:var(--ios-blue-soft);color:var(--ios-blue);border-radius:50%}
+    /* Shared toolbar and grouped surfaces. */
+    .hmis-shell .topbar {top:0;min-height:64px;margin:0;padding-block:10px;border:0;border-block-end:1px solid var(--ios-line);border-radius:0;background:#fafafc;box-shadow:none}
+    .hmis-shell .topbar .breadcrumb {font-size:13px;color:var(--ios-muted)}
+    .hmis-shell .topbar .breadcrumb strong {color:var(--ios-ink);font-weight:650}
+    .hmis-shell .topbar :is(.workspace-launch-button,.global-search,.language-menu>summary) {border-radius:10px;background:#fff;color:var(--ios-ink);border-color:var(--ios-control)}
+    .hmis-shell .topbar .workspace-launch-button:hover {background:var(--ios-blue-soft);color:var(--ios-blue);border-color:var(--ios-blue)}
+    .hmis-shell .topbar .icon-button {border-radius:9px}
+    .hmis-shell .topbar .language-menu .language-options {border-radius:14px;box-shadow:var(--ios-raised)}
+    .hmis-shell .main :is(.page-heading,.command-heading,.finance-page-header) {background:transparent;border:0;border-radius:0;box-shadow:none;padding:2px 0 6px;gap:12px 18px;min-width:0}
+    .hmis-shell .main :is(.page-heading h1,.command-heading h1,.finance-page-heading h1) {color:var(--ios-ink);font-size:clamp(25px,2.05vw,33px);font-weight:650;letter-spacing:-.55px;line-height:1.2;margin-block:2px 5px}
+    .hmis-shell .main :is(.page-heading p,.command-date,.finance-page-heading p) {color:var(--ios-muted)}
+    .hmis-shell .main .command-heading .command-dot {background:#96969e}
+    .hmis-shell .main :is(.panel,.record-form,.directory-card,.module-record-card,.clinical-staff-card,.hr-flow-card,.ward-nav-card,.finance-metric,.clinical-stat,.directory-intro) {border-color:var(--ios-line);border-radius:var(--ios-radius);box-shadow:var(--ios-shadow)}
+    .hmis-shell .main :is(.panel-heading,.records-panel-heading,.finance-panel-heading,.command-panel-heading,.form-section-heading) {border-start-start-radius:var(--ios-radius);border-start-end-radius:var(--ios-radius);background:#fff;border-block-end-color:var(--ios-line)}
+    .hmis-shell .main :is(.panel-heading h2,.records-panel-heading h2,.command-panel-heading h2,.finance-panel-heading h2) {color:var(--ios-ink);font-size:15px;font-weight:650}
+    .hmis-shell .main :is(.module-page-icon,.finance-page-icon,.icon-tile.soft) {color:var(--ios-blue);background-color:var(--ios-blue-soft);border-color:#cbdcf3;border-radius:11px}
+    .hmis-shell .main .register-status-nav .status-summary-card {border-radius:12px}
+    .hmis-shell .main .status-summary-card.selected {background:var(--ios-blue-soft);border-color:var(--ios-blue)}
+    .hmis-shell .main .status-summary-card.selected .status-card-label {color:var(--ios-blue)}
+    .hmis-shell .main .patient-banner {background:#fff;border:1px solid var(--ios-line);border-radius:var(--ios-radius);box-shadow:none}
+    .hmis-shell .main :is(.patient-avatar,.clinical-avatar,.queue-avatar) {border-radius:50%}
+    .hmis-shell .main :is(.clinical-tabs,.workspace-jump-nav,.finance-navigation,.capacity-tabs) {background:#e9e9ef;border-color:var(--ios-line);border-radius:12px;box-shadow:none}
+    .hmis-shell .main :is(.workspace-jump-nav a,.clinical-tabs a,.finance-nav-sub a,.capacity-tabs a,.schedule-tabs button,.view-switch a) {border-radius:8px}
+    .hmis-shell .main .clinical-tabs a[aria-current=page] {background:#fff;color:var(--ios-blue);box-shadow:var(--ios-shadow)}
+    .hmis-shell .main .workspace-jump-nav a:is(:hover,:focus-visible) {background:#fff;color:var(--ios-blue)}
+    .hmis-shell .main .workspace-jump-nav {padding:4px;gap:4px}
+    .hmis-shell :is(.button,.icon-button),.guest-body :is(.button,.icon-button),
+    .hmis-shell .main :is(.heading-actions,.form-footer,.finance-form-footer,.finance-workspace) .button,
+    .hmis-shell .main .capacity-workspace .bed-card-actions .button,.guest-body .login-card .button {border-radius:var(--ios-control-radius)}
+    .hmis-shell .button.primary:not(.danger-outline),.guest-body .button.primary:not(.danger-outline),
+    .hmis-shell .main .command-heading .heading-actions .button.primary,.hmis-shell .main .capacity-workspace .bed-card-actions .button.primary {background:var(--ios-blue);border-color:var(--ios-blue);color:#fff;box-shadow:none}
+    .hmis-shell .button.primary:not(.danger-outline):hover,.guest-body .button.primary:not(.danger-outline):hover,
+    .hmis-shell .main .command-heading .heading-actions .button.primary:hover,.hmis-shell .main .capacity-workspace .bed-card-actions .button.primary:hover {background:var(--ios-blue-hover);border-color:var(--ios-blue-hover)}
+    .hmis-shell .main .command-heading .heading-actions .button:not(.primary):not(.danger-outline) {color:var(--ios-ink);background:#fff;border-color:var(--ios-control);box-shadow:none}
+    .hmis-shell .main .command-heading .heading-actions .button:not(.primary):not(.danger-outline):hover {color:var(--ios-blue);background:var(--ios-blue-soft);border-color:var(--ios-blue)}
+    .hmis-shell :is(.field,.reference-control,.filter-field,.hr-form,.hr-filter,.hr-inline,.password-wrap) :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+    .guest-body :is(.field,.password-wrap) :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {border-radius:var(--ios-control-radius)}
+    .hmis-shell .main .table-scroll thead th {background:#f1f1f6;color:var(--ios-ink);border-block-end-color:var(--ios-line)}
+    .hmis-shell .main .table-scroll tbody tr:nth-child(even) td {background:#fafafc}
+    .hmis-shell .main .table-scroll tbody tr:hover td,.hmis-shell .main .table-scroll tbody tr:focus-within td {background:#eaf2ff}
+    .hmis-shell .main .records-panel .list-toolbar,.hmis-shell .main .workspace-table-tools {background:#f9f9fb;border-color:var(--ios-line)}
+    .hmis-shell .workspace-command {border-radius:20px;box-shadow:var(--ios-raised)}
+    .hmis-shell .workspace-command-footer {background:#f7f7fa}
+    /* Dashboard: predictable operational hierarchy and responsive grids. */
+    .hmis-shell .main .command-center {container-type:inline-size;gap:16px;min-width:0}
+    .hmis-shell .main .command-heading {margin:0;align-items:center}
+    .hmis-shell .main .command-heading .heading-actions {flex:0 1 auto;gap:8px}
+    .hmis-shell .main .workspace-section-heading {margin-block-end:10px;gap:5px 12px}
+    .hmis-shell .main .workspace-section-heading h2 {font-size:18px;font-weight:650;color:var(--ios-ink)}
+    .hmis-shell .main .workspace-section-heading>span {font-size:12px;color:var(--ios-muted)}
+    .command-center .command-metrics {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch}
+    .hmis-shell .main .command-metric[data-metric-kind] {border:1px solid var(--ios-line);border-radius:var(--ios-radius);background:#fff;box-shadow:var(--ios-shadow);padding:15px;min-height:142px}
+    .hmis-shell .main .command-metric>header {align-items:flex-start;gap:8px}
+    .hmis-shell .main .command-metric>header h2 {font-size:13px;font-weight:600;color:var(--ios-muted);overflow-wrap:anywhere}
+    .hmis-shell .main .command-metric>header h2 .icon {box-sizing:content-box;width:17px;height:17px;padding:7px;border-radius:10px;background:var(--ios-blue-soft);color:var(--ios-blue)}
+    .hmis-shell .main .command-metric[data-metric-kind=appointments]>header h2 .icon {background:#eeebff;color:#5541a4}
+    .hmis-shell .main .command-metric[data-metric-kind=admissions]>header h2 .icon {background:#e5f3ef;color:#16664c}
+    .hmis-shell .main .command-metric[data-metric-kind=finance]>header h2 .icon {background:#edf0f4;color:#40536a}
+    .hmis-shell .main .command-metric>header .small-link {flex:0 0 auto;min-height:32px;padding:3px 5px;color:var(--ios-blue)}
+    .command-center .metric-content {flex-wrap:wrap;align-items:center;gap:8px}
+    .command-center .metric-data {min-width:0;flex:1 1 100px}
+    .command-center .metric-value {flex-wrap:wrap;overflow-wrap:anywhere}
+    .hmis-shell .main .command-metric .metric-value strong {font-size:clamp(25px,2.25vw,34px);font-weight:650;color:var(--ios-ink)}
+    .command-center .metric-gauge {width:74px;max-width:100%;flex:0 0 auto}
+    .command-center .metric-breakdown {min-width:0;flex:0 1 auto}
+    .command-center .metric-data p {font-size:12px;line-height:1.4}
+    .hmis-shell .main .attention-strip {border-radius:var(--ios-radius);box-shadow:none}
+    .hmis-shell .main .attention-strip.attention-clear {border:1px solid var(--ios-line)}
+    .hmis-shell .main .attention-strip .attention-tile {border-radius:10px}
+    .command-center .attention-strip {flex-wrap:wrap;gap:10px}
+    .command-center .attention-strip-items {grid-template-columns:minmax(0,1fr);gap:8px}
+    .command-center .attention-strip:not(.attention-clear) .attention-strip-heading {flex:1 1 100%}
+    .command-center .attention-strip:not(.attention-clear) .attention-strip-items {flex-basis:100%}
+    .command-center .command-operational,.command-center .command-secondary {grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+    .command-center .command-operational:has(> :only-child),.command-center .command-secondary:has(> :only-child) {grid-template-columns:minmax(0,1fr)}
+    .command-center .command-operational>.schedule-panel {grid-column:1/-1}
+    .command-center .command-operational .schedule-panel .schedule-list {display:flex;flex-direction:column;min-width:0}
+    .command-center .command-staff-section {min-width:0}
+    .command-center .command-panel-heading {padding:13px 15px}
+    .command-center .command-queue-row,.command-center .task-row {min-height:50px}
+    .command-center .schedule-content {padding:14px 15px}
+    .command-center .schedule-agenda summary {min-height:40px}
+    .command-center .activity-bars {max-height:200px}
+    .command-center .clinical-coverage-list {display:grid;grid-template-columns:minmax(0,1fr)}
+    @container (min-width:470px) {.command-center .command-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @container (min-width:680px) {
+        .command-center .command-operational,.command-center .command-operational:has(> :nth-child(2):last-child),.command-center .command-secondary {grid-template-columns:repeat(2,minmax(0,1fr))}
+        .command-center .command-operational:has(> :only-child),.command-center .command-secondary:has(> :only-child) {grid-template-columns:minmax(0,1fr)}
+        .command-center .command-operational:has(> :nth-child(3))>.schedule-panel,
+        .command-center .command-operational:has(> .schedule-panel):has(> :nth-child(2):last-child)>:not(.schedule-panel) {grid-column:1/-1}
+        .command-center .attention-strip-items {grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))}
+        .command-center .clinical-coverage-list {grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @container (min-width:960px) {.command-center .command-metrics {grid-template-columns:repeat(4,minmax(0,1fr))}}
+    /* Patient health only — local illustration, real recorded measurements. */
+    .care-stage-frame {container-type:inline-size;min-width:0}
+    .care-stage {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start;padding:12px;border-radius:24px;border:1px solid #fff;background:linear-gradient(145deg,#f2f7fa96,#dcecf990);min-width:0}
+    .care-stage>* {min-width:0}
+    .care-stage .workspace-section-heading {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .care-stage .workspace-section-heading h2,.care-anatomy-heading h2 {font-size:19px;font-weight:650;letter-spacing:-.25px;line-height:1.3;color:var(--care-ink)}
+    .care-stage .workspace-section-heading>span,.care-subtle {font-size:12px;color:var(--care-muted)}
+    .care-anatomy {text-align:center;display:flex;flex-direction:column;gap:8px;min-height:0;padding-block:6px}
+    .care-anatomy-heading {position:relative;z-index:1}
+    .care-kicker {font-size:11px;font-weight:650;color:var(--care-blue);letter-spacing:.35px}
+    .care-anatomy-heading h2 {margin:3px 0 0}
+    .care-anatomy-art {position:relative;isolation:isolate;min-width:0;width:min(100%,410px);margin-inline:auto;aspect-ratio:480/620}
+    .care-anatomy-art>img {display:block;width:100%;height:100%;object-fit:contain}
+    .care-float {position:absolute;z-index:2;display:flex;align-items:center;gap:6px;max-width:62%;padding:7px 9px;background:#f8fbfff2;border:1px solid #fff;border-radius:12px;box-shadow:0 4px 18px #395b8214;text-align:start;color:var(--care-ink);font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+    .care-float>.icon {width:20px;height:20px;flex:0 0 20px;color:var(--care-blue)}
+    .care-float :is(small,strong) {display:block;color:var(--care-blue);margin-top:2px;font-size:11px}
+    .care-float-start {inset-inline-start:0;inset-block-start:19%}
+    .care-float-end {inset-inline-end:0;inset-block-start:62%}
+    a.care-float:hover {border-color:var(--care-blue);background:#fff}
+    .care-art-note {font-size:11px;color:var(--care-muted);line-height:1.5;margin:0}
+    .care-organ-nav {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,70px),1fr));gap:6px}
+    .care-organ-nav a {min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#fff;border:1px solid #fff;border-radius:14px;padding:7px 4px;color:var(--care-ink);font-size:10px;line-height:1.35;overflow-wrap:anywhere;text-align:center}
+    .care-organ-nav a:hover {border-color:var(--care-blue);color:var(--care-blue)}
+    .care-organ-nav a .icon {width:24px;height:24px;color:var(--care-blue)}
+    .care-consultations {display:flex;flex-direction:column;gap:10px;padding:4px 0}
+    .care-consultations .workspace-section-heading {margin:0}
+    .care-consultations .text-link {font-size:12px;min-height:30px}
+    .care-subtle {margin:0}
+    .care-consult-list {display:grid;gap:7px}
+    .care-consult-row {display:flex;gap:8px;align-items:center;min-width:0;padding:9px;background:#f8fbff;border:1px solid #fff;border-radius:14px;box-shadow:var(--care-shadow)}
+    .care-consult-row:hover {border-color:#91afe1;background:#fff}
+    .care-person-avatar {display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:linear-gradient(150deg,#d4e5ff,#e9f7ff);color:#1737a6;font-size:15px;font-weight:650}
+    .care-consult-copy {flex:1;min-width:0;overflow-wrap:anywhere}
+    .care-consult-copy strong,.care-consult-copy small {display:block;line-height:1.35}
+    .care-consult-copy strong {font-size:13px;color:var(--care-ink)}
+    .care-consult-copy small {font-size:11px;color:var(--care-muted);margin-top:3px}
+    .care-row-action {display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;background:#101a2b;color:#fff;padding:6px 8px;border-radius:999px;font-size:10px}
+    .care-row-action .icon {width:12px;height:12px}
+    .care-empty {font-size:12px;color:var(--care-muted);border:1px solid #fff;border-radius:12px;padding:12px;background:#f8fbff;margin:0}
+    .care-action-card {display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:17px;border-radius:19px;background:linear-gradient(160deg,#2048ce,#1766b9);color:#fff;box-shadow:var(--care-shadow)}
+    .care-action-icon {display:grid;place-items:center;width:36px;height:36px;border:1px solid #ffffff8a;background:#ffffff20;border-radius:50%}
+    .care-action-card h3 {font-size:22px;line-height:1.2;color:#fff;margin:0;font-weight:600}
+    .care-action-card p {font-size:12px;color:#eef4ff;line-height:1.5;margin:0}
+    .care-action-link {display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;color:#1737a6;border:1px solid #fff;border-radius:999px;padding:10px 13px;min-height:42px;font-size:12px;font-weight:650;width:100%;margin-top:4px}
+    .care-action-link:hover {background:#e5edff;color:#122d8b}
+    .care-action-link:focus-visible {outline:2px solid #fff;outline-offset:3px}
+    .care-health-stage .care-observation {background:#fff;border:1px solid #fff;box-shadow:var(--care-shadow)}
+    .care-health-stage .clinical-vitals-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px}
+    .care-health-stage .clinical-vital {background:linear-gradient(145deg,#f5f9fd,#eaf2fb);padding:13px 10px;border:1px solid #d9e5f0;border-radius:14px}
+    .care-health-stage .clinical-vital strong {font-size:clamp(17px,1.65vw,25px);white-space:normal;overflow-wrap:anywhere}
+    .care-health-stage .clinical-vital strong small {font-size:11px}
+    .care-health-stage .panel-heading {flex-wrap:wrap;gap:8px}
+    .care-health-stage .panel-heading .record-actions {flex-wrap:wrap}
+
+    .care-observation-column {min-width:0;display:flex;flex-direction:column;gap:10px}
+    .care-patient-heading {font-size:19px;line-height:1.3;font-weight:650;color:var(--care-ink);margin:0}
+    .hmis-shell .main .care-observation-column .patient-banner {
+        padding:12px;gap:9px;flex-wrap:wrap;margin:0;align-items:center;
+    }
+    .care-observation-column .patient-banner .patient-avatar {width:48px;height:48px;flex:0 0 48px}
+    .care-observation-column .patient-banner>div {min-width:0;flex:1 1 140px}
+    .care-observation-column .patient-banner h2 {font-size:15px;overflow-wrap:anywhere;margin-bottom:3px}
+    .care-observation-column .patient-banner p {font-size:11px;gap:4px;overflow-wrap:anywhere}
+    .care-observation-column .patient-banner>.button {flex:0 0 auto;margin-inline-start:0}
+    .care-health-stage .care-vital-card {display:flex;flex-direction:column;gap:7px;min-width:0}
+    .care-vital-label {display:flex;align-items:center;gap:5px;min-width:0;font-size:11px;font-weight:600;color:var(--care-muted);overflow-wrap:anywhere}
+    .care-vital-icon {display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;background:#e0eaff;color:var(--care-blue);border-radius:50%}
+    .care-vital-icon .icon {width:15px;height:15px}
+    .care-health-stage .care-vital-card strong {font-size:clamp(17px,1.45vw,23px);line-height:1.2}
+    .care-mini-plot {display:block;width:100%;height:40px;margin-block-start:auto}
+    .care-mini-caption {font-size:10px;line-height:1.35;color:var(--care-muted);overflow-wrap:anywhere}
+    .care-mini-empty {margin-block-start:auto;padding-block:5px}
+    @media(max-width:370px) {.care-health-stage .clinical-vitals-grid {grid-template-columns:minmax(0,1fr)}}
+
+    .care-stage {background:#eaeaf0;border:1px solid var(--ios-line);border-radius:20px}
+    .care-anatomy {padding:13px 9px;background:#fff;border:1px solid var(--ios-line);border-radius:16px}
+    .care-float,.care-organ-nav a,.care-consult-row,.care-empty,.care-health-stage .care-observation {border-color:var(--ios-line)}
+    .care-float,.care-consult-row,.care-empty {background:#fff}
+    .care-organ-nav a {background:var(--ios-subtle);font-size:11px}
+    .care-person-avatar {background:var(--ios-blue-soft);color:var(--ios-blue)}
+    .care-row-action {background:transparent;color:var(--ios-blue);font-weight:600}
+    .care-action-card {background:#fff;border:1px solid var(--ios-line);color:var(--ios-ink);border-radius:16px;box-shadow:none}
+    .care-action-icon {background:var(--ios-blue-soft);color:var(--ios-blue);border-radius:11px}
+    .care-action-card h3 {color:var(--ios-ink);font-size:17px;font-weight:650}
+    .care-action-card p {color:var(--ios-muted)}
+    .care-action-link {background:var(--ios-blue);color:#fff;border-color:var(--ios-blue);border-radius:10px}
+    .care-action-link:hover {background:var(--ios-blue-hover);color:#fff}
+    .care-action-link:focus-visible {outline-color:var(--ios-blue)}
+    .care-health-stage .clinical-vital {background:var(--ios-subtle);border-color:var(--ios-line)}
+    @container (min-width:700px) {
+        .care-health-stage {grid-template-columns:repeat(2,minmax(0,1fr));padding:14px}
+        .care-health-stage .care-consultations {grid-column:1/-1}
+        .care-health-stage .care-consult-list {grid-template-columns:repeat(2,minmax(0,1fr))}
+        .care-anatomy-art {max-width:320px}
+    }
+    @container (min-width:1000px) {
+        .care-health-stage {grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr)}
+        .care-health-stage .care-consultations {grid-column:auto}
+        .care-health-stage .care-consult-list {grid-template-columns:minmax(0,1fr)}
+        .care-anatomy-art {max-width:410px}
+    }
+    .guest-body .login-story {background:#e8e8ef;background-image:none;color:var(--ios-ink);border-color:var(--ios-line)}
+    .guest-body .login-story .brand {background-image:none;color:var(--ios-ink)}
+    .guest-body .login-story .login-copy h1 {color:var(--ios-ink)}
+    .guest-body .login-story :is(.brand-sub,.login-copy .eyebrow,.login-copy>p,.login-feature,.login-feature .icon,.login-disclaimer) {color:var(--ios-muted)}
+    .guest-body .login-layout {border:1px solid var(--ios-line);border-radius:22px;box-shadow:var(--ios-raised)}
+    .guest-body .login-card h2 {color:var(--ios-ink)}
+    .guest-body .login-card .button.primary {border-radius:var(--ios-control-radius)}
+    .guest-body .login-story .brand:focus-visible,.hmis-shell .main .command-heading :is(a,button):focus-visible {outline:2px solid var(--ios-blue);outline-offset:3px}
+    html[dir=rtl] .hmis-shell .main :is(h1,h2,h3,.care-kicker,.metric-value strong),html[dir=rtl] .hmis-shell .sidebar :is(.brand,.nav-heading) {letter-spacing:normal}
+    html[dir=rtl] :is(.care-row-action,.care-action-link) .icon {transform:scaleX(-1)}
+    @media(min-width:1600px) {:root {--sidebar:266px}}
+    @media(min-width:761px) and (max-width:1100px) {:root {--sidebar:224px}}
+    @media(max-height:650px) {.hmis-shell .sidebar .workspace-label {display:none}.hmis-shell .sidebar .brand {padding-block:12px}.hmis-shell .sidebar .sidebar-bottom {padding-block:8px}}
+    @media(max-width:760px) {
+        :root {--sidebar:min(320px,90vw)}
+        .hmis-shell .sidebar .brand {padding-inline-end:55px}
+        .hmis-shell .sidebar .nav-section .nav-item {min-height:44px}
+        .hmis-shell .topbar {min-height:60px}
+        .hmis-shell .main {padding-block-start:12px}
+        .hmis-shell .main .command-heading {align-items:flex-start}
+        .hmis-shell .main .command-heading .heading-actions {flex:1 1 100%;width:100%}
+        .hmis-shell .main .command-center {gap:12px}
+        .hmis-shell .main .command-metric[data-metric-kind] {min-height:118px;padding:12px}
+        .care-stage {padding:9px;border-radius:16px}
+        .care-anatomy-art {max-width:305px}
+        .care-float {font-size:10px;padding:6px}
+        .guest-body .login-story .login-disclaimer {display:block;margin-block-start:16px}
+    }
+    @media(max-width:370px) {.care-health-stage .clinical-vitals-grid {grid-template-columns:minmax(0,1fr)}}
+    @media(prefers-reduced-motion:reduce) {.hmis-shell *, .guest-body * {scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+    @media(forced-colors:active) {
+        .hmis-shell .sidebar .nav-item.active {outline:2px solid Highlight;outline-offset:-2px}
+        .hmis-shell .main :is(.panel,.command-metric,.record-form),.care-stage,.care-anatomy,.care-consult-row,.care-action-card {border:1px solid CanvasText;box-shadow:none}
+        .care-action-link {background:ButtonFace;color:ButtonText;border-color:ButtonText}
+    }
+}
+@media print {.care-anatomy,.care-consultations {display:none!important}}

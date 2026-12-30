@@ -277,7 +277,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             # Both shells load the theme locally; verify the contrast of its source palette.
             for route in ["/dashboard","/modules/patients","/bed-board","/accounting"]:
                 check("Shared CMYK theme on "+route, '/assets/cmyk.css?v=1' in client.request(route)[1])
-            theme_source = "\n".join((ROOT/"public"/"assets"/asset).read_text(encoding="utf-8") for asset in ("workspace.css","cmyk.css","fluent-light.css","imperial-fluent.css","clinical-glass.css"))
+            theme_source = "\n".join((ROOT/"public"/"assets"/asset).read_text(encoding="utf-8") for asset in ("workspace.css","cmyk.css","fluent-light.css","imperial-fluent.css","ios-workspace.css"))
             tokens = dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;", theme_source))
             def luminance(value):
                 channels = [int(value[i:i+2], 16)/255 for i in (1,3,5)]
@@ -297,7 +297,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
                 ("--fluent-control","#ffffff",3.0),
                 ("#ffffff","--imperial-accent",4.5),("--imperial-ink","#ffffff",4.5),
                 ("--imperial-muted","--imperial-rail",4.5),("--imperial-control","#ffffff",3.0),
-                ("#ffffff","--care-blue",4.5),("--care-muted","--care-canvas",4.5),
+                ("#ffffff","--ios-blue",4.5),("#ffffff","--ios-blue-hover",4.5),("--ios-muted","--ios-canvas",4.5),("--ios-control","#ffffff",3.0),
             ]:
                 light,dark = sorted([luminance(tokens.get(foreground,foreground)),luminance(tokens.get(background,background))],reverse=True)
                 ratio=(light+0.05)/(dark+0.05)
@@ -318,10 +318,10 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Patient form has accessible section navigation",'href="#form-section-1"' in patient_form and 'id="form-section-1"' in patient_form and 'aria-labelledby="form-title-1"' in patient_form)
             invoice_form=client.request("/modules/invoices/create")[1]
             check("Invoice line inputs have associated labels",'for="invoice-service-0"' in invoice_form and 'id="invoice-service-0"' in invoice_form and 'for="invoice-quantity-0"' in invoice_form)
-            for asset in ["workspace.css","cmyk.css","hci.css","hci.js","workspace.js","bed-board.js","intake.css","intake.js","imperial-fluent.css","loading.css","clinical-glass.css","clinical-glass.js","care-anatomy.svg"]:
+            for asset in ["workspace.css","cmyk.css","hci.css","hci.js","workspace.js","bed-board.js","intake.css","intake.js","imperial-fluent.css","loading.css","ios-workspace.css","sidebar-state.js","care-anatomy.svg"]:
                 check("Stage 3 local asset is served: "+asset, client.request("/assets/"+asset)[0]==200)
             if shutil.which("node"):
-                for asset in ["workspace.js","bed-board.js","hci.js","app.js","finance.js","intake.js"]:
+                for asset in ["workspace.js","bed-board.js","hci.js","app.js","finance.js","intake.js","sidebar-state.js"]:
                     result=subprocess.run(["node","--check",str(ROOT/"public"/"assets"/asset)],capture_output=True,text=True)
                     check("Stage 3 JavaScript syntax: "+asset,result.returncode==0,result.stderr)
             # Put a real appointment and surgery in the isolated fixture.
@@ -350,7 +350,9 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             health=client.request("/modules/patients/1/health?days=7")
             check("Patient health plots recorded values with date selection",health[0]==200 and "Patient health overview" in health[1] and "clinical-chart-point" in health[1] and "118" in health[1])
             check("Reference clinical health layout uses real patient observations and local illustration", health[0]==200 and "care-health-stage" in health[1] and "care-observation-column" in health[1] and "data-care-mini-plot" in health[1] and "/assets/care-anatomy.svg" in health[1] and "Illustration only" in health[1] and "care-consultations" in health[1])
-            check("Reference dashboard includes the permission-scoped care workspace", "care-dashboard-stage" in client.request("/dashboard")[1] and "care-consultations" in client.request("/dashboard")[1])
+            dashboard_markup=client.request("/dashboard")[1]
+            check("Operational dashboard excludes anatomy and keeps summary, schedule and queues", "care-anatomy.svg" not in dashboard_markup and "care-dashboard-stage" not in dashboard_markup and 'id="hospital-summary"' in dashboard_markup and 'id="daily-operations"' in dashboard_markup and 'id="work-queues"' in dashboard_markup)
+            check("All authenticated modules use the iOS workspace and stable navigation state", all('/assets/ios-workspace.css?v=1' in client.request(route)[1] and '/assets/sidebar-state.js?v=1' in client.request(route)[1] and '/assets/clinical-glass.js' not in client.request(route)[1] for route in ["/dashboard","/modules/patients","/accounting","/hr","/users"]))
             check("Vitals direct route denies users without vital permission",manager.request("/modules/patients/1/health")[0]==403 and lab.request("/modules/patients/1/health")[0]==403)
             filtered=client.request("/modules/vitals?patient_id=1&q=unmatched-filter")[1]
             check("2028 ordinary filter clearing preserves patient scope",
