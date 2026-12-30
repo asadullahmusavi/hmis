@@ -277,8 +277,8 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             # Both shells load the theme locally; verify the contrast of its source palette.
             for route in ["/dashboard","/modules/patients","/bed-board","/accounting"]:
                 check("Shared CMYK theme on "+route, '/assets/cmyk.css?v=1' in client.request(route)[1])
-            theme_source = (ROOT/"public"/"assets"/"workspace.css").read_text(encoding="utf-8") + "\n" + (ROOT/"public"/"assets"/"cmyk.css").read_text(encoding="utf-8")
-            tokens = dict(re.findall(r"(--[a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;", theme_source))
+            theme_source = "\n".join((ROOT/"public"/"assets"/asset).read_text(encoding="utf-8") for asset in ("workspace.css","cmyk.css","workspace-2030.css"))
+            tokens = dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;", theme_source))
             def luminance(value):
                 channels = [int(value[i:i+2], 16)/255 for i in (1,3,5)]
                 linear = [v/12.92 if v<=0.04045 else ((v+0.055)/1.055)**2.4 for v in channels]
@@ -289,10 +289,18 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
                 ("#ffffff","--primary-hover",4.5),("--link-ink","--info-bg",4.5),
                 ("--success-ink","--success-bg",4.5),("--warning-ink","--warning-bg",4.5),
                 ("--danger-ink","--danger-bg",4.5),("--control-line","#ffffff",3.0),
+                ("#ffffff","--s30-teal",4.5),("#ffffff","--s30-teal-dark",4.5),
+                ("#dceaf0","--s30-navy-deep",4.5),("#b7cdd8","--s30-navy-deep",4.5),
+                ("--s30-ink","--s30-canvas",4.5),("--s30-muted","#ffffff",4.5),
             ]:
                 light,dark = sorted([luminance(tokens.get(foreground,foreground)),luminance(tokens.get(background,background))],reverse=True)
                 ratio=(light+0.05)/(dark+0.05)
                 check("Theme contrast "+foreground+" / "+background,ratio>=threshold,f"{ratio:.2f}:1")
+            for route in ["/dashboard","/modules/patients","/modules/invoices","/bed-board","/accounting"]:
+                check("2030 workspace stylesheet: "+route, '/assets/workspace-2030.css?v=1' in client.request(route)[1])
+            check("2030 print shortcut from invoice list", bool(re.search(r'/printing/document/invoice/[1-9][0-9]*', client.request("/modules/invoices")[1])))
+            check("2030 print shortcut from patient cards", bool(re.search(r'/printing/document/patient/[1-9][0-9]*', client.request("/modules/patients?view=cards")[1])))
+            check("2030 print shortcut from dashboard", "/reports?" in client.request("/dashboard")[1] and "Print daily summary" in client.request("/dashboard")[1])
             # All module routes share the HCI shell; no JavaScript is required for form submission.
             for route in ["/dashboard","/workspace","/modules/patients","/modules/patients/create","/bed-board","/accounting","/reports","/users","/audit","/account"]:
                 status_code, markup, _, _ = client.request(route)
