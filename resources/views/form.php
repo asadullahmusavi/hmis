@@ -1,4 +1,4 @@
-<?php use App\Support\{Security,Auth}; ?>
+<?php use App\Support\{Security,Auth,FormLayout}; $fieldGroups=FormLayout::groups($key,$m['fields']); ?>
 <a class="back-link" href="/modules/<?=e($key)?><?= $id?'/'.$id:''?>">← <?=e(t('Back'))?> to <?=e(t($m['title']))?></a>
 <section class="page-heading"><div><div class="eyebrow"><?=e(t($m['group']))?></div><h1><?=e(t($id?'Edit record':'Create record'))?></h1><p><?=e(t($m['title']))?> · Fields marked <span class="required">*</span> are required.</p></div><span class="privacy-chip"><?=icon('shield')?>Protected workspace</span></section>
 <?php if($key==='prescriptions'): ?><div class="notice warning">Prescription details must be entered by an authorized clinician. This system does not calculate doses, screen interactions, or recommend treatment.</div><?php endif; ?>
@@ -6,16 +6,23 @@
 <form method="post" action="/modules/<?=e($key)?><?=$id?'/'.$id:''?>" class="record-form panel">
 <?=csrf()?><input type="hidden" name="_request_key" value="<?=e($old['_request_key']??Security::requestKey())?>"><?php if($id): ?><input type="hidden" name="_version" value="<?=e($row['record_version'])?>"><?php endif; ?>
 <div class="form-section-heading"><span class="icon-tile purple"><?=icon($m['icon'])?></span><div><h2><?=e(t($m['title']))?> details</h2><p>Dates and times use Asia/Kabul. Amounts use AFN.</p></div></div>
+<div class="form-progress" data-form-progress hidden>
+    <div><strong><?=e(t('Required fields'))?></strong><span data-form-progress-label aria-live="polite"></span></div>
+    <progress value="0" max="1" data-form-progress-bar aria-label="<?=e(t('Required fields'))?>"></progress>
+</div>
+<?php foreach($fieldGroups as $groupName=>$fields): ?>
+<section class="form-block" aria-label="<?=e(t($groupName))?>">
+<h3><?=e(t($groupName))?></h3>
 <div class="form-grid">
-<?php foreach($m['fields'] as $name=>$field):
+<?php foreach($fields as $name=>$field):
 $type=$field['type'];$value=$old[$name]??($row[$name]??($field['default']??''));
 if($type==='money') $value=$old[$name]??(isset($row[$name.'_minor'])?number_format((int)$row[$name.'_minor']/100,2,'.',''):'');
 if($type==='secret') $value='';
 if(!$id && !$old && $type==='datetime-local') $value=date('Y-m-d\TH:i');
 if($type==='datetime-local' && $value) $value=date('Y-m-d\TH:i',strtotime((string)$value));
-if(!$id && !$old && isset($_GET[$name]) && in_array($name,['patient_id','invoice_id','encounter_id'],true) && ctype_digit((string)$_GET[$name])) $value=(int)$_GET[$name];
+if(!$id && !$old && isset($_GET[$name]) && (in_array($name,['patient_id','invoice_id','encounter_id'],true)||($key==='admissions'&&$name==='bed_id')) && is_string($_GET[$name]) && ctype_digit($_GET[$name])) $value=(int)$_GET[$name];
 $required=$field['required']; ?>
-<div class="field <?=in_array($type,['textarea'],true)?'span-two':''?>"><label for="field-<?=e($name)?>"><?=e(t($field['label']))?><?php if($required):?> <span class="required" aria-hidden="true">*</span><?php endif; ?></label>
+<div class="field <?=in_array($type,['textarea'],true)?'span-two':''?>"><label for="field-<?=e($name)?>"><?=e(t($field['label']))?><?php if($required):?> <span class="required" aria-hidden="true">*</span><?php else: ?> <span class="optional-label"><?=e(t('Optional'))?></span><?php endif; ?></label>
 <?php if($type==='textarea'): ?><textarea id="field-<?=e($name)?>" name="<?=e($name)?>" rows="4" maxlength="<?=e($field['max']??12000)?>" <?=$required?'required':''?>><?=e($value)?></textarea>
 <?php elseif($type==='select'): ?><select id="field-<?=e($name)?>" name="<?=e($name)?>" <?=$required?'required':''?>><option value="">Select an option</option><?php foreach($field['options'] as $option): ?><option value="<?=e($option)?>" <?=(string)$value===(string)$option?'selected':''?>><?=e(t(ucwords(str_replace('_',' ',$option))))?></option><?php endforeach; ?></select>
 <?php elseif($type==='reference'): ?>
@@ -26,6 +33,8 @@ $required=$field['required']; ?>
 <?php if($name==='date_of_birth'): ?><small>Leave blank when unknown. Mark estimated dates explicitly.</small><?php endif; ?>
 </div><?php endforeach; ?>
 </div>
+</section>
+<?php endforeach; ?>
 <?php if($key==='invoices'): ?>
 <div class="invoice-editor"><div class="section-title"><h2>Invoice lines</h2><button type="button" class="button compact" data-add-line><?=icon('plus')?>Add line</button></div><p class="muted">Prices come from the service catalog. Server calculations determine the saved total.</p>
 <div id="invoice-lines"><?php $lines=$old['items']??[['service_id'=>'','quantity'=>1]];foreach($lines as $i=>$line): ?><div class="invoice-line"><div class="field"><label>Service</label><select name="items[<?=$i?>][service_id]" required data-service><option value="">Choose a service</option><?php foreach($catalog as $s): ?><option value="<?=$s['id']?>" data-price="<?=$s['price_minor']?>" <?=(int)($line['service_id']??0)===(int)$s['id']?'selected':''?>><?=e($s['name'].' · '.money($s['price_minor']))?></option><?php endforeach; ?></select></div><div class="field"><label>Quantity</label><input type="number" min="1" max="10000" name="items[<?=$i?>][quantity]" value="<?=e($line['quantity']??1)?>" required data-quantity></div><button type="button" class="icon-button remove-line" data-remove-line aria-label="Remove line">×</button></div><?php endforeach; ?></div>

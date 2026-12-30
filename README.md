@@ -1,6 +1,8 @@
 # Sehat HMIS — Afghanistan
 
-**Version 0.1.0 · Working local evaluation build · 28 December 2026**
+**Stage 3 · Working local evaluation build**
+
+Stage 3 adds the role-specific workspace, visual ward/bed board, confirmed drag-and-drop transfers, a module directory, grouped forms and table/card views across all existing modules. See [HCI Stage 3](docs/HCI-STAGE-3.md). Existing clinical release gates still apply.
 
 A database-backed hospital-management application with a white, responsive interface, Afghanistan registration fields, explicit role permissions, and linked clinical and operational workflows. Built for PHP 8.2+ and XAMPP's MySQL/MariaDB service. No Composer, Node, remote fonts, CDN, or paid API is required to run the application.
 
@@ -127,6 +129,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\backup-local.ps1 -
 
 This creates a **plaintext local SQL backup**, prompts for the database password, and never changes the source database. Supply matching connection parameters for non-default settings. Protect backups and a separate copy of `APP_KEY`; test restores into a separate database. Backups are excluded from Git. This script has not been executed on Windows here.
 
+- `docs/HCI-STAGE-3.md`: new workspace, board, controls and test boundaries.
 - `docs/ARCHITECTURE.md`: application flow, data relationships, roles and transaction boundaries.
 - `docs/PRODUCTION-READINESS.md`: missing capabilities and deployment/clinical release gates.
 - `docs/TEST-REPORT.md`: executed checks and explicit verification gaps.

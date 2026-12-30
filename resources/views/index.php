@@ -1,21 +1,155 @@
-<?php use App\Support\{Auth,View};
+<?php
+use App\Support\{Auth,View};
 $filtered=$q!==''||$status!==''||$todayOnly;
 $lastPage=max(1,(int)ceil($count/20));
-$first=$count?($page-1)*20+1:0;$last=min($count,$page*20);
-$pageUrl=fn(int $p)=>'?'.http_build_query(array_filter(['q'=>$q,'status'=>$status,'today'=>$todayOnly?'1':'','page'=>$p],fn($v)=>$v!==''));
+$first=$count?($page-1)*20+1:0;
+$last=min($count,$page*20);
+$parameters=['q'=>$q,'status'=>$status,'today'=>$todayOnly?'1':'','view'=>$view,'sort'=>$sort];
+$link=static function(array $changes=[]) use($parameters): string {
+    return '?'.http_build_query(array_filter(array_replace($parameters,$changes),fn($v)=>$v!==''));
+};
+$createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appointment','admissions'=>'Admit patient',default=>'Create record'};
 ?>
-<section class="page-heading"><div><div class="eyebrow"><?=e(t($m['group']))?></div><h1><?=e(t($m['title']))?></h1><p><?=e(t('Manage and review records'))?></p></div><?php if(Auth::can($key.'.write')): ?><a class="button primary" href="/modules/<?=e($key)?>/create"><?=icon('plus')?><?=e(t($key==='patients'?'New patient':($key==='appointments'?'Book appointment':'Create record')))?></a><?php endif; ?></section>
+<section class="page-heading module-heading">
+    <div class="module-heading-main">
+        <span class="module-page-icon"><?=icon($m['icon'])?></span>
+        <div>
+            <div class="eyebrow"><?=e(t($m['group']))?></div>
+            <h1><?=e(t($m['title']))?></h1>
+            <p><?=e(t($description))?></p>
+        </div>
+    </div>
+    <div class="heading-actions">
+        <?php if (in_array($key,['beds','wards','admissions'],true)&&Auth::can('beds.view')): ?>
+            <a class="button" href="/bed-board"><?=icon('bed')?><?=e(t('Bed board'))?></a>
+        <?php endif; ?>
+        <?php if (Auth::can($key.'.write')): ?>
+            <a class="button primary" href="/modules/<?=e($key)?>/create"><?=icon('plus')?><?=e(t($createLabel))?></a>
+        <?php endif; ?>
+    </div>
+</section>
+
 <?php if($key==='blood'): ?><div class="notice warning">Inventory tracking only. Availability is not a crossmatch, compatibility decision, or authorization to transfuse.</div><?php endif; ?>
 <?php if($key==='stock'): ?><div class="notice info">Only unexpired stock is eligible for dispensing. Receipts are append-only; batch balances change through recorded dispensing.</div><?php endif; ?>
+<?php if($key==='beds'): ?><div class="notice info"><?=e(t('Directory statuses describe physical beds. Open the bed board for actual occupancy.'))?></div><?php endif; ?>
+
+<?php if($statuses): ?>
+    <nav class="module-status-summary" aria-label="<?=e(t('Filter by status'))?>">
+        <a class="status-summary-card <?=$status===''?'selected':''?>" href="<?=e($link(['status'=>'']))?>" <?=$status===''?'aria-current="true"':''?>>
+            <span><?=e(t('All statuses'))?></span><strong class="numeric"><?=number_format(array_sum($statusCounts))?></strong>
+        </a>
+        <?php foreach($statusCounts as $s=>$amount): ?>
+            <a class="status-summary-card <?=$status===$s?'selected':''?>" href="<?=e($link(['status'=>$s]))?>" <?=$status===$s?'aria-current="true"':''?>>
+                <?=badge($s)?><strong class="numeric"><?=number_format($amount)?></strong>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+<?php endif; ?>
+
 <section class="panel records-panel">
-<div class="list-toolbar"><div class="record-total"><strong><?=number_format($count)?></strong><span><?=e(t('Records'))?></span></div><form class="search-form" method="get" role="search">
-<div class="filter-field"><label for="list-search"><?=e(t('Search records'))?></label><div class="search-input"><?=icon('search')?><input id="list-search" name="q" maxlength="150" value="<?=e($q)?>" placeholder="<?=e(t(isset($m['fields']['patient_id'])?'Patient name or ID':(isset($m['search'])||isset($m['fields']['name'])?'Search records':'Record ID')))?>"></div></div>
-<?php if($statuses): ?><div class="filter-field"><label for="status-filter"><?=e(t('Status'))?></label><select id="status-filter" name="status"><option value=""><?=e(t('All statuses'))?></option><?php foreach($statuses as $s): ?><option value="<?=e($s)?>" <?=$status===$s?'selected':''?>><?=e(t(ucwords(str_replace('_',' ',$s))))?></option><?php endforeach; ?></select></div><?php endif; ?>
-<?php if($key==='appointments'): ?><div class="filter-field"><label for="date-filter"><?=e(t('Date'))?></label><select name="today" id="date-filter"><option value=""><?=e(t('All dates'))?></option><option value="1" <?=$todayOnly?'selected':''?>><?=e(t('Today (Kabul)'))?></option></select></div><?php endif; ?>
-<button class="button primary compact" type="submit"><?=e(t('Apply filters'))?></button><?php if($filtered):?><a class="button compact" href="/modules/<?=e($key)?>"><?=e(t('Clear'))?></a><?php endif; ?></form></div>
-<?php if($rows): ?>
-<div class="table-hint"><?=e(t('Scroll horizontally to see all columns'))?></div>
-<div class="table-scroll" tabindex="0" role="region" aria-label="<?=e(t($m['title']))?>"><table><thead><tr><?php foreach($m['columns'] as $column): ?><th scope="col"><?=e(View::label($column))?></th><?php endforeach; ?><th scope="col"><?=e(t('Actions'))?></th></tr></thead><tbody>
-<?php foreach($rows as $row): ?><tr><?php foreach($m['columns'] as $j=>$column): ?><td><?php if($j===0): ?><a class="table-link" href="/modules/<?=e($key)?>/<?=$row['id']?>"><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></a><?php else: ?><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?><?php endif; ?></td><?php endforeach; ?><td><a class="table-action" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('chevron')?></a></td></tr><?php endforeach; ?></tbody></table></div>
-<?php else: ?><div class="empty-state"><span class="icon-tile soft"><?=icon($m['icon'])?></span><h3><?=e(t($filtered?'No matching records':'No records yet'))?></h3><p><?=e(t($filtered?'Try a different search or clear the filter.':'There are no records to display.'))?></p><?php if($filtered): ?><a class="button" href="/modules/<?=e($key)?>"><?=e(t('Clear'))?></a><?php elseif(Auth::can($key.'.write')): ?><a class="button primary" href="/modules/<?=e($key)?>/create"><?=icon('plus')?><?=e(t('Create record'))?></a><?php endif; ?></div><?php endif; ?>
-<div class="pagination"><span><?=e(t('Records'))?> <b class="numeric" dir="ltr"><?=$first?>–<?=$last?></b> / <?=number_format($count)?> · <?=e(t('Page'))?> <?=$page?> / <?=$lastPage?></span><div><?php if($page>1): ?><a class="button compact" href="<?=e($pageUrl($page-1))?>"><?=e(t('Previous'))?></a><?php endif; ?><?php if($page<$lastPage): ?><a class="button compact" href="<?=e($pageUrl($page+1))?>"><?=e(t('Next'))?></a><?php endif; ?></div></div></section>
+    <div class="records-panel-heading">
+        <div><h2><?=e(t('Records'))?> <span class="inline-count numeric"><?=number_format($count)?></span></h2><p class="muted"><?=e(t('Search, filter and open a record.'))?></p></div>
+        <nav class="view-switch" aria-label="<?=e(t('Display mode'))?>">
+            <a href="<?=e($link(['view'=>'table','page'=>$page]))?>" <?=$view==='table'?'aria-current="true"':''?>><?=icon('file')?><?=e(t('Table'))?></a>
+            <a href="<?=e($link(['view'=>'cards','page'=>$page]))?>" <?=$view==='cards'?'aria-current="true"':''?>><?=icon('grid')?><?=e(t('Cards'))?></a>
+        </nav>
+    </div>
+
+    <div class="list-toolbar">
+        <form class="search-form" method="get" role="search">
+            <input type="hidden" name="view" value="<?=e($view)?>">
+            <div class="filter-field">
+                <label for="list-search"><?=e(t('Search records'))?></label>
+                <div class="search-input"><?=icon('search')?>
+                    <input id="list-search" name="q" maxlength="150" value="<?=e($q)?>" placeholder="<?=e(t(isset($m['fields']['patient_id'])?'Patient name or ID':(isset($m['search'])||isset($m['fields']['name'])?'Search records':'Record ID')))?>">
+                </div>
+            </div>
+            <?php if($statuses): ?>
+                <div class="filter-field"><label for="status-filter"><?=e(t('Status'))?></label>
+                    <select id="status-filter" name="status">
+                        <option value=""><?=e(t('All statuses'))?></option>
+                        <?php foreach($statuses as $s): ?><option value="<?=e($s)?>" <?=$status===$s?'selected':''?>><?=e(t(ucwords(str_replace('_',' ',$s))))?></option><?php endforeach; ?>
+                    </select>
+                </div>
+            <?php endif; ?>
+            <?php if($key==='appointments'): ?>
+                <div class="filter-field"><label for="date-filter"><?=e(t('Date'))?></label>
+                    <select name="today" id="date-filter">
+                        <option value=""><?=e(t('All dates'))?></option>
+                        <option value="1" <?=$todayOnly?'selected':''?>><?=e(t('Today (Kabul)'))?></option>
+                    </select>
+                </div>
+            <?php endif; ?>
+            <div class="filter-field">
+                <label for="sort-filter"><?=e(t('Sort by'))?></label>
+                <select name="sort" id="sort-filter">
+                    <option value="default" <?=$sort==='default'?'selected':''?>><?=e(t('Default order'))?></option>
+                    <option value="newest" <?=$sort==='newest'?'selected':''?>><?=e(t('Newest records'))?></option>
+                    <option value="oldest" <?=$sort==='oldest'?'selected':''?>><?=e(t('Oldest records'))?></option>
+                </select>
+            </div>
+            <button class="button primary compact" type="submit"><?=e(t('Apply filters'))?></button>
+            <?php if($filtered||$sort!=='default'): ?><a class="button compact" href="/modules/<?=e($key)?>?view=<?=e($view)?>"><?=e(t('Clear'))?></a><?php endif; ?>
+        </form>
+    </div>
+
+    <?php if($rows && $view==='table'): ?>
+        <div class="table-hint"><?=e(t('Scroll horizontally to see all columns'))?></div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="<?=e(t($m['title']))?>">
+            <table>
+                <thead><tr>
+                    <?php foreach($m['columns'] as $column): ?><th scope="col"><?=e(View::label($column))?></th><?php endforeach; ?>
+                    <th scope="col"><?=e(t('Actions'))?></th>
+                </tr></thead>
+                <tbody>
+                    <?php foreach($rows as $row): ?>
+                        <tr>
+                            <?php foreach($m['columns'] as $j=>$column): ?>
+                                <td>
+                                    <?php if($j===0): ?><a class="table-link" href="/modules/<?=e($key)?>/<?=$row['id']?>"><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></a>
+                                    <?php else: ?><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?><?php endif; ?>
+                                </td>
+                            <?php endforeach; ?>
+                            <td><a class="table-action" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('chevron')?></a></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php elseif($rows): ?>
+        <div class="module-card-grid">
+            <?php foreach($rows as $row): $firstColumn=$key==='patients'?'name':$m['columns'][0]; ?>
+                <article class="module-record-card">
+                    <header>
+                        <div>
+                            <span class="eyebrow"><?=e(View::label($firstColumn))?></span>
+                            <h3><a class="table-link" href="/modules/<?=e($key)?>/<?=$row['id']?>"><?=View::display($firstColumn,$row[$firstColumn]??null,$m['fields'][$firstColumn]??null)?></a></h3>
+                        </div>
+                        <?php if(in_array('status',$m['columns'],true)&&isset($row['status'])): ?><?=badge($row['status'])?><?php endif; ?>
+                    </header>
+                    <dl>
+                        <?php foreach($m['columns'] as $column): if($column===$firstColumn||$column==='status') continue; ?>
+                            <div><dt><?=e(View::label($column))?></dt><dd><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></dd></div>
+                        <?php endforeach; ?>
+                    </dl>
+                    <a class="button full" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('arrow')?></a>
+                </article>
+            <?php endforeach; ?>
+        </div>
+    <?php else: ?>
+        <div class="empty-state">
+            <span class="icon-tile soft"><?=icon($m['icon'])?></span>
+            <h3><?=e(t($filtered?'No matching records':'No records yet'))?></h3>
+            <p><?=e(t($filtered?'Try a different search or clear the filter.':'There are no records to display.'))?></p>
+            <?php if($filtered): ?><a class="button" href="/modules/<?=e($key)?>?view=<?=e($view)?>"><?=e(t('Clear'))?></a>
+            <?php elseif(Auth::can($key.'.write')): ?><a class="button primary" href="/modules/<?=e($key)?>/create"><?=icon('plus')?><?=e(t('Create record'))?></a><?php endif; ?>
+        </div>
+    <?php endif; ?>
+    <div class="pagination">
+        <span><?=e(t('Records'))?> <b class="numeric" dir="ltr"><?=$first?>–<?=$last?></b> / <?=number_format($count)?> · <?=e(t('Page'))?> <?=$page?> / <?=$lastPage?></span>
+        <div>
+            <?php if($page>1): ?><a class="button compact" href="<?=e($link(['page'=>$page-1]))?>"><?=e(t('Previous'))?></a><?php endif; ?>
+            <?php if($page<$lastPage): ?><a class="button compact" href="<?=e($link(['page'=>$page+1]))?>"><?=e(t('Next'))?></a><?php endif; ?>
+        </div>
+    </div>
+</section>

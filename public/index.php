@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__).'/app/bootstrap.php';
 use App\Support\{Security,Auth,View,ValidationException};
-use App\Controllers\{HospitalController,AccountController};
+use App\Controllers\{HospitalController,AccountController,BedBoardController,WorkspaceController};
 Security::start();
 header_remove('X-Powered-By');
 $method=$_SERVER['REQUEST_METHOD'];$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH)?:'/';
@@ -16,6 +16,9 @@ try {
     if($method==='POST' && $path==='/locale') {$l=$_POST['locale']??'en';if(in_array($l,['en','fa','ps'],true)) $_SESSION['locale']=$l;redirect('/dashboard');}
     if((int)Auth::user()['must_change_password'] && !in_array($path,['/account','/account/password'],true)) redirect('/account');
     if($method==='GET' && ($path==='/'||$path==='/dashboard')) {(new HospitalController())->dashboard();exit;}
+    if($method==='GET' && $path==='/workspace') {(new WorkspaceController())->index();exit;}
+    if($method==='GET' && $path==='/bed-board') {(new BedBoardController())->index();exit;}
+    if($method==='POST' && $path==='/bed-board/transfer') {(new BedBoardController())->transfer();exit;}
     if($method==='GET' && $path==='/account') {(new AccountController())->account();exit;}
     if($method==='POST' && $path==='/account/password') {(new AccountController())->updatePassword();exit;}
     if($method==='GET' && $path==='/users') {(new AccountController())->users();exit;}

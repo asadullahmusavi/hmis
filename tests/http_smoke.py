@@ -69,7 +69,7 @@ def main() -> int:
 require 'app/bootstrap.php';
 \App\Support\Migrator::run();
 $db=\App\Support\Database::get();
-foreach(['admin','reception','nurse','lab','cashier'] as $role) {
+foreach(['admin','reception','nurse','lab','cashier','manager','doctor'] as $role) {
 $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
 'password_hash'=>password_hash(getenv('HMIS_HTTP_SECRET'),PASSWORD_DEFAULT),'role'=>$role,'active'=>1,
 'must_change_password'=>$role==='admin'?1:0,'created_at'=>now(),'updated_at'=>now()]);
@@ -154,6 +154,66 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             nurse=Client(base); nurse.login("nurse@example.test",secret)
             check("Nurse cannot create an invoice by direct POST", nurse.request("/modules/invoices",{**nurse.form("/dashboard"),"_request_key":secrets.token_hex(24)})[0]==403)
             check("Unauthorized write did not create an invoice", scalar("SELECT COUNT(*) FROM invoices")==1)
+            # Stage 3: exercise the actual HTTP board, not only domain methods.
+            # All fixture records live exclusively in this temporary SQLite DB.
+            conn.execute("INSERT INTO departments(id,name,code,status,created_at,updated_at) VALUES(1,'Synthetic ward department','HTTP-WARD','active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)")
+            conn.execute("INSERT INTO wards(id,name,department_id,floor,created_at,updated_at) VALUES(1,'Synthetic test ward',1,'1',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)")
+            for bed_id, label, state in [(1,'HTTP-BED-A','available'),(2,'HTTP-BED-B','available'),(3,'HTTP-BED-C','cleaning')]:
+                conn.execute("INSERT INTO beds(id,label,ward_id,status,created_at,updated_at) VALUES(?,?,1,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",(bed_id,label,state))
+            doctor_id=scalar("SELECT id FROM users WHERE role='doctor'")
+            conn.execute("INSERT INTO admissions(id,patient_id,bed_id,current_bed_id,current_patient_id,doctor_id,reason,admitted_at,status,created_at,updated_at) VALUES(1,1,1,1,1,?,'Synthetic admission',CURRENT_TIMESTAMP,'active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",(doctor_id,))
+            conn.commit()
+            code, html, _, _ = client.request("/bed-board")
+            check("Board shows occupancy separately from physical bed status", code==200 and 'data-bed-id="1" data-bed-state="occupied"' in html and 'data-bed-id="2" data-bed-state="available"' in html and 'data-bed-id="3" data-bed-state="cleaning"' in html)
+            check("Only active assigned beds are draggable", html.count('data-bed-drag')==1 and html.count('data-bed-drop')==1)
+            check("Board renders an accessible non-drag transfer selection", 'id="source-admission"' in html and 'Select destination' in html)
+            check("Bed board exposes identity for authorized admin", "HTTP synthetic &lt;script&gt;alert(1)&lt;/script&gt;" in html)
+            code, html, _, _ = client.request("/bed-board?state=cleaning")
+            check("Ward board status filter returns only matching beds", code==200 and 'data-bed-id="3"' in html and 'data-bed-id="1"' not in html)
+            manager=Client(base); manager.login("manager@example.test",secret)
+            code, html, _, _ = manager.request("/bed-board")
+            check("Capacity-only manager sees occupancy without patient identity", code==200 and 'data-bed-state="occupied"' in html and "HTTP synthetic" not in html and 'data-bed-drag' not in html)
+            check("Manager cannot request patient transfer preview", manager.request("/bed-board?admission=1&bed=2")[0]==403)
+            check("Nurse sees read-only assigned bed information", nurse.request("/bed-board")[0]==200 and 'data-bed-drag' not in nurse.request("/bed-board")[1])
+            lab=Client(base); lab.login("lab@example.test",secret)
+            check("Laboratory role cannot open bed board directly", lab.request("/bed-board")[0]==403)
+            check("Lab dashboard has its role workspace but no bed-board link", "Laboratory workspace" in lab.request("/dashboard")[1] and 'href="/bed-board"' not in lab.request("/dashboard")[1])
+            check("Module directory excludes unauthorized modules", lab.request("/workspace")[0]==200 and 'href="/modules/labs"' in lab.request("/workspace")[1] and 'href="/modules/patients"' not in lab.request("/workspace")[1])
+            check("Known zero-count queue filters remain active", 'value="resulted" selected' in lab.request("/modules/labs?status=resulted")[1])
+            code, html, _, _ = client.request("/modules/admissions/create?bed_id=2")
+            check("Available bed is preselected in admission form", code==200 and re.search(r'<option value="2"\s+selected[^>]*>HTTP-BED-B',html) is not None)
+            preview="/bed-board?admission=1&bed=2&source=1&version=1"
+            code, html, _, _ = client.request(preview)
+            check("Transfer preview names both beds without mutating records", code==200 and 'data-transfer-review' in html and "HTTP-BED-A" in html and "HTTP-BED-B" in html and scalar("SELECT current_bed_id FROM admissions WHERE id=1")==1)
+            payload={**client.form(preview),"admission_id":"1","bed_id":"2","_source_bed":"1","_expected_version":"1","transfer_reason":"Synthetic board transfer","confirm":"1"}
+            denied=nurse.request("/bed-board/transfer",{**payload,**nurse.form("/dashboard")})
+            check("Read-only staff cannot submit transfer directly", denied[0]==403 and scalar("SELECT current_bed_id FROM admissions WHERE id=1")==1)
+            check("Board transfer enforces CSRF", client.request("/bed-board/transfer",{k:v for k,v in payload.items() if k!="_csrf"})[0]==419)
+            invalid=client.request("/bed-board/transfer",{**payload,"confirm":""})
+            check("Transfer requires explicit review confirmation", "Confirm the patient" in invalid[1] and scalar("SELECT current_bed_id FROM admissions WHERE id=1")==1)
+            invalid=client.request("/bed-board/transfer",{**payload,"_expected_version":"999"})
+            check("Stale preview is rejected before transfer", "admission changed" in invalid[1] and scalar("SELECT current_bed_id FROM admissions WHERE id=1")==1)
+            invalid=client.request("/bed-board/transfer",{**payload,"bed_id":"3"})
+            check("Cleaning bed cannot be selected by a tampered POST", "not available" in invalid[1] and scalar("SELECT current_bed_id FROM admissions WHERE id=1")==1)
+            saved=client.request("/bed-board/transfer",payload)
+            check("Confirmed board transfer redirects and updates authoritative bed", saved[0]==200 and saved[3]=="/bed-board" and scalar("SELECT current_bed_id FROM admissions WHERE id=1")==2)
+            check("Board transfer retains history and marks previous bed for cleaning", scalar("SELECT COUNT(*) FROM admission_transfers WHERE admission_id=1")==1 and scalar("SELECT status FROM beds WHERE id=1")=="cleaning")
+            repeated=client.request("/bed-board/transfer",payload)
+            check("Replayed board form cannot create another transfer", "admission changed" in repeated[1] and scalar("SELECT COUNT(*) FROM admission_transfers WHERE admission_id=1")==1)
+            check("Stale drag preview cannot silently switch the source bed", "source admission changed" in client.request("/bed-board?admission=1&bed=3&source=1&version=1")[1] or "not available" in client.request("/bed-board?admission=1&bed=3&source=1&version=1")[1])
+            check("Occupied bed record has no edit action", 'href="/modules/beds/2/edit"' not in client.request("/modules/beds/2")[1])
+            check("Card display renders escaped patient identity", 'module-record-card' in client.request("/modules/patients?view=cards")[1] and "HTTP synthetic &lt;script&gt;alert(1)&lt;/script&gt;" in client.request("/modules/patients?view=cards")[1])
+            module_keys=["patients","appointments","encounters","vitals","notes","allergies","admissions","labs","radiology","prescriptions","medicines","stock","invoices","payments","services","expenses","surgeries","maternity","blood","referrals","staff","departments","wards","beds","suppliers","purchases","assets"]
+            for key in module_keys:
+                code, html, _, _ = client.request("/modules/"+key+"?view=cards")
+                check("Shared card workspace loads: "+key, code==200 and 'class="view-switch"' in html)
+            check("Patient form groups identity and contact fields", 'Patient identity' in client.request("/modules/patients/create")[1] and 'Contact information' in client.request("/modules/patients/create")[1])
+            for asset in ["workspace.css","workspace.js","bed-board.js"]:
+                check("Stage 3 local asset is served: "+asset, client.request("/assets/"+asset)[0]==200)
+            if shutil.which("node"):
+                for asset in ["workspace.js","bed-board.js"]:
+                    result=subprocess.run(["node","--check",str(ROOT/"public"/"assets"/asset)],capture_output=True,text=True)
+                    check("Stage 3 JavaScript syntax: "+asset,result.returncode==0,result.stderr)
             locale=client.request("/locale",{**client.form("/dashboard"),"locale":"ps"})
             check("Pashto switches document to RTL", 'dir="rtl"' in locale[1] and 'lang="ps"' in locale[1])
             token=client.form("/dashboard");out=client.request("/logout",token)

@@ -99,6 +99,7 @@ final class HospitalService {
         if(!Auth::can($key.'.write')) return false;
         $m=$this->module($key);
         if(($m['append_only']??false)||in_array($key,['admissions','prescriptions','invoices','payments'],true)) return false;
+        if($key==='beds' && $this->db->value('SELECT id FROM admissions WHERE current_bed_id=?',[(int)$row['id']])) return false;
         if(in_array($key,['labs','radiology'],true)) return $row['status']==='ordered';
         if($key==='encounters') return $row['status']==='open' && (Auth::user()['role']==='admin'||(int)$row['clinician_id']===Auth::id());
         if(in_array($key,['appointments','surgeries'],true)) return $row['status']==='scheduled';
@@ -177,6 +178,20 @@ final class HospitalService {
                 $data+=['status'=>'signed','signed_by'=>Auth::id(),'signed_at'=>now()];
             } elseif($key==='admissions' && $action==='transfer') {
                 if($row['status']!=='active') throw new ValidationException(['Only an active admission can be transferred.']);
+                // Board and record-form previews carry an optimistic version
+                // plus the original bed. Verify both under the admission lock.
+                // Existing domain callers without a preview retain their API.
+                if (isset($input['_source_bed']) || isset($input['_expected_version'])) {
+                    foreach (['_source_bed','_expected_version'] as $field) {
+                        if (!is_string($input[$field] ?? null) || !ctype_digit($input[$field])) {
+                            throw new ValidationException(['Invalid transfer preview. Reload the admission.']);
+                        }
+                    }
+                    if ((int)$input['_source_bed'] !== (int)$row['current_bed_id']
+                        || (int)$input['_expected_version'] !== (int)$row['record_version']) {
+                        throw new ValidationException(['The admission changed since this transfer was prepared. Reload and review it.']);
+                    }
+                }
                 $target=Validator::fields(['bed_id'=>$this->modules['admissions']['fields']['bed_id']],$input)['bed_id'];
                 if((int)$target===(int)$row['bed_id']) throw new ValidationException(['Choose a different bed.']);
                 $this->availableBed((int)$target);

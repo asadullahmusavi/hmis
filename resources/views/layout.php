@@ -1,7 +1,7 @@
 <?php use App\Support\{Auth,I18n}; $rtl=in_array(I18n::locale(),['fa','ps'],true); ?>
 <!doctype html>
 <html lang="<?=e(I18n::locale())?>" dir="<?=$rtl?'rtl':'ltr'?>">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title><?=e(t($title))?> · Sehat HMIS</title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/app.css?v=2"><script src="/assets/app.js?v=2" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title><?=e(t($title))?> · Sehat HMIS</title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/app.css?v=2"><link rel="stylesheet" href="/assets/workspace.css?v=3"><script src="/assets/app.js?v=2" defer></script><script src="/assets/workspace.js?v=3" defer></script><script src="/assets/bed-board.js?v=3" defer></script></head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <button class="sidebar-backdrop" data-sidebar-close aria-label="<?=e(t('Close navigation'))?>" tabindex="-1" hidden></button>
@@ -12,6 +12,8 @@
 <div class="module-finder" hidden data-module-finder><label for="module-finder"><?=e(t('Find a module'))?></label><div class="search-input"><?=icon('search')?><input id="module-finder" type="search" placeholder="<?=e(t('Find a module'))?>" autocomplete="off" aria-controls="module-navigation"></div><p class="module-empty" data-module-empty hidden role="status"><?=e(t('No matching modules'))?></p></div>
 <nav class="navigation" id="module-navigation" aria-label="<?=e(t('Modules'))?>">
 <a class="nav-item <?=$active==='dashboard'?'active':''?>" href="/dashboard" <?=$active==='dashboard'?'aria-current="page"':''?>><?=icon('grid')?><span><?=e(t('Overview'))?></span></a>
+<a class="nav-item <?=$active==='workspace'?'active':''?>" href="/workspace" <?=$active==='workspace'?'aria-current="page"':''?>><?=icon('grid')?><span><?=e(t('Module directory'))?></span></a>
+<?php if(Auth::can('beds.view')): ?><a class="nav-item <?=$active==='bed-board'?'active':''?>" href="/bed-board" <?=$active==='bed-board'?'aria-current="page"':''?>><?=icon('bed')?><span><?=e(t('Bed board'))?></span></a><?php endif; ?>
 <?php $groups=[]; foreach($modules as $k=>$module) if(Auth::can($k.'.view')) $groups[$module['group']][$k]=$module; ?>
 <?php foreach($groups as $group=>$entries): $open=isset($entries[$active]) || ($active==='dashboard' && in_array($group,['Care delivery','Diagnostics'],true)); ?>
 <details class="nav-group" <?=$open?'open':''?>><summary><?=e(t($group))?><?=icon('chevron')?></summary>
@@ -37,7 +39,7 @@
 <?php if($errors): ?><div class="notice error" role="alert"><strong>Please review the following:</strong><ul><?php foreach($errors as $error): ?><li><?=e($error)?></li><?php endforeach; ?></ul></div><?php endif; ?>
 <?php if($flash): ?><div class="toast" role="status" data-toast><?=icon('check')?><span><?=e($flash)?></span><button class="icon-button" data-dismiss-toast aria-label="Dismiss notification">×</button></div><?php endif; ?>
 <?=$content?>
-<footer class="footer"><span>Sehat HMIS <span class="footer-dot">·</span> Connected care, considered.</span><span>Local evaluation build · HCI stage 2</span></footer>
+<footer class="footer"><span>Sehat HMIS <span class="footer-dot">·</span> Connected care, considered.</span><span>Local evaluation build · Workspace stage 3</span></footer>
 </main>
 </div>
 </body></html>

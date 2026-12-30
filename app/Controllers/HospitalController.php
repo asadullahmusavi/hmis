@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Controllers;
 use App\Support\{Auth,Audit,Database,View,ValidationException};
-use App\Services\HospitalService;
+use App\Services\{HospitalService,WorkspaceService};
 final class HospitalController {
     private HospitalService $service; private Database $db;
     public function __construct() {$this->service=new HospitalService();$this->db=Database::get();}
@@ -22,35 +22,82 @@ final class HospitalController {
         for($i=6;$i>=0;$i--) {$date=date('Y-m-d',strtotime('-'.$i.' days'));$activity[]=['date'=>$date,'label'=>date('D',strtotime($date)),'count'=>(int)$this->db->value('SELECT COUNT(*) FROM encounters WHERE created_at>=? AND created_at<?',[$date,date('Y-m-d',strtotime($date.' +1 day'))])];}
         $queue=Auth::can('appointments.view')?$this->db->all("SELECT a.*,p.name patient_name,p.mrn,u.name clinician FROM appointments a JOIN patients p ON p.id=a.patient_id JOIN users u ON u.id=a.doctor_id WHERE starts_at>=? AND starts_at<? AND status IN ('scheduled','arrived') ORDER BY starts_at LIMIT 6",[$today,$tomorrow]):[];
         $wards=Auth::can('beds.view')?$this->db->all("SELECT w.name,COUNT(b.id) total,(SELECT COUNT(*) FROM admissions a JOIN beds bb ON bb.id=a.current_bed_id WHERE bb.ward_id=w.id) occupied FROM wards w LEFT JOIN beds b ON b.ward_id=w.id GROUP BY w.id,w.name ORDER BY w.name LIMIT 4"):[];
-        View::render('dashboard',compact('stats','activity','queue','wards')+['title'=>'Overview','active'=>'dashboard']);
+        $workspace=(new WorkspaceService())->overview();
+        View::render('dashboard',compact('stats','activity','queue','wards','workspace')+['title'=>'Overview','active'=>'dashboard']);
     }
     public function index(string $key): void {
-        $m=$this->service->module($key);Auth::require($key.'.view');
+        $m=$this->service->module($key);
+        Auth::require($key.'.view');
+        $workspaceConfig=require ROOT.'/config/workspace.php';
+        $description=$workspaceConfig['modules'][$key]['description']??'Manage and review records';
         $q=is_string($_GET['q']??null)?trim(substr($_GET['q'],0,150)):'';
-        $page=max(1,min(100000,(int)($_GET['page']??1)));$where=[];$params=[];
+        $pageRaw=$_GET['page']??'1';
+        $page=is_string($pageRaw)&&ctype_digit($pageRaw)?max(1,min(100000,(int)$pageRaw)):1;
+        $view=($_GET['view']??'')==='cards'?'cards':'table';
+        $sort=in_array($_GET['sort']??'', ['oldest','newest'], true)?$_GET['sort']:'default';
+        $where=[];
+        $params=[];
+
         if($q!=='') {
             $search=$m['search']??[];
-            if(isset($m['fields']['patient_id'])) {$where[]='patient_id IN (SELECT id FROM patients WHERE name LIKE ? OR mrn LIKE ?)';$params[]='%'.$q.'%';$params[]='%'.$q.'%';}
-            elseif($search) {$ors=[];foreach($search as $column) {$ors[]='`'.$column.'` LIKE ?';$params[]='%'.$q.'%';}$where[]='('.implode(' OR ',$ors).')';}
-            elseif(isset($m['fields']['name'])) {$where[]='name LIKE ?';$params[]='%'.$q.'%';}
-            else {$where[]='id=?';$params[]=(int)$q;}
+            if(isset($m['fields']['patient_id'])) {
+                $where[]='patient_id IN (SELECT id FROM patients WHERE name LIKE ? OR mrn LIKE ?)';
+                $params[]='%'.$q.'%';$params[]='%'.$q.'%';
+            } elseif($search) {
+                $ors=[];
+                foreach($search as $column) {
+                    $ors[]=$column.' LIKE ?';
+                    $params[]='%'.$q.'%';
+                }
+                $where[]='('.implode(' OR ',$ors).')';
+            } elseif(isset($m['fields']['name'])) {
+                $where[]='name LIKE ?';$params[]='%'.$q.'%';
+            } else {
+                // Non-numeric searches should never become record #0.
+                $where[]='id=?';$params[]=ctype_digit($q)?(int)$q:0;
+            }
         }
-        // Only expose status values for authorized modules that declare a status column.
-        $statuses=[];$status='';
-        if(in_array('status',$m['columns'],true)) {
-            $statuses=array_values(array_filter(array_column($this->db->all('SELECT DISTINCT status FROM `'.$m['table'].'` ORDER BY status'),'status'),fn($s)=>is_string($s)&&$s!==''));
-            $candidate=$_GET['status']??'';
-            if(is_string($candidate)&&in_array($candidate,$statuses,true)) {$status=$candidate;$where[]='status=?';$params[]=$status;}
-        }
+
         $todayOnly=$key==='appointments'&&($_GET['today']??'')==='1';
-        if($todayOnly) {$where[]='starts_at>=? AND starts_at<?';$params[]=date('Y-m-d');$params[]=date('Y-m-d',strtotime('+1 day'));}
+        if($todayOnly) {
+            $where[]='starts_at>=? AND starts_at<?';
+            $params[]=date('Y-m-d');
+            $params[]=date('Y-m-d',strtotime('+1 day'));
+        }
+
+        // The base query is shared by the status summary and the record list.
+        // Summary counts retain the search/date filters but ignore the chosen status.
+        $table=$m['table'];
+        $baseWhere=$where?' WHERE '.implode(' AND ',$where):'';
+        $statuses=[];
+        $statusCounts=[];
+        $status='';
+        if(in_array('status',$m['columns'],true)) {
+            $declared=$m['fields']['status']['options']??($workspaceConfig['modules'][$key]['statuses']??[]);
+            $actual=array_column($this->db->all('SELECT DISTINCT status FROM '.$table.' ORDER BY status'),'status');
+            $statuses=array_values(array_unique(array_filter([...$declared,...$actual],fn($s)=>is_string($s)&&$s!=='')));
+            foreach($statuses as $s) $statusCounts[$s]=0;
+            foreach($this->db->all('SELECT status, COUNT(*) AS amount FROM '.$table.$baseWhere.' GROUP BY status',$params) as $item) {
+                if(isset($statusCounts[$item['status']])) $statusCounts[$item['status']]=(int)$item['amount'];
+            }
+            $candidate=$_GET['status']??'';
+            if(is_string($candidate)&&in_array($candidate,$statuses,true)) {
+                $status=$candidate;
+                $where[]='status=?';$params[]=$status;
+            }
+        }
+
         $sqlWhere=$where?' WHERE '.implode(' AND ',$where):'';
-        $count=(int)$this->db->value('SELECT COUNT(*) FROM `'.$m['table'].'`'.$sqlWhere,$params);
+        $count=(int)$this->db->value('SELECT COUNT(*) FROM '.$table.$sqlWhere,$params);
         $page=min($page,max(1,(int)ceil($count/20)));
-        $order=$todayOnly?'starts_at ASC, id ASC':'id DESC';
-        $rows=$this->db->all('SELECT * FROM `'.$m['table'].'`'.$sqlWhere.' ORDER BY '.$order.' LIMIT 20 OFFSET '.(($page-1)*20),$params);
-        Audit::log('list',$m['table']);
-        View::render('index',compact('key','m','q','page','count','rows','statuses','status','todayOnly')+['title'=>$m['title'],'active'=>$key]);
+        $order=match($sort) {
+            'oldest'=>'id ASC',
+            'newest'=>'id DESC',
+            default=>$todayOnly?'starts_at ASC, id ASC':'id DESC',
+        };
+        $rows=$this->db->all('SELECT * FROM '.$table.$sqlWhere.' ORDER BY '.$order.' LIMIT 20 OFFSET '.(($page-1)*20),$params);
+        Audit::log('list',$table);
+        View::render('index',compact('key','m','q','page','count','rows','statuses','status','statusCounts','todayOnly','view','sort','description')+['title'=>$m['title'],'active'=>$key]);
     }
     public function form(string $key,?int $id=null): void {
         $m=$this->service->module($key);Auth::require($key.'.write');$row=$id?$this->service->get($key,$id):[];
