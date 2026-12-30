@@ -292,3 +292,29 @@
     }
 }
 @media print {.care-anatomy,.care-consultations {display:none!important}}
+
+/* Stable dashboard rhythm; use available content width rather than device width. */
+@media screen {
+    .hmis-shell .main .command-center {display:flex;flex-direction:column;gap:20px}
+    .hmis-shell .main .command-heading {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px}
+    .hmis-shell .main .command-heading>div:first-child {min-width:0;flex:1 1 270px}
+    .hmis-shell .main .command-heading .heading-actions {flex:0 1 auto;justify-content:flex-end;max-width:100%}
+    .hmis-shell .main .command-date {display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+    .hmis-shell .main .command-center .workspace-jump-nav {position:static;display:flex;flex-wrap:wrap;gap:4px;padding:5px;overflow:visible}
+    .hmis-shell .main .command-center .workspace-jump-nav a {min-height:40px;white-space:normal}
+    .hmis-shell .main .command-center .command-metrics {grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px}
+    .hmis-shell .main .command-center .command-operational,.hmis-shell .main .command-center .command-secondary {grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start}
+    .hmis-shell .main .command-center .command-operational>.schedule-panel {grid-column:auto}
+    .hmis-shell .main .command-center :is(.command-panel,.command-metric,.attention-strip) {min-width:0;max-width:100%;background:#fff}
+    .hmis-shell .main .command-center .command-panel-heading {min-height:52px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .hmis-shell .main .command-center .command-panel-heading h2 {min-width:0;overflow-wrap:anywhere}
+    .hmis-shell .main .command-center :is(.metric-value,.queue-person,.task-row) {min-width:0;overflow-wrap:anywhere}
+    .hmis-shell .main .command-center :is(.command-queue-row,.task-row) {min-height:52px}
+    .hmis-shell .main .staff-department-section {margin-block:16px;min-width:0}
+    .hmis-shell .sidebar .navigation {overscroll-behavior:contain;scroll-behavior:auto;overflow-anchor:none}
+    @media(max-width:760px) {
+        .hmis-shell .main .command-center {gap:16px}
+        .hmis-shell .main .command-heading .heading-actions {justify-content:flex-start;width:100%}
+        .hmis-shell .main .command-heading .heading-actions .button {min-height:44px;white-space:normal}
+    }
+}
