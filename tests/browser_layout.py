@@ -213,6 +213,17 @@ def run_browser_checks(base, cookies, check):
             return active?.getAttribute('href')==='/users' && nav.scrollTop>0 &&
                 !!row&&row.top>=bounds.top-2&&row.bottom<=bounds.bottom+2;
         """)))
+        scroll_before=execute("""
+            const nav=document.getElementById('module-navigation');
+            nav.scrollTop=nav.scrollHeight;
+            return nav.scrollTop;
+        """)
+        navigate("/dashboard")
+        check("Sidebar retains the user's scroll even when active item is outside the viewport",bool(execute("""
+            const nav=document.getElementById('module-navigation');
+            return nav.scrollTop>0 && document.querySelector('.nav-item[aria-current="page"]')?.getAttribute('href')==='/dashboard' &&
+                window.scrollY<=2;
+        """)) and scroll_before>0)
         navigate("/modules/patients/1/health")
         check("Anatomy is retained only in the patient health page",bool(execute("""
             const art=document.querySelector('.care-health-stage .care-anatomy-art img');
@@ -327,6 +338,17 @@ def run_browser_checks(base, cookies, check):
             return busy&&!event.defaultPrevented&&again.defaultPrevented&&!button.hasAttribute('data-hmis-loading')&&
                 !button.hasAttribute('aria-busy')&&!form.hasAttribute('aria-busy');
         """)))
+        check("A later submit cancellation releases the shared loading state", bool(post("/execute/async",{"script":"""
+            const done=arguments[arguments.length-1];
+            const form=document.querySelector('.record-form');
+            const button=form.querySelector('button[name="_next"]');
+            if(!button){done(false);return;}
+            const cancel=event=>event.preventDefault();
+            document.addEventListener('submit',cancel,{once:true});
+            const event=new SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:button});
+            form.dispatchEvent(event);
+            setTimeout(()=>done(event.defaultPrevented&&!button.hasAttribute('data-hmis-loading')&&!form.hasAttribute('aria-busy')),0);
+        ""","args":[]})))
         check("Duplicate patient lookup shows and clears its loading ring on cancellation",bool(execute("""
             const form=document.querySelector('[data-intake="patients"]');
             const name=form?.querySelector('#field-name');
@@ -379,7 +401,7 @@ def run_browser_checks(base, cookies, check):
         for path, selector, label in [
             ("/modules/staff", ".clinical-staff-card", "staff cards"),
             ("/modules/labs", ".clinical-diagnostic-table", "diagnostics table"),
-            ("/dashboard", ".clinical-coverage-row", "staff employment overview"),
+            ("/modules/staff", ".clinical-coverage-row", "staff employment overview"),
             ("/modules/patients/1", ".clinical-patient-overview", "patient profile"),
             ("/modules/patients/1/health", ".clinical-chart-point", "health measurements"),
         ]:
