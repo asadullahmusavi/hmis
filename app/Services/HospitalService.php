@@ -24,7 +24,7 @@ final class HospitalService {
             $this->db->one('SELECT id FROM users WHERE id=?'.$this->db->lock(),[Auth::id()]);
             // Serialize all patient identity writes before any snapshot read,
             // so a second registration cannot silently miss a concurrent match.
-            if($key==='patients') $this->db->one('SELECT version FROM schema_migrations WHERE version=?'.$this->db->lock(),['001_initial']);
+            if($key==='patients'||(isset($m['fields']['patient_id'])&&PatientRegistry::ready())) PatientRegistry::lockGate();
             $submission=$this->db->one('SELECT * FROM form_submissions WHERE request_key=?',[$requestKey]);
             if($submission) {
                 if((int)$submission['user_id']!==Auth::id() || $submission['module']!==$key) throw new ValidationException(['Invalid form request.']);
@@ -43,6 +43,7 @@ final class HospitalService {
             elseif($key==='payments') $id=$this->payment($input,$requestKey);
             else {
                 $data=Validator::fields($m['fields'],$input);
+                if(isset($data['patient_id']))PatientRegistry::assertActive((int)$data['patient_id']);
                 if(isset($data['encounter_id'])) $this->checkEncounter((int)$data['encounter_id'],(int)$data['patient_id']);
                 $unique = ['departments'=>'code','beds'=>'label','staff'=>'staff_code','blood'=>'unit_number','assets'=>'asset_tag'];
                 if(isset($unique[$key])) {
@@ -112,6 +113,7 @@ final class HospitalService {
     }
     public function editable(string $key,array $row): bool {
         if(!Auth::can($key.'.write')) return false;
+        if($key==='patients'&&PatientRegistry::state((int)$row['id']))return false;
         $m=$this->module($key);
         if(($m['append_only']??false)||in_array($key,['admissions','prescriptions','invoices','payments'],true)) return false;
         if($key==='beds' && $this->db->value('SELECT id FROM admissions WHERE current_bed_id=?',[(int)$row['id']])) return false;
@@ -141,6 +143,7 @@ final class HospitalService {
     }
     private function invoice(array $input,string $key): int {
         $patient=Validator::fields(['patient_id'=>$this->modules['invoices']['fields']['patient_id']],$input)['patient_id'];
+        PatientRegistry::assertActive((int)$patient);
         $lines=$input['items']??[];
         if(!is_array($lines)||count($lines)<1||count($lines)>20) throw new ValidationException(['Add between 1 and 20 invoice lines.']);
         $items=[];$subtotal=0;
@@ -296,6 +299,8 @@ final class HospitalService {
         if($key==='admissions'&&in_array($field,['patient_id','bed_id'],true))
             return (new PatientIntake())->admissionOptions($field,$search,$selected);
         $table=$f['table'];$display=$f['display'];$clauses=[];$params=[];
+        $patientStateFilter=$table==='patients'&&PatientRegistry::ready();
+        if($patientStateFilter)$clauses[]='id NOT IN (SELECT patient_id FROM patient_registry_states)';
         if($search!=='') {$clauses[]='(`'.$display.'` LIKE ?'.($table==='patients'?' OR mrn LIKE ?':'').')';$params[]='%'.$search.'%';if($table==='patients') $params[]='%'.$search.'%';}
         if(($f['filter']??'')==='doctor') $clauses[]="role='doctor' AND active=1";
         if(($f['filter']??'')==='available_bed') $clauses[]="status='available' AND id NOT IN (SELECT current_bed_id FROM admissions WHERE current_bed_id IS NOT NULL)";
@@ -303,7 +308,7 @@ final class HospitalService {
         $sql='SELECT id, `'.$display.'` AS label'.($table==='patients'?',mrn':'').' FROM `'.$table.'`'.($clauses?' WHERE '.implode(' AND ',$clauses):'').' ORDER BY `'.$display.'` LIMIT 100';
         $rows=$this->db->all($sql,$params);
         if($selected && !in_array($selected,array_map('intval',array_column($rows,'id')),true)) {
-            $r=$this->db->one('SELECT id,`'.$display.'` AS label'.($table==='patients'?',mrn':'').' FROM `'.$table.'` WHERE id=?',[$selected]);if($r) array_unshift($rows,$r);
+            $r=$this->db->one('SELECT id,`'.$display.'` AS label'.($table==='patients'?',mrn':'').' FROM `'.$table.'` WHERE id=?'.($patientStateFilter?' AND id NOT IN (SELECT patient_id FROM patient_registry_states)':''),[$selected]);if($r) array_unshift($rows,$r);
         }
         foreach($rows as &$r) {if(isset($r['mrn'])) $r['label']=$r['mrn'].' · '.$r['label'];elseif($table==='encounters') $r['label']='Encounter #'.$r['label'];}
         return $rows;
