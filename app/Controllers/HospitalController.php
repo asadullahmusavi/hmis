@@ -2,13 +2,14 @@
 declare(strict_types=1);
 namespace App\Controllers;
 use App\Support\{Auth,Audit,Database,View,ValidationException};
-use App\Services\{HospitalService,WorkspaceService,CommandCenterService};
+use App\Services\{HospitalService,WorkspaceService,CommandCenterService,ClinicalWorkspace};
 final class HospitalController {
     private HospitalService $service; private Database $db;
     public function __construct() {$this->service=new HospitalService();$this->db=Database::get();}
     public function dashboard(): void {
         Auth::require('dashboard.view');
         $data=(new CommandCenterService())->overview();
+        $data['staffOverview']=Auth::can('staff.view')?(new ClinicalWorkspace())->staff():null;
         View::render('dashboard',$data+['title'=>'Command center','active'=>'dashboard']);
     }
     public function index(string $key): void {
@@ -19,14 +20,45 @@ final class HospitalController {
         $q=is_string($_GET['q']??null)?trim(substr($_GET['q'],0,150)):'';
         $pageRaw=$_GET['page']??'1';
         $page=is_string($pageRaw)&&ctype_digit($pageRaw)?max(1,min(100000,(int)$pageRaw)):1;
-        $view=($_GET['view']??'')==='cards'?'cards':'table';
+        $view=match($_GET['view']??''){'cards'=>'cards','table'=>'table',default=>$key==='staff'?'cards':'table'};
         $sort=in_array($_GET['sort']??'', ['oldest','newest'], true)?$_GET['sort']:'default';
         $where=[];
         $params=[];
+        $clinical=new ClinicalWorkspace();
+        $staffOverview=$key==='staff'?$clinical->staff():null;
+        $diagnostics=null;
+        $sectionFilters=[];
+        $positiveId=static fn($v)=>is_string($v)&&ctype_digit($v)&&strlen($v)<=18&&(int)$v>0?(int)$v:null;
+        $patientFilter=null;
+        if(isset($m['fields']['patient_id'])&&isset($_GET['patient_id'])){
+            $patientFilter=$positiveId($_GET['patient_id']);
+            // Fail closed rather than accidentally displaying other patients.
+            if($patientFilter===null)throw new ValidationException(['Invalid patient filter.']);
+            $where[]='patient_id=?';$params[]=$patientFilter;$sectionFilters['patient_id']=(string)$patientFilter;
+        }
+        if(in_array($key,['labs','radiology'],true))$diagnostics=$clinical->diagnostics($key,$patientFilter);
+        if($key==='staff'&&($departmentFilter=$positiveId($_GET['department_id']??null))){
+            $where[]='department_id=?';$params[]=$departmentFilter;$sectionFilters['department_id']=(string)$departmentFilter;
+        }
+        if($diagnostics!==null){
+            $priority=$_GET['priority']??'';
+            if(in_array($priority,['routine','urgent'],true)){$where[]='priority=?';$params[]=$priority;$sectionFilters['priority']=$priority;}
+            if(($_GET['day']??'')==='today'){
+                $where[]='created_at>=? AND created_at<?';$params[]=date('Y-m-d');$params[]=date('Y-m-d',strtotime('+1 day'));$sectionFilters['day']='today';
+            }
+            if($key==='labs'&&($_GET['flag']??'')==='critical'){$where[]="result_flag='critical'";$sectionFilters['flag']='critical';}
+        }
 
         if($q!=='') {
             $search=$m['search']??[];
-            if(isset($m['fields']['patient_id'])) {
+            if($key==='staff') {
+                $where[]='(name LIKE ? OR staff_code LIKE ? OR job_title LIKE ? OR department_id IN (SELECT id FROM departments WHERE name LIKE ?))';
+                array_push($params,...array_fill(0,4,'%'.$q.'%'));
+            } elseif($diagnostics!==null) {
+                $label=$key==='labs'?'test_name':'study';
+                $where[]='('.$label.' LIKE ? OR patient_id IN (SELECT id FROM patients WHERE name LIKE ? OR mrn LIKE ?))';
+                array_push($params,...array_fill(0,3,'%'.$q.'%'));
+            } elseif(isset($m['fields']['patient_id'])) {
                 $where[]='patient_id IN (SELECT id FROM patients WHERE name LIKE ? OR mrn LIKE ?)';
                 $params[]='%'.$q.'%';$params[]='%'.$q.'%';
             } elseif($search) {
@@ -82,8 +114,16 @@ final class HospitalController {
             default=>$todayOnly?'starts_at ASC, id ASC':'id DESC',
         };
         $rows=$this->db->all('SELECT * FROM '.$table.$sqlWhere.' ORDER BY '.$order.' LIMIT 20 OFFSET '.(($page-1)*20),$params);
+        // Join display identities only within the already-authorized diagnostic
+        // module. No unrelated patient or clinician registry is exposed.
+        if($diagnostics!==null&&$rows){
+            $ids=array_values(array_unique(array_map('intval',array_column($rows,'patient_id'))));
+            $names=[];
+            foreach($this->db->all('SELECT id,name,mrn FROM patients WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).')',$ids) as $p)$names[$p['id']]=$p;
+            foreach($rows as &$record){$record['patient_name']=$names[$record['patient_id']]['name']??'Not recorded';$record['patient_mrn']=$names[$record['patient_id']]['mrn']??'';}unset($record);
+        }
         Audit::log('list',$table);
-        View::render('index',compact('key','m','q','page','count','rows','statuses','status','statusCounts','todayOnly','view','sort','description')+['title'=>$m['title'],'active'=>$key]);
+        View::render('index',compact('key','m','q','page','count','rows','statuses','status','statusCounts','todayOnly','view','sort','description','staffOverview','diagnostics','sectionFilters')+['title'=>$m['title'],'active'=>$key]);
     }
     public function form(string $key,?int $id=null): void {
         $m=$this->service->module($key);Auth::require($key.'.write');$row=$id?$this->service->get($key,$id):[];
@@ -128,7 +168,17 @@ final class HospitalController {
         $items=$key==='invoices'?$this->db->all('SELECT * FROM invoice_items WHERE invoice_id=?',[$id]):[];
         $invoicePayments=$key==='invoices'?$this->db->all('SELECT * FROM payments WHERE invoice_id=? ORDER BY id',[$id]):[];
         $transfers=$key==='admissions'?$this->db->all('SELECT t.*,b1.label from_bed,b2.label to_bed,u.name user_name FROM admission_transfers t JOIN beds b1 ON b1.id=t.from_bed_id JOIN beds b2 ON b2.id=t.to_bed_id JOIN users u ON u.id=t.user_id WHERE t.admission_id=? ORDER BY t.id',[$id]):[];
-        View::render('show',compact('key','m','row','service','patient','allergies','timeline','items','invoicePayments','transfers','currentAdmission')+['title'=>$m['title'],'active'=>$key]);
+        $patientOverview=$key==='patients'?(new ClinicalWorkspace())->patient($id):null;
+        View::render('show',compact('key','m','row','service','patient','allergies','timeline','items','invoicePayments','transfers','currentAdmission','patientOverview')+['title'=>$m['title'],'active'=>$key]);
+    }
+    public function patientHealth(int $id): void {
+        Auth::require('patients.view');Auth::require('vitals.view');
+        $patient=$this->service->get('patients',$id);
+        $range=$_GET['days']??'30';
+        $days=is_string($range)&&in_array($range,['7','30','90'],true)?(int)$range:30;
+        $health=(new ClinicalWorkspace())->health($id,$days);
+        Audit::log('health_view','patients',$id);
+        View::render('clinical/health',compact('patient','health')+['title'=>'Patient health overview','active'=>'patients']);
     }
     public function action(string $key,int $id,string $action): void {
         try {$this->service->action($key,$id,$action,$_POST);$_SESSION['flash']='Workflow updated successfully.';}

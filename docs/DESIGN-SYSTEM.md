@@ -146,3 +146,36 @@ highlight the visible section when IntersectionObserver is available. All
 native forms and links remain usable without the enhancement. Reduced-motion
 preferences are respected. The two intake partials explicitly qualify Auth to
 avoid a PHP error caused by aliases not being inherited from the parent file.
+
+
+## Clinical workspace reference upgrade
+
+Five database-backed presentations reuse the existing system: Doctors & staff
+(/modules/staff), Laboratory and Radiology (/modules/labs and /modules/radiology),
+hospital operations (/dashboard), the patient profile (/modules/patients/{id}),
+and patient health (/modules/patients/{id}/health).
+
+Staff cards use the staff register and real department filters. Employment
+status is not duty attendance; there is no implicit staff-to-user mapping or
+invented ratings. Diagnostic summaries use created and released timestamps,
+recorded critical flags and actual workflow states. A test/study can be
+searched alongside patient name or MRN. There are no inferred clinician
+assignments, collection timestamps or TAT targets.
+
+Patient profile panels and exact patient-ID list filters reuse authorized
+admissions, clinicians, encounters, appointments, observations and invoices.
+The health page requires BOTH patients.view and vitals.view, shows the latest
+complete observation record and up to 200 most recent observations over
+7/30/90 days. Point charts use real measurement times without interpolation.
+No clinical normal ranges, AI recommendations, anatomical findings, wearable
+data, discharge predictions or wellness targets are fabricated. Missing
+measurements remain missing. Billing is explicitly operational, not ledger
+income.
+
+All pages preserve native permissions and original record actions. The added
+clinical-workspaces.css uses the existing CMYK variables, is responsive,
+and does not require any network assets or new database schema. No migration
+or password reset is needed for an already installed HMIS.
+
+Patient-scoped diagnostics also constrain summaries and activity events; invalid
+patient IDs fail closed rather than silently expanding to an unfiltered list.

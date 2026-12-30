@@ -171,6 +171,18 @@ $canRegister=Auth::can('patients.write');
     </div>
     <?php endif; ?>
 
+    <?php if($staffOverview!==null): ?>
+        <div class="clinical-operations-grid">
+            <?php require ROOT.'/resources/views/clinical/staff-departments.php'; ?>
+            <section class="panel clinical-panel">
+                <header class="panel-heading"><div><h2><?=icon('alert')?> Operational attention</h2><p>Recorded queues requiring follow-up, not clinical severity scores.</p></div></header>
+                <div class="clinical-attention-list">
+                    <?php foreach($attention as $item): ?><a href="<?=e($item['url'])?>" class="clinical-attention-row"><span class="icon-tile soft"><?=icon($item['icon'])?></span><span><strong><?=e(t($item['label']))?></strong><small>Open the relevant work queue</small></span><b class="numeric"><?=number_format($item['count'])?></b><?=icon('chevron')?></a><?php endforeach; ?>
+                    <?php if(!$attention): ?><p class="empty-inline">No outstanding items in the monitored queues. This does not certify clinical safety.</p><?php endif; ?>
+                </div>
+            </section>
+        </div>
+    <?php endif; ?>
     <div class="command-secondary">
         <section class="panel command-panel task-panel" id="work-queues">
             <header class="command-panel-heading"><h2><?=icon('grid')?><?=e(t('Work queues'))?></h2><a class="small-link" href="/workspace"><?=e(t('Module directory'))?><?=icon('chevron')?></a></header>

@@ -169,7 +169,27 @@ def run_browser_checks(base, cookies, check):
                 form.querySelector('[data-selected-patient]').textContent.includes('HTTP synthetic') &&
                 document.documentElement.scrollWidth<=innerWidth+2;
         """)))
+        # New reference-inspired screens are rendered using actual fixture data.
+        for path, selector, label in [
+            ("/modules/staff", ".clinical-staff-card", "staff cards"),
+            ("/modules/labs", ".clinical-diagnostic-table", "diagnostics table"),
+            ("/dashboard", ".clinical-coverage-row", "staff employment overview"),
+            ("/modules/patients/1", ".clinical-patient-overview", "patient profile"),
+            ("/modules/patients/1/health", ".clinical-chart-point", "health measurements"),
+        ]:
+            navigate(path)
+            check("Browser desktop: "+label+" fits", bool(execute(
+                "return !!document.querySelector("+json.dumps(selector)+") && document.documentElement.scrollWidth<=innerWidth+2;")))
         viewport(390, 844)
+        for path, selector, label in [
+            ("/modules/staff", ".clinical-staff-card", "staff cards"),
+            ("/modules/labs", ".clinical-diagnostic-table", "diagnostics table"),
+            ("/modules/patients/1", ".clinical-patient-overview", "patient profile"),
+            ("/modules/patients/1/health", ".clinical-chart-point", "health measurements"),
+        ]:
+            navigate(path)
+            check("Browser mobile: "+label+" fits", bool(execute(
+                "return !!document.querySelector("+json.dumps(selector)+") && document.documentElement.scrollWidth<=innerWidth+2;")))
         navigate("/modules/patients/create")
         check("Browser patient registration: grouped intake fits phone viewport",bool(execute("""
             const form=document.querySelector('[data-intake="patients"]');

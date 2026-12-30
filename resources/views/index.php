@@ -1,21 +1,21 @@
 <?php
 use App\Support\{Auth,View};
-$filtered=$q!==''||$status!==''||$todayOnly;
+$filtered=$q!==''||$status!==''||$todayOnly||!empty($sectionFilters);
 $lastPage=max(1,(int)ceil($count/20));
 $first=$count?($page-1)*20+1:0;
 $last=min($count,$page*20);
-$parameters=['q'=>$q,'status'=>$status,'today'=>$todayOnly?'1':'','view'=>$view,'sort'=>$sort];
+$parameters=['q'=>$q,'status'=>$status,'today'=>$todayOnly?'1':'','view'=>$view,'sort'=>$sort]+$sectionFilters;
 $link=static function(array $changes=[]) use($parameters): string {
     return '?'.http_build_query(array_filter(array_replace($parameters,$changes),fn($v)=>$v!==''));
 };
-$createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appointment','admissions'=>'Admit patient',default=>'Create record'};
+$createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appointment','admissions'=>'Admit patient','staff'=>'Add staff','labs'=>'New lab order','radiology'=>'New imaging order',default=>'Create record'};
 ?>
 <section class="page-heading module-heading">
     <div class="module-heading-main">
         <span class="module-page-icon"><?=icon($m['icon'])?></span>
         <div>
             <div class="eyebrow"><?=e(t($m['group']))?></div>
-            <h1><?=e(t($m['title']))?></h1>
+            <h1><?=e(t($key==='staff'?'Doctors & staff':$m['title']))?></h1>
             <p><?=e(t($description))?></p>
         </div>
     </div>
@@ -33,6 +33,9 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
 <?php if($key==='stock'): ?><div class="notice info">Only unexpired stock is eligible for dispensing. Receipts are append-only; batch balances change through recorded dispensing.</div><?php endif; ?>
 <?php if($key==='beds'): ?><div class="notice info"><?=e(t('Directory statuses describe physical beds. Open the bed board for actual occupancy.'))?></div><?php endif; ?>
 
+<?php if($staffOverview!==null): require ROOT.'/resources/views/clinical/staff-summary.php';endif; ?>
+<?php if($diagnostics!==null): require ROOT.'/resources/views/clinical/diagnostics-summary.php';endif; ?>
+
 <?php if($statuses): ?>
     <nav class="module-status-summary" aria-label="<?=e(t('Filter by status'))?>">
         <a class="status-summary-card <?=$status===''?'selected':''?>" href="<?=e($link(['status'=>'']))?>" <?=$status===''?'aria-current="true"':''?>>
@@ -46,7 +49,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
     </nav>
 <?php endif; ?>
 
-<section class="panel records-panel">
+<section class="panel records-panel" id="clinical-record-list">
     <div class="records-panel-heading">
         <div><h2><?=e(t('Records'))?> <span class="inline-count numeric"><?=number_format($count)?></span></h2><p class="muted"><?=e(t('Search, filter and open a record.'))?></p></div>
         <nav class="view-switch" aria-label="<?=e(t('Display mode'))?>">
@@ -59,10 +62,11 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
     <div class="list-toolbar">
         <form class="search-form" method="get" role="search">
             <input type="hidden" name="view" value="<?=e($view)?>">
+            <?php if(isset($sectionFilters['patient_id'])): ?><input type="hidden" name="patient_id" value="<?=e($sectionFilters['patient_id'])?>"><?php endif; ?>
             <div class="filter-field">
                 <label for="list-search"><?=e(t('Search records'))?></label>
                 <div class="search-input"><?=icon('search')?>
-                    <input id="list-search" name="q" maxlength="150" value="<?=e($q)?>" placeholder="<?=e(t(isset($m['fields']['patient_id'])?'Patient name or ID':(isset($m['search'])||isset($m['fields']['name'])?'Search records':'Record ID')))?>">
+                    <input id="list-search" name="q" maxlength="150" value="<?=e($q)?>" placeholder="<?=e(t($key==='staff'?'Name, code, job or department':($diagnostics!==null?'Patient, ID or requested test':(isset($m['fields']['patient_id'])?'Patient name or ID':(isset($m['search'])||isset($m['fields']['name'])?'Search records':'Record ID')))))?>">
                 </div>
             </div>
             <?php if($statuses): ?>
@@ -72,6 +76,14 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                         <?php foreach($statuses as $s): ?><option value="<?=e($s)?>" <?=$status===$s?'selected':''?>><?=e(t(ucwords(str_replace('_',' ',$s))))?></option><?php endforeach; ?>
                     </select>
                 </div>
+            <?php endif; ?>
+            <?php if($staffOverview!==null): ?>
+                <div class="filter-field"><label for="staff-department">Department</label><select id="staff-department" name="department_id"><option value="">All departments</option><?php foreach($staffOverview['departments'] as $dep): ?><option value="<?=e($dep['id'])?>" <?=($sectionFilters['department_id']??'')===(string)$dep['id']?'selected':''?>><?=e($dep['name'])?></option><?php endforeach; ?></select></div>
+            <?php endif; ?>
+            <?php if($diagnostics!==null): ?>
+                <div class="filter-field"><label for="diagnostic-priority">Priority</label><select id="diagnostic-priority" name="priority"><option value="">All priorities</option><?php foreach(['routine','urgent'] as $p): ?><option value="<?=$p?>" <?=($sectionFilters['priority']??'')===$p?'selected':''?>><?=e(ucfirst($p))?></option><?php endforeach; ?></select></div>
+                <div class="filter-field"><label for="diagnostic-day">Order date</label><select id="diagnostic-day" name="day"><option value="">All dates</option><option value="today" <?=($sectionFilters['day']??'')==='today'?'selected':''?>>Today (Kabul)</option></select></div>
+                <?php if($key==='labs'): ?><div class="filter-field"><label for="diagnostic-flag">Result flag</label><select id="diagnostic-flag" name="flag"><option value="">All flags</option><option value="critical" <?=($sectionFilters['flag']??'')==='critical'?'selected':''?>>Critical (recorded)</option></select></div><?php endif; ?>
             <?php endif; ?>
             <?php if($key==='appointments'): ?>
                 <div class="filter-field"><label for="date-filter"><?=e(t('Date'))?></label>
@@ -94,7 +106,10 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
         </form>
     </div>
 
-    <?php if($rows && $view==='table'): ?>
+    <?php if(isset($sectionFilters['patient_id'])): ?><p class="clinical-filter-context">Showing records for patient #<?=e($sectionFilters['patient_id'])?> only. <a class="text-link" href="/modules/<?=e($key)?>">Clear patient scope</a></p><?php endif; ?>
+    <?php if($rows && $view==='table'&&$diagnostics!==null): ?>
+        <?php require ROOT.'/resources/views/clinical/diagnostics-table.php'; ?>
+    <?php elseif($rows && $view==='table'): ?>
         <div class="table-hint"><?=e(t('Scroll horizontally to see all columns'))?></div>
         <div class="table-scroll records-table-region" tabindex="0" role="region" aria-label="<?=e(t($m['title']))?>">
             <table>
@@ -117,6 +132,8 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                 </tbody>
             </table>
         </div>
+    <?php elseif($rows&&$staffOverview!==null): ?>
+        <?php require ROOT.'/resources/views/clinical/staff-cards.php'; ?>
     <?php elseif($rows): ?>
         <div class="module-card-grid">
             <?php foreach($rows as $row): $firstColumn=$key==='patients'?'name':$m['columns'][0]; ?>
@@ -154,3 +171,5 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
         </div>
     </nav>
 </section>
+
+<?php if($diagnostics!==null): require ROOT.'/resources/views/clinical/diagnostics-detail.php';endif; ?>

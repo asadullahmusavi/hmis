@@ -35,6 +35,9 @@ try {
     }
     if($method==='GET' && $path==='/reports') {(new HospitalController())->reports();exit;}
     if($method==='GET' && $path==='/audit') {(new \App\Controllers\ActivityController())->index();exit;}
+    if($method==='GET' && preg_match('#^/modules/patients/([1-9][0-9]{0,17})/health$#',$path,$match)) {
+        (new HospitalController())->patientHealth((int)$match[1]);exit;
+    }
     if(preg_match('#^/modules/([a-z_]+)(?:/(create|\d+))?(?:/(edit|[a-z_]+))?$#',$path,$matches)) {
         $key=$matches[1];$part=$matches[2]??null;$action=$matches[3]??null;$controller=new HospitalController();
         if($method==='GET' && !$part) $controller->index($key);
