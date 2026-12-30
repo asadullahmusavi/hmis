@@ -1,0 +1,1 @@
+<section class="page-heading"><div><h1>Finance setup</h1><p>The accounting tables have not been installed.</p></div></section><div class="panel workflow-panel"><h2>Administrator action required</h2><p>Back up the database, then run the local CLI script <code>scripts/upgrade-finance.php</code>. Existing billing remains available. No migration is run by a web request.</p></div>

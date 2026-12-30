@@ -121,6 +121,8 @@ return array (
     5 => 'payments.write',
     6 => 'services.view',
     7 => 'reports.finance',
+    8 => 'finance.view',
+    9 => 'finance.prepare',
   ),
   'manager' => 
   array (
@@ -147,6 +149,8 @@ return array (
     20 => 'payments.view',
     21 => 'services.view',
     22 => 'services.write',
+    23 => 'finance.view',
+    24 => 'finance.post',
   ),
   'blood_bank' => 
   array (

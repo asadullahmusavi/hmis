@@ -71,6 +71,7 @@ def main() -> int:
         setup = r'''
 require 'app/bootstrap.php';
 \App\Support\Migrator::run();
+\App\Support\FinanceMigration::run();
 $db=\App\Support\Database::get();
 foreach(['admin','reception','nurse','lab','cashier','manager','doctor'] as $role) {
 $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
@@ -261,6 +262,36 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             code, html, _, _ = lab.request("/dashboard")
             check("Lab command center uses permitted metrics only", code==200 and 'Laboratory workspace' in html and 'Bed occupancy' not in html and 'care-queue-panel' not in html)
             check("All modules share the command center design asset", 'workspace.css?v=5' in client.request("/modules/patients")[1] and 'workspace.css?v=5' in client.request("/bed-board")[1])
+            # Finance accounting runs only against this temporary SQLite database.
+            code, html, _, _=client.request("/finance")
+            check("Finance workspace and chart installed",code==200 and 'Chart of accounts' in html)
+            check("Clinical-only role cannot access finance",lab.request("/finance")[0]==403)
+            fin_csrf=client.form("/finance")
+            check("Finance source posting requires CSRF",client.request("/finance/import",{"source_type":"invoice","id":"1"})[0]==419)
+            invoice=scalar("SELECT id FROM invoices ORDER BY id LIMIT 1")
+            payment=scalar("SELECT id FROM payments ORDER BY id LIMIT 1")
+            client.request("/finance/import",{**fin_csrf,"source_type":"payment","id":str(payment)})
+            check("Receipt cannot precede its invoice in the ledger",scalar("SELECT COUNT(*) FROM finance_journals")==0)
+            for kind, source in [("invoice",invoice),("payment",payment),("invoice",invoice)]:
+                client.request("/finance/import",{**fin_csrf,"source_type":kind,"id":str(source)})
+            check("Source journals are posted once only",scalar("SELECT COUNT(*) FROM finance_journals")==2)
+            check("All posted journals balance",scalar("SELECT COUNT(*) FROM (SELECT journal_id FROM finance_lines GROUP BY journal_id HAVING SUM(debit_minor)<>SUM(credit_minor)) x")==0)
+            check("Patient receivable control matches operational invoice",scalar("SELECT SUM(l.debit_minor-l.credit_minor) FROM finance_lines l JOIN finance_accounts a ON a.id=l.account_id WHERE a.code='1100'")==15125)
+            for report in ["trial","profit","position","cash","ledger","receivables"]:
+                code, body, _, _=client.request("/finance/report?type="+report)
+                check("Finance report renders: "+report,code==200 and "Management" in body or code==200 and "management" in body)
+            code, csv_body, headers, _=client.request("/finance/report?type=trial&export=csv")
+            check("Trial balance CSV export",code==200 and "Debit balance" in csv_body and "Difference" in csv_body)
+            cashier=Client(base);cashier.login("cashier@example.test",secret)
+            data={**cashier.form("/finance"),"_request_key":secrets.token_hex(24),"journal_date":today,"memo":"Synthetic finance test","lines[0][account]":"5100","lines[0][debit]":"25.00","lines[1][account]":"2100","lines[1][credit]":"25.00"}
+            cashier.request("/finance/draft",data)
+            draft_id=scalar("SELECT id FROM finance_journals WHERE status='draft'")
+            check("Cashier prepares balanced draft",draft_id is not None)
+            check("Cashier cannot approve",cashier.request("/finance/post",{**cashier.form("/finance"),"id":str(draft_id)})[0]==403)
+            client.request("/finance/post",{**fin_csrf,"id":str(draft_id)})
+            check("Independent reviewer posts draft",scalar("SELECT status FROM finance_journals WHERE id=?",(draft_id,))=="posted")
+            client.request("/finance/reverse",{**fin_csrf,"id":str(draft_id),"journal_date":today,"memo":"Synthetic reversal"})
+            check("Reversal retains original and balances opposite amounts",scalar("SELECT COUNT(*) FROM finance_journals WHERE reversal_of=?",(draft_id,))==1)
             run_browser_checks(base,client.jar,check)
             locale=client.request("/locale",{**client.form("/dashboard"),"locale":"ps"})
             check("Pashto switches document to RTL", 'dir="rtl"' in locale[1] and 'lang="ps"' in locale[1])

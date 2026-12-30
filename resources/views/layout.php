@@ -34,6 +34,7 @@ foreach($primary as $k=>$label):
 <details class="nav-group" <?=$open?'open':''?>><summary><?=e(t($group))?><?=icon('chevron')?></summary>
 <?php foreach($entries as $k=>$module): ?><a class="nav-item <?=$active===$k?'active':''?>" href="/modules/<?=e($k)?>" <?=$active===$k?'aria-current="page"':''?>><?=icon($module['icon'])?><span><?=e(t($module['title']))?></span></a><?php endforeach; ?></details>
 <?php endforeach; ?>
+<?php if(Auth::can('finance.view')): ?><a data-nav-primary class="nav-item <?=$active==='finance'?'active':''?>" href="/finance" <?=$active==='finance'?'aria-current="page"':''?>><?=icon('wallet')?><span>Finance & accounting</span></a><?php endif; ?>
 <div class="nav-heading system-nav-heading"><?=e(t('System'))?></div>
 <?php if(Auth::can('reports.operations')||Auth::can('reports.finance')): ?><a data-nav-system href="/reports" class="nav-item <?=$active==='reports'?'active':''?>" <?=$active==='reports'?'aria-current="page"':''?>><?=icon('chart')?><span><?=e(t('Reports'))?></span></a><?php endif; ?>
 <?php if(Auth::can('audit.view')): ?><a data-nav-system href="/audit" class="nav-item <?=$active==='audit'?'active':''?>" <?=$active==='audit'?'aria-current="page"':''?>><?=icon('shield')?><span><?=e(t('Audit trail'))?></span></a><?php endif; ?>

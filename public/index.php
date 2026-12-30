@@ -25,6 +25,7 @@ try {
     if($method==='POST' && $path==='/users') {(new AccountController())->createUser();exit;}
     if($method==='POST' && preg_match('#^/users/(\d+)/toggle$#',$path,$matches)) {(new AccountController())->toggle((int)$matches[1]);exit;}
     if($method==='GET' && $path==='/references') {(new HospitalController())->references();exit;}
+    if($path==='/finance'||str_starts_with($path,'/finance/')) {(new \App\Controllers\FinanceController())->handle($method,$path);exit;}
     if($method==='GET' && $path==='/reports') {(new HospitalController())->reports();exit;}
     if($method==='GET' && $path==='/audit') {(new HospitalController())->audit();exit;}
     if(preg_match('#^/modules/([a-z_]+)(?:/(create|\d+))?(?:/(edit|[a-z_]+))?$#',$path,$matches)) {
