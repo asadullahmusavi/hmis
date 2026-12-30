@@ -136,6 +136,7 @@ final class HospitalController {
     }
     public function form(string $key,?int $id=null): void {
         $m=$this->service->module($key);Auth::require($key.'.write');$row=$id?$this->service->get($key,$id):[];
+        if(!$id&&isset($m['fields']['patient_id'])&&is_string($_GET['patient_id']??null)&&ctype_digit($_GET['patient_id'])&&\App\Services\PatientRegistry::state((int)$_GET['patient_id']))throw new ValidationException(['This patient is archived or merged. Open the patient profile before starting new care.']);
         if($id && !$this->service->editable($key,$row)) throw new ValidationException(['This record is locked.']);
         $service=$this->service;
         $catalog=$key==='invoices'?$this->db->all("SELECT * FROM service_catalog WHERE status='active' ORDER BY name"):[];
