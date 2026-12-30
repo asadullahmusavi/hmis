@@ -21,7 +21,7 @@ final class TrashController {
                 catch(ValidationException $e){$_SESSION['errors']=$e->errors;$_SESSION['old']=['reason'=>is_string($_POST['reason']??null)?substr($_POST['reason'],0,2000):''];redirect($path);}
             }
             if($method==='GET'){
-                $row=$service->preview($module,$id);$entry=['label'=>$row['name'],'record_id'=>$id,'module_key'=>$module];
+                $row=$service->preview($module,$id);$entry=['label'=>$row['name'],'record_id'=>$id,'module_key'=>$module,'mrn'=>$row['mrn']??null];
                 View::render('trash/confirm',compact('operation','entry','path','row')+['title'=>'Move to Trash','active'=>'trash']);return;
             }
         }
@@ -29,7 +29,7 @@ final class TrashController {
             $id=(int)$m[1];$operation=$m[2];
             if($method==='POST'){
                 try{
-                    if($operation==='restore'){$result=$service->restore($id,$_POST);$_SESSION['flash']='Record restored to its original catalog.';redirect('/modules/'.$result['module'].'/'.$result['id']);}
+                    if($operation==='restore'){$result=$service->restore($id,$_POST);$_SESSION['flash']='Record restored to its original module.';redirect('/modules/'.$result['module'].'/'.$result['id']);}
                     $service->purge($id,$_POST);$_SESSION['flash']='Archived copy permanently deleted. Audit history retained.';redirect('/trash?state=purged');
                 }catch(ValidationException $e){$_SESSION['errors']=$e->errors;$_SESSION['old']=['reason'=>is_string($_POST['reason']??null)?substr($_POST['reason'],0,2000):''];redirect($path);}
             }
