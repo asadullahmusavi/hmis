@@ -20,7 +20,7 @@
     };
     const mode = () => mobile.matches ? 'mobile' : 'desktop';
     const save = () => {
-        if (filtering || signingOut || nav.clientHeight <= 0) return;
+        if (filtering || signingOut || nav.clientHeight <= 0 || (mobile.matches && !document.body.classList.contains('sidebar-open'))) return;
         const state = read();
         state[mode()] = {scroll: Math.max(0, nav.scrollTop),
             open: groups.filter(group => group.open).map(group => group.dataset.navGroup)};
@@ -54,6 +54,7 @@
     };
     restore();
     nav.addEventListener('scroll', save, {passive: true});
+    groups.forEach(group => group.addEventListener('toggle', save));
     nav.addEventListener('click', event => {
         if (event.target instanceof Element && event.target.closest('a.nav-item[href]')) save();
     }, true);
@@ -74,8 +75,12 @@
     document.querySelector('[data-sidebar-toggle]')?.addEventListener('click', () => {
         if (document.body.classList.contains('sidebar-open') && !filtering) restore();
     });
-    document.querySelectorAll('form[action="/logout"]').forEach(form => form.addEventListener('submit', () => {
-        signingOut = true; memory = {};
-        try { sessionStorage.removeItem(key); } catch (_) {}
+    document.querySelectorAll('form[action="/logout"]').forEach(form => form.addEventListener('submit', event => {
+        // A canceled sign-out must not wipe the current navigation state.
+        queueMicrotask(() => {
+            if (event.defaultPrevented) return;
+            signingOut = true; memory = {};
+            try { sessionStorage.removeItem(key); } catch (_) {}
+        });
     }));
 })();
