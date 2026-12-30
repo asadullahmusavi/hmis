@@ -214,8 +214,11 @@
             if (button instanceof HTMLButtonElement) button.dataset.hmisLoading = '';
             else button.after(status);
         } else form.append(status);
+        // A later listener may cancel the submit (for example, an enhanced
+        // workflow). Release only this canceled request, not a real save.
+        queueMicrotask(() => { if (event.defaultPrevented && pending.has(form)) resetPending(); });
     });
-    window.addEventListener('pageshow', () => {
+    const resetPending = () => {
         pending.forEach(({button,status,disabled,busy,formBusy},form) => {
             if (formBusy === null) form.removeAttribute('aria-busy');
             else form.setAttribute('aria-busy',formBusy);
@@ -229,6 +232,7 @@
             }
         });
         pending.clear(); live.textContent = ''; submitting = false; sync(); updateTables();
-    });
+    };
+    window.addEventListener('pageshow', resetPending);
     sync();
 })();
