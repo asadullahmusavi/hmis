@@ -9,7 +9,7 @@ $back=$moving?'/modules/'.$entry['module_key'].'/'.$entry['record_id']:'/trash';
 <div class="panel-body">
 <?php if($moving): ?><div class="notice warning">This removes the unused record from its live module and selectors. Existing dependencies will block the action. The original data is retained in an encrypted archive for restoration.</div>
 <?php elseif($purging): ?><div class="notice warning"><strong>Permanent deletion.</strong> This removes the recoverable archive from the application. It cannot be restored here afterward. Audit metadata and existing backups remain. This action is not secure physical erasure or a legal retention determination.</div>
-<?php else: ?><div class="notice info">The original ID and registration or catalog data will be restored, including its previous status. Identity conflicts or missing dependencies block the restoration. Verify the entry is still suitable for use.</div><?php endif; ?>
+<?php else: ?><div class="notice info">The original ID and registration or catalog data will be restored, including its previous status. Identity conflicts or missing dependencies block the restoration. Verify the entry is still suitable for use. For a patient, review the active registry for possible duplicates before restoring the original registration.</div><?php endif; ?>
 <?php if(!$allowed): ?><p>This archive is unreadable or its minimum recovery period has not expired. No changes can be made here.</p><a class="button" href="/trash">Return to Trash</a>
 <?php else: ?><form method="post" action="<?=e($path)?>" class="stack-form"><?=csrf()?>
 <?php if($moving): ?><input type="hidden" name="_version" value="<?=e($row['record_version'])?>"><?php endif; ?>
