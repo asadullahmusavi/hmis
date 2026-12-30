@@ -72,6 +72,7 @@ def main() -> int:
 require 'app/bootstrap.php';
 \App\Support\Migrator::run();
 \App\Support\FinanceMigration::run();
+\App\Support\TrashMigration::migrate();
 $db=\App\Support\Database::get();
 foreach(['admin','reception','nurse','lab','cashier','manager','doctor'] as $role) {
 $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
@@ -410,6 +411,22 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Independent reviewer posts draft",scalar("SELECT status FROM finance_journals WHERE id=?",(draft_id,))=="posted")
             client.request("/finance/reverse",{**fin_csrf,"id":str(draft_id),"journal_date":today,"memo":"Synthetic reversal"})
             check("Reversal retains original and balances opposite amounts",scalar("SELECT COUNT(*) FROM finance_journals WHERE reversal_of=?",(draft_id,))==1)
+            # Trash UI and POST endpoints use only synthetic catalog fixtures.
+            conn.execute("INSERT INTO suppliers(name,status,created_at,updated_at) VALUES('Synthetic HTTP trash supplier','active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)")
+            trash_supplier=scalar("SELECT id FROM suppliers WHERE name='Synthetic HTTP trash supplier'")
+            conn.commit()
+            move_path=f"/trash/move/suppliers/{trash_supplier}"
+            check("Trash is visible only to the administrator",client.request("/trash")[0]==200 and lab.request("/trash")[0]==403 and 'href="/trash"' not in lab.request("/dashboard")[1])
+            check("Catalog detail exposes a reviewed move-to-trash action",move_path in client.request(f"/modules/suppliers/{trash_supplier}")[1] and "/trash/move/patients/" not in client.request("/modules/patients/1")[1])
+            check("Trash requires CSRF",client.request(move_path,{"confirm":"1","reason":"Synthetic test"})[0]==419)
+            move_data={**client.form(move_path),"confirm":"1","reason":"Synthetic HTTP reason"}
+            check("Admin can move unused supplier to Trash",client.request(move_path,move_data)[3]=="/trash" and scalar("SELECT COUNT(*) FROM suppliers WHERE id=?",(trash_supplier,))==0)
+            entry_id=scalar("SELECT id FROM record_trash WHERE module_key='suppliers' AND record_id=?",(trash_supplier,))
+            check("Trashed supplier is absent from live detail and present in Trash",client.request(f"/modules/suppliers/{trash_supplier}")[0]==404 and "Synthetic HTTP trash supplier" in client.request("/trash")[1])
+            restore_path=f"/trash/{entry_id}/restore"
+            check("Unauthorized restore denied",lab.request(restore_path,{**lab.form("/dashboard"),"confirm":"1","reason":"Synthetic forbidden"})[0]==403)
+            restored=client.request(restore_path,{**client.form(restore_path),"confirm":"1","reason":"Synthetic restoration"})
+            check("Restore returns the original record ID and keeps history",restored[3]==f"/modules/suppliers/{trash_supplier}" and scalar("SELECT state FROM record_trash WHERE id=?",(entry_id,))=="restored" and scalar("SELECT record_version FROM suppliers WHERE id=?",(trash_supplier,))==2)
             run_browser_checks(base,client.jar,check)
             locale=client.request("/locale",{**client.form("/dashboard"),"locale":"ps"})
             check("Pashto switches document to RTL", 'dir="rtl"' in locale[1] and 'lang="ps"' in locale[1])
