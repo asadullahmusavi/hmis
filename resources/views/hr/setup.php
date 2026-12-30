@@ -1,0 +1,2 @@
+<section class="page-heading"><div><div class="eyebrow">HUMAN RESOURCES</div><h1>Employee management</h1><p>Employee profiles, attendance, contracts and payroll.</p></div></section>
+<section class="panel"><h2>Database upgrade required</h2><p>Back up the local database, then run <code>php scripts/upgrade-hr.php --apply</code> from the project directory. Existing staff records are preserved.</p><?php if(\App\Support\Auth::can('staff.view')): ?><a class="button" href="/modules/staff">Open existing staff directory</a><?php endif; ?></section>

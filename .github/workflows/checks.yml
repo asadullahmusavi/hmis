@@ -35,6 +35,8 @@ jobs:
         run: php tests/access.php
       - name: Access and recovery HTTP checks
         run: python3 tests/access_http.py
+      - name: Employee management domain regression
+        run: php tests/hr.php
   windows-syntax:
     runs-on: windows-latest
     timeout-minutes: 5

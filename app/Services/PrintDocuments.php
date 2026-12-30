@@ -222,6 +222,12 @@ final class PrintDocuments
             case 'journal':$d['sections'][]=self::table('Example voucher',['Account','Debit AFN','Credit AFN'],[['Example cash','100.00','0.00'],['Example equity','0.00','100.00']],[1,2]);$d['totals']=['Difference'=>'0.00 AFN'];break;
             case 'supplier':$d['sections'][]=self::table('Example allocations',['Account','Amount'],[['Example expense','250.00 AFN']],[1]);$d['totals']=['Example total'=>'250.00 AFN'];break;
             case 'reconciliation':$d['totals']=['Example statement'=>'100.00 AFN','Example book balance'=>'100.00 AFN','Difference'=>'0.00 AFN'];break;
+            case 'employee-profile':$d['meta']+=['Employee'=>'Fictional employee','Employee code'=>'HR-DEMO-001','Job title'=>'Nurse'];break;
+            case 'employee-attendance':$d['sections'][]=self::table('Example shift',['Date','Status','Worked minutes'],[['2026-01-01','Present','480']]);break;
+            case 'employee-contract':$d['meta']+=['Employee'=>'Fictional employee','Type'=>'Fixed term'];$d['totals']=['Monthly salary'=>'28000.00 AFN'];$d['sections'][]=self::paragraph('Example terms','Fictional training terms; not an agreement.');break;
+            case 'employee-attendance-register':$d['sections'][]=self::table('Example attendance register',['Employee','Date','Status','Minutes'],[['Fictional employee','2026-01-01','Present','480']]);break;
+            case 'employee-payroll-register':$d['sections'][]=self::table('Example payroll register',['Employee','Net AFN','Status'],[['Fictional employee','28000.00','Draft']]);break;
+            case 'employee-payslip':$d['totals']=['Base'=>'28000.00 AFN','Allowance'=>'500.00 AFN','Deduction'=>'0.00 AFN','Net'=>'28500.00 AFN'];break;
             case 'audit':$d['sections'][]=self::table('Example audit entries',['Date','Actor','Action','Document'],[['2026-01-01 10:00','Fictional actor','Print requested','Sample invoice']]);break;
             default:$d['sections'][]=self::table('Example report figures',['Measure','Value'],[['Example records','12'],['Example amount','500.00 AFN']],[1]);
         }

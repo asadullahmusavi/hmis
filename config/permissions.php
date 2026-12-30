@@ -153,9 +153,14 @@ return array (
     24 => 'finance.post',
     25 => 'accounting.view',
     26 => 'accounting.export',
+    27 => 'hr.view',
+    28 => 'hr.attendance.view',
+    29 => 'hr.attendance.write',
+    30 => 'hr.contracts.view',
+    31 => 'hr.contracts.write',
   ),
-  'accountant' => ['dashboard.view','accounting.view','accounting.prepare','accounting.export'],
-  'finance_controller' => ['dashboard.view','accounting.view','accounting.prepare','accounting.post','accounting.admin','accounting.close','accounting.export','accounting.audit'],
+  'accountant' => ['dashboard.view','accounting.view','accounting.prepare','accounting.export','hr.view','hr.payroll.view','hr.payroll.prepare'],
+  'finance_controller' => ['dashboard.view','accounting.view','accounting.prepare','accounting.post','accounting.admin','accounting.close','accounting.export','accounting.audit','hr.view','hr.payroll.view','hr.payroll.approve','hr.payroll.pay'],
   'financial_auditor' => ['dashboard.view','accounting.view','accounting.export','accounting.audit'],
   'blood_bank' => 
   array (

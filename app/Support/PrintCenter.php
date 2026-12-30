@@ -25,7 +25,7 @@ final class PrintCenter
         $meta=['kind:'.$kind,'mode:'.($sample?'sample':'record'),'settings_revision:'.$settings['revision'],
             'paper:'.$layout['paper'],'orientation:'.$layout['orientation'],'font:'.$layout['font'],'size:'.$layout['size'],'margin:'.$layout['margin'],'tone:'.$layout['tone'],'logo_width:'.$layout['logo_width'],'signatures:'.$layout['signatures']];
         if($layout['paper']==='custom')$meta[]='dimensions:'.$layout['width_mm'].'x'.$layout['height_mm'].'mm';
-        foreach(['report','start','end','account_id','period_id','page','version','action','actor','kind'] as $k)
+        foreach(['report','start','end','account_id','period_id','page','version','action','actor','kind','employee'] as $k)
             if(isset($scope[$k])&&is_scalar($scope[$k])&&preg_match('/^[a-zA-Z0-9_-]{1,80}$/D',(string)$scope[$k]))$meta[]=$k.':'.$scope[$k];
         $meta[]='preview_at:'.now();
         $token=bin2hex(random_bytes(24));
@@ -38,7 +38,7 @@ final class PrintCenter
         Audit::log('print_preview',$entity,$id,$meta);
         $query=[];
         // Preserve the validated underlying report/record selection on paper changes.
-        foreach(['start','end','type','account_id','period_id','page','print','action','kind','actor'] as $k)
+        foreach(['start','end','type','account_id','period_id','page','print','action','kind','actor','month','employee'] as $k)
             if(isset($_GET[$k])&&is_string($_GET[$k]))$query[$k]=$_GET[$k];
         $uri=parse_url($_SERVER['REQUEST_URI']??'/printing',PHP_URL_PATH);
         $style='/printing/style?'.http_build_query(['paper'=>$layout['paper'],'orientation'=>$layout['orientation'],'margin'=>$layout['margin'],'width_mm'=>$layout['width_mm'],'height_mm'=>$layout['height_mm']]);
@@ -57,7 +57,7 @@ final class PrintCenter
         // No arbitrary table or column is ever read from client input.
         if($r['guard']){
             [$table,$id,$version]=$r['guard'];
-            if(!in_array($table,['invoices','payments','prescriptions','lab_orders','radiology_orders','admissions','patients','vitals','encounters'],true))
+            if(!in_array($table,['invoices','payments','prescriptions','lab_orders','radiology_orders','admissions','patients','vitals','encounters','staff','hr_attendance','hr_contracts','hr_payroll'],true))
                 throw new ValidationException(['Invalid print source.']);
             $current=Database::get()->value('SELECT record_version FROM '.$table.' WHERE id=?',[$id]);
             if($current===null||(string)$current!==(string)$version)throw new ValidationException(['The source record changed. Reopen the print preview.']);

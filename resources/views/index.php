@@ -38,6 +38,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
         </div>
     </div>
     <div class="heading-actions">
+        <?php if($key==='staff'&&Auth::can('hr.view')): ?><a class="button" href="/hr"><?=icon('staff')?>Employee management</a><?php endif; ?>
         <?php if (in_array($key,['beds','wards','admissions'],true)&&Auth::can('beds.view')): ?>
             <a class="button" href="/bed-board"><?=icon('bed')?><?=e(t('Bed board'))?></a>
         <?php endif; ?>

@@ -15,6 +15,9 @@ final class PrintSettings
         'report'=>'Hospital summary report','finance-report'=>'Financial report',
         'journal'=>'Journal voucher','supplier'=>'Supplier bill','reconciliation'=>'Bank reconciliation',
         'audit'=>'Print activity report',
+        'employee-profile'=>'Employee profile','employee-attendance'=>'Employee attendance',
+        'employee-contract'=>'Employment contract','employee-payslip'=>'Employee payslip',
+        'employee-attendance-register'=>'Monthly attendance register','employee-payroll-register'=>'Monthly payroll register',
     ];
     public const PAPERS=['a3'=>'A3 · 297 × 420 mm','custom'=>'Custom dimensions','a4'=>'A4 · 210 × 297 mm','a5'=>'A5 · 148 × 210 mm','letter'=>'Letter · 216 × 279 mm','legal'=>'Legal · 216 × 356 mm','roll80'=>'80 mm receipt','roll58'=>'58 mm receipt'];
     public const FONTS=['system'=>'Segoe UI / Tahoma','arial'=>'Arial','tahoma'=>'Tahoma','serif'=>'Times New Roman'];
@@ -28,7 +31,7 @@ final class PrintSettings
         $templates=[];
         foreach(self::TYPES as $kind=>$label){
             $paper=match($kind){'receipt','prescription'=>'a5',default=>'a4'};
-            $templates[$kind]=['paper'=>$paper,'orientation'=>$kind==='finance-report'?'landscape':'portrait','width_mm'=>210,'height_mm'=>297,'font'=>'system','size'=>11,'margin'=>10,'tone'=>'mono','logo_width'=>25,'signatures'=>'yes'];
+            $templates[$kind]=['paper'=>$paper,'orientation'=>in_array($kind,['finance-report','employee-attendance-register','employee-payroll-register'],true)?'landscape':'portrait','width_mm'=>210,'height_mm'=>297,'font'=>'system','size'=>11,'margin'=>10,'tone'=>'mono','logo_width'=>25,'signatures'=>'yes'];
         }
         return ['hospital'=>'Sehat HMIS','local_name'=>'','registration'=>'','address'=>'','phone'=>'','email'=>'','footer'=>'',
             'direction'=>'ltr','logo_position'=>'start','templates'=>$templates];
@@ -41,6 +44,11 @@ final class PrintSettings
             if($r){
                 $stored=json_decode($r['profile_json'],true,512,JSON_THROW_ON_ERROR);
                 if(!is_array($stored))throw new \RuntimeException('Invalid print settings.');
+                // Preserve existing saved settings; older profiles lack HR layouts.
+                if(is_array($stored['templates']??null)){
+                    foreach(['employee-profile','employee-attendance','employee-contract','employee-payslip','employee-attendance-register','employee-payroll-register'] as $kind)
+                        if(!array_key_exists($kind,$stored['templates']))$stored['templates'][$kind]=$profile['templates'][$kind];
+                }
                 $profile=self::validate($stored);
                 $logo=$r['logo_data'];$revision=(int)$r['revision'];
                 if($logo!==null&&!preg_match('#^data:image/(?:png|jpeg);base64,[A-Za-z0-9+/=]+$#D',$logo))$logo=null;

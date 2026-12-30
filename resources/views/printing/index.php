@@ -5,6 +5,7 @@
 <div class="print-sample-grid"><?php foreach(PS::TYPES as $kind=>$label):$layout=$settings['profile']['templates'][$kind]; ?><a class="print-sample-card" href="/printing/sample/<?=e($kind)?>"><div class="print-mini-paper" aria-hidden="true"><i></i><b></b><span></span><span></span><span></span></div><strong><?=e($label)?></strong><small><?=e(PS::PAPERS[$layout['paper']])?> · <?=e($layout['size'])?> pt</small><span class="text-link">Open sample <?=icon('chevron')?></span></a><?php endforeach; ?></div></section>
 <section class="panel print-admin-panel"><header class="panel-heading"><div><h2>Print actual records</h2><p>Only modules permitted for your role are listed.</p></div></header><div class="print-source-grid">
 <?php foreach(\App\Services\PrintDocuments::RECORDS as $kind=>[$module,$table]):if(!Auth::can($module.'.view'))continue; ?><a class="button" href="/modules/<?=e($module)?>"><?=icon('file')?><?=e(PS::TYPES[$kind])?><?=icon('chevron')?></a><?php endforeach; ?>
+<?php if(Auth::can('hr.view')): ?><a class="button" href="/hr"><?=icon('staff')?>Employee documents <?=icon('chevron')?></a><?php endif; ?>
 <?php if(Auth::can('reports.operations')||Auth::can('reports.finance')): ?><a class="button" href="/reports">Hospital reports <?=icon('chevron')?></a><?php endif; ?>
 <?php if(Auth::can('accounting.view')): ?><a class="button" href="/accounting/reports">Accounting reports <?=icon('chevron')?></a><?php endif; ?>
 </div></section>

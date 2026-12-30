@@ -24,6 +24,7 @@ try {
     if($path==='/users'||str_starts_with($path,'/users/')||$path==='/roles') {(new \App\Controllers\AccessController())->dispatch($method,$path);exit;}
     if($method==='POST' && in_array($path,['/intake/duplicates','/intake/admission-context','/intake/reference'],true)) {(new \App\Controllers\IntakeController())->dispatch($path);exit;}
     if($method==='GET' && $path==='/references') {(new HospitalController())->references();exit;}
+    if($path==='/hr'||str_starts_with($path,'/hr/')) {(new \App\Controllers\EmployeeController())->dispatch($method,$path);exit;}
     if($path==='/printing'||str_starts_with($path,'/printing/')) {(new \App\Controllers\PrintingController())->dispatch($method,$path);exit;}
     if($path==='/accounting'||str_starts_with($path,'/accounting/')) {(new \App\Controllers\AccountingController())->dispatch($method,$path);exit;}
     if($path==='/finance'||str_starts_with($path,'/finance/')) {
