@@ -1,0 +1,150 @@
+/*
+ * Sehat 2028 — screen presentation layer, not a new application theme.
+ * Inherit the established CMYK palette, component states and print rules.
+ * Density changes only presentation; workflow and input targets stay intact.
+ */
+@media screen {
+    :root {
+        --sehat-2028-radius: 14px;
+        --sehat-2028-gap: clamp(12px, 1.3vw, 19px);
+        --sehat-2028-cell-y: 12px;
+        --sehat-2028-cell-x: 15px;
+        --sehat-2028-elevation: 0 1px 2px rgb(28 52 62 / 4%), 0 6px 18px rgb(28 52 62 / 4%);
+    }
+    body.hmis-shell .app-shell { min-width: 0; }
+    .hmis-shell .main { --ui-card-radius: var(--sehat-2028-radius); }
+    .hmis-shell .main :is(.panel,.record-form,.module-record-card,.directory-card) {
+        box-shadow: var(--sehat-2028-elevation);
+    }
+    .hmis-shell .main :is(.panel-heading,.records-panel-heading,.finance-panel-heading,.command-panel-heading) {
+        padding-block: 16px;
+        gap: 12px;
+    }
+    .hmis-shell .main :is(.page-heading h1,.command-heading h1,.finance-page-heading h1) {
+        font-size: clamp(23px,2.15vw,31px);
+        line-height: 1.22; letter-spacing: -.45px; text-wrap: balance;
+    }
+    html[dir=rtl] .hmis-shell .main :is(h1,h2,h3) { letter-spacing: normal; }
+    .hmis-shell .main :is(.page-heading p,.finance-page-heading p,.command-date) { line-height: 1.55; }
+    .hmis-shell .main :is(.heading-actions,.finance-paper-toolbar) { gap: 8px; }
+    .hmis-shell .main :is(.heading-actions,.form-footer,.finance-form-footer) .button { border-radius: 9px; }
+    .hmis-shell .main :is(.module-page-icon,.finance-page-icon) { border-radius: 12px; }
+    .hmis-shell .main .module-heading-main { gap: 12px; }
+    .hmis-shell .sidebar { border-inline-end: 1px solid var(--border); }
+    .hmis-shell .navigation .nav-item { border-radius: 9px; gap: 10px; }
+    .hmis-shell .navigation .nav-item.active { position: relative; font-weight: 650; }
+    .hmis-shell .navigation .nav-item.active::before {
+        content: ''; position: absolute; inset-inline-start: 0; inset-block: 8px;
+        width: 3px; border-radius: 3px; background: var(--primary);
+    }
+    .hmis-shell .navigation .nav-group summary { border-radius: 7px; }
+    .hmis-shell .navigation .nav-group summary:hover { background: var(--info-bg); }
+    .hmis-shell .main :is(.clinical-summary-grid,.clinical-operations-grid,.clinical-health-charts,.finance-metrics,.finance-report-metrics,.command-metrics,.command-operational,.command-secondary) { gap: var(--sehat-2028-gap); }
+    .hmis-shell .main :is(.clinical-stat,.finance-metric,.command-metric) { min-width: 0; }
+    .hmis-shell .main :is(.finance-amount,.metric-value,.clinical-stat strong) { letter-spacing: -.55px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .hmis-shell .main :is(.clinical-tabs,.finance-navigation,.capacity-tabs) { border-radius: 11px; }
+    .hmis-shell .main :is(.clinical-tabs,.finance-nav-sub,.finance-period-shortcuts) a { border-radius: 7px; }
+    .hmis-shell .main :is(.ward-nav-card,.bed-card,.clinical-staff-card,.directory-card) { border-radius: var(--sehat-2028-radius); }
+    .hmis-shell .main :is(.clinical-context-grid,.clinical-vitals-grid,.clinical-staff-facts) > div { border-radius: 10px; }
+    .hmis-shell .main :is(.clinical-staff-card,.module-record-card,.directory-card) h3 { line-height: 1.4; }
+    .hmis-shell .main :is(.records-panel,.finance-workspace,.access-panel,.clinical-panel,.print-admin-panel,.record-details) .table-scroll :is(td,th) {
+        padding: var(--sehat-2028-cell-y) var(--sehat-2028-cell-x);
+        line-height: 1.5; max-width: 32rem; overflow-wrap: anywhere;
+    }
+    .hmis-shell .main .table-scroll :is(td.money-cell,th.money-cell) { white-space: nowrap; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
+    .hmis-shell .main .records-panel .table-scroll[data-workspace-expanded] { max-height: none !important; }
+    .workspace-table-tools { display: flex; justify-content: flex-end; padding: 7px 13px; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .hmis-shell .main .records-panel .pagination { padding-block: 15px; }
+    .hmis-shell .main .records-panel .list-toolbar { padding: 15px; }
+    .hmis-shell .main .records-panel .filter-field:first-of-type { flex: 2 1 235px; }
+    .workspace-filter-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+    .workspace-filter-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 32px; padding: 5px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--link-ink); }
+    .workspace-filter-chip > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+    .workspace-filter-chip:hover { border-color: var(--primary); }
+    .workspace-filter-chip .chip-remove { flex-shrink: 0; font-size: 17px; line-height: 1; }
+    .hmis-shell .main :is(.form-block,.finance-form-section-label) h3 { letter-spacing: 0; }
+    .hmis-shell .main .form-block { scroll-margin-block-start: 92px; }
+    .hmis-shell .main :is(.record-form,.finance-workspace,.access-panel,.print-settings-form) .field label { font-size: 13px; }
+    .hmis-shell .main :is(.record-form,.finance-workspace,.access-panel,.print-settings-form) .field small { line-height: 1.5; }
+    .hmis-shell .main :is(.record-form,.finance-workspace,.access-panel,.print-settings-form) .field textarea { line-height: 1.55; }
+    .hmis-shell .main .form-footer { border-block-start: 1px solid var(--border); }
+    .hmis-shell .main .finance-navigation { box-shadow: var(--sehat-2028-elevation); }
+    .hmis-shell .main .finance-nav-group { min-height: 46px; border-radius: 9px; }
+    .hmis-shell .main .finance-library-row { gap: 12px; padding-block: 15px; }
+    .hmis-shell .main .print-sample-card { border-radius: 12px; }
+    .hmis-shell .main .print-template-settings { border-radius: 10px; }
+    .hmis-shell .main .access-role,.hmis-shell .main .access-permission-grid fieldset { border-radius: 10px; }
+    .hmis-shell .main .access-role summary { min-height: 40px; }
+    .guest-body .login-layout { border-radius: 20px; box-shadow: 0 18px 55px rgb(28 52 62 / 8%); }
+    .guest-body .login-story { background: var(--gloss-white); }
+    .guest-body .login-card { gap: 4px; }
+    .guest-body .login-card .button.primary { border-radius: 10px; }
+    .workspace-launch-button {
+        display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 7px 10px;
+        border: 1px solid var(--border); border-radius: 9px; color: var(--muted); background: var(--surface);
+        font: inherit; font-size: 12px; white-space: nowrap;
+    }
+    .workspace-launch-button:hover { border-color: var(--primary); color: var(--link-ink); }
+    .workspace-launch-button .icon { width: 17px; height: 17px; }
+    .workspace-launch-button kbd,.workspace-command kbd { font: inherit; font-size: 11px; line-height: 1.4; border: 1px solid var(--border); border-radius: 4px; padding: 2px 5px; color: var(--muted); background: var(--canvas); }
+    .workspace-command { width: min(620px, calc(100vw - 24px)); max-width: none; max-height: min(84vh, 720px); max-height: min(84dvh,720px); border: 1px solid var(--border); border-radius: 17px; background: var(--surface); color: var(--ink); padding: 0; overflow: auto; box-shadow: 0 24px 70px rgb(25 47 57 / 25%); }
+    .workspace-command[open] { display: flex; flex-direction: column; }
+    .workspace-command::backdrop { background: rgb(25 47 57 / 44%); }
+    .workspace-command-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 19px 11px; }
+    .workspace-command-header h2 { margin: 0 0 5px; font-size: 20px; }
+    .workspace-command-header p,.workspace-command-footer p { color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .workspace-command-search { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 0 18px; min-height: 48px; border: 1px solid var(--border); border-radius: 10px; }
+    .workspace-command-search:focus-within { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .workspace-command-search > .icon { width: 20px; height: 20px; color: var(--muted); }
+    .workspace-command-search input { flex: 1; min-width: 0; border: 0; padding: 3px; outline: none; background: transparent; color: var(--ink); font: inherit; font-size: 16px; }
+    .workspace-command-count { font-size: 12px; color: var(--muted); padding: 10px 19px 5px; }
+    .workspace-command-results { min-height: 80px; overflow-y: auto; padding: 0 10px 12px; }
+    .workspace-command-results section h3 { padding: 10px 10px 6px; font-size: 11px; font-weight: 650; color: var(--muted); }
+    .workspace-command-link { display: flex; align-items: center; gap: 11px; min-height: 43px; padding: 8px 10px; margin: 2px 0; border-radius: 8px; color: var(--ink); text-decoration: none; }
+    .workspace-command-link > .icon { width: 19px; height: 19px; color: var(--link-ink); }
+    .workspace-command-link > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .workspace-command-link .command-link-arrow { width: 14px; height: 14px; color: var(--muted); }
+    .workspace-command-link[aria-current=page],.workspace-command-link:hover,.workspace-command-link:focus-visible { background: var(--info-bg); color: var(--link-ink); }
+    .workspace-command-link:focus-visible { outline-offset: -2px; }
+    .workspace-command-empty { padding: 25px 12px; text-align: center; color: var(--muted); }
+    .workspace-command-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 11px; border-top: 1px solid var(--border); padding: 12px 18px; }
+    .workspace-command-footer strong { font-size: 13px; }
+    .workspace-density-choice { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: 9px; background: var(--canvas); }
+    .workspace-density-choice button { min-height: 36px; padding: 6px 11px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; }
+    .workspace-density-choice button[aria-pressed=true] { background: var(--surface); border-color: var(--border); color: var(--link-ink); font-weight: 650; }
+    .workspace-command-keys { border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; padding: 8px 18px; }
+    .workspace-command [hidden],.workspace-launch-button[hidden],.workspace-focus-toggle[hidden],.workspace-table-tools[hidden] { display: none !important; }
+}
+@media screen and (min-width:761px) {
+    .hmis-shell[data-workspace-focus=true] .sidebar { display: none; }
+    .hmis-shell[data-workspace-focus=true] .app-shell { margin-inline-start: 0; }
+    .workspace-focus-toggle[aria-pressed=true] { background: var(--info-bg); color: var(--link-ink); }
+    .hmis-shell .topbar .workspace-launch-button { flex-shrink: 0; }
+    .hmis-shell .main .record-form .form-section-nav { scroll-margin-block-start: 80px; }
+}
+@media screen and (min-width:761px) and (pointer:fine) {
+    .hmis-shell[data-workspace-density=compact] { --sehat-2028-gap: 10px; --sehat-2028-cell-y: 7px; --sehat-2028-cell-x: 12px; }
+    .hmis-shell[data-workspace-density=compact] .main :is(.records-panel-heading,.panel-heading,.command-panel-heading,.finance-panel-heading) { padding-block: 11px; }
+    .hmis-shell[data-workspace-density=compact] .main :is(.command-metric,.finance-metric,.clinical-stat) { padding-block: 12px; }
+}
+@media screen and (max-width:1200px) {
+    .workspace-launch-button kbd { display: none; }
+}
+@media screen and (max-width:1000px) {
+    .workspace-launch-button > span { display: none; }
+    .workspace-launch-button { width: 40px; min-height: 40px; justify-content: center; padding: 6px; }
+}
+@media screen and (max-width:760px) {
+    .workspace-focus-toggle { display: none !important; }
+    .workspace-command { max-height: 90vh; max-height: 90dvh; border-radius: 13px; }
+    .workspace-command-link,.workspace-density-choice button { min-height: 44px; }
+    .workspace-command-keys { display: none; }
+    .hmis-shell .main :is(.panel-heading,.records-panel-heading,.finance-panel-heading,.command-panel-heading) { padding-block: 13px; }
+    .hmis-shell .main :is(.records-panel,.finance-workspace,.access-panel,.clinical-panel,.print-admin-panel) .table-scroll :is(td,th) { padding: 11px 12px; }
+    .workspace-filter-chip { min-height: 40px; }
+}
+@media screen and (forced-colors:active) {
+    .workspace-command,.workspace-launch-button,.workspace-filter-chip,.workspace-density-choice { border-color: ButtonText; }
+    .workspace-command-link[aria-current=page],.workspace-density-choice button[aria-pressed=true] { border: 1px solid Highlight; }
+}
+@media print { .workspace-command,.workspace-launch-button,.workspace-focus-toggle,.workspace-table-tools { display: none !important; } }

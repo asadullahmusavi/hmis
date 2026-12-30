@@ -296,7 +296,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             # All module routes share the HCI shell; no JavaScript is required for form submission.
             for route in ["/dashboard","/workspace","/modules/patients","/modules/patients/create","/bed-board","/accounting","/reports","/users","/audit","/account"]:
                 status_code, markup, _, _ = client.request(route)
-                check("Shared HCI shell: "+route,status_code==200 and '/assets/hci.css?v=1' in markup and '/assets/hci.js?v=1' in markup and '/assets/interface.css?v=1' in markup and '/assets/interface.js?v=1' in markup)
+                check("Shared HCI shell: "+route,status_code==200 and '/assets/hci.css?v=1' in markup and '/assets/hci.js?v=1' in markup and '/assets/interface.css?v=1' in markup and '/assets/interface.js?v=1' in markup and '/assets/workspace-2028.css?v=1' in markup and '/assets/workspace-2028.js?v=1' in markup)
             patient_form=client.request("/modules/patients/create")[1]
             check("Patient form has accessible section navigation",'href="#form-section-1"' in patient_form and 'id="form-section-1"' in patient_form and 'aria-labelledby="form-title-1"' in patient_form)
             invoice_form=client.request("/modules/invoices/create")[1]
@@ -333,6 +333,13 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             health=client.request("/modules/patients/1/health?days=7")
             check("Patient health plots recorded values with date selection",health[0]==200 and "Patient health overview" in health[1] and "clinical-chart-point" in health[1] and "118" in health[1])
             check("Vitals direct route denies users without vital permission",manager.request("/modules/patients/1/health")[0]==403 and lab.request("/modules/patients/1/health")[0]==403)
+            filtered=client.request("/modules/vitals?patient_id=1&q=unmatched-filter")[1]
+            check("2028 ordinary filter clearing preserves patient scope",
+                  'href="/modules/vitals?view=table&amp;patient_id=1"' in filtered and 'workspace-filter-chip' in filtered)
+            launcher=lab.request("/dashboard")[1]
+            command_dialog=re.search(r'<dialog\b[^>]*id="workspace-command"[^>]*>(.*?)</dialog>',launcher,re.S)
+            check("2028 launcher restricts quick actions by role",
+                  bool(command_dialog and 'href="/modules/labs/create"' in command_dialog.group(1) and 'href="/modules/invoices/create"' not in command_dialog.group(1) and 'href="/printing/settings"' not in command_dialog.group(1)))
             check("Patient-linked lists use exact identity filtering","Showing records for patient #1 only" in client.request("/modules/vitals?patient_id=1")[1] and "Showing records for patient #999999 only" in client.request("/modules/vitals?patient_id=999999")[1])
             check("Malformed patient scope fails closed",client.request("/modules/vitals?patient_id=invalid")[0]==422)
             check("Patient-scoped diagnostic activity does not include other records","Synthetic diagnostic test" not in client.request("/modules/labs?patient_id=999999")[1])

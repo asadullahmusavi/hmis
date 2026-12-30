@@ -97,6 +97,40 @@ def run_browser_checks(base, cookies, check):
         """)
         check("Browser desktop: white navigation, accessible cyan actions, glossy CMYK theme, four metrics and three panels",
               bool(desktop and desktop["white"]=="rgb(255, 255, 255)" and desktop["blue"]=="rgb(0, 103, 134)" and "linear-gradient" in desktop["gloss"] and desktop["theme"] and desktop["metricAccent"]=="rgb(0, 174, 239)" and desktop["cards"]==4 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
+        check("2028 command launcher searches authorized destinations and restores focus", bool(execute("""
+            const launch=document.querySelector('[data-workspace-launch]');
+            const dialog=document.querySelector('[data-workspace-command]');
+            if(!launch||!dialog)return false;
+            launch.focus();
+            document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true}));
+            const query=dialog.querySelector('[data-workspace-query]');
+            if(!dialog.open||document.activeElement!==query)return false;
+            query.value='printing';query.dispatchEvent(new Event('input',{bubbles:true}));
+            const links=[...dialog.querySelectorAll('[data-command-link]:not([hidden])')];
+            const found=links.some(a=>a.getAttribute('href')==='/printing')&&links.every(a=>a.getAttribute('href').includes('printing')||a.textContent.toLowerCase().includes('printing'));
+            query.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));
+            const moved=document.activeElement===links[0];
+            query.value='no-module-matches-xyz';query.dispatchEvent(new Event('input',{bubbles:true}));
+            const empty=!dialog.querySelector('[data-command-empty]').hidden;
+            dialog.querySelector('[data-workspace-close]').click();
+            return found&&moved&&empty&&!dialog.open&&document.activeElement===launch;
+        """)))
+        check("2028 display preference and desktop focus mode are reversible",bool(execute("""
+            const launcher=document.querySelector('[data-workspace-launch]');
+            const dialog=document.querySelector('[data-workspace-command]');
+            launcher.click();
+            const compact=dialog.querySelector('[data-workspace-density="compact"]');
+            compact.click();
+            const changed=document.body.dataset.workspaceDensity==='compact'&&compact.getAttribute('aria-pressed')==='true';
+            dialog.querySelector('[data-workspace-density="comfortable"]').click();
+            dialog.querySelector('[data-workspace-close]').click();
+            const button=document.querySelector('[data-workspace-focus]');
+            const sidebar=document.querySelector('.sidebar');
+            button.click();
+            const hidden=getComputedStyle(sidebar).display==='none'&&button.getAttribute('aria-pressed')==='true';
+            button.click();
+            return changed&&document.body.dataset.workspaceDensity==='comfortable'&&hidden&&getComputedStyle(sidebar).display!=='none';
+        """)))
         tab = execute("""
             const buttons=document.querySelectorAll('[data-schedule-select]');
             if(buttons.length!==2)return false;
@@ -180,6 +214,22 @@ def run_browser_checks(base, cookies, check):
             navigate(path)
             check("Browser desktop: "+label+" fits", bool(execute(
                 "return !!document.querySelector("+json.dumps(selector)+") && document.documentElement.scrollWidth<=innerWidth+2;")))
+        navigate("/printing/sample/invoice")
+        check("2028 print zoom and unapplied layout protection",bool(execute("""
+            const zoom=document.querySelector('[data-print-zoom]');
+            const sheet=document.querySelector('.print-sheet');
+            const button=document.querySelector('[data-print-request] button');
+            const paper=document.querySelector('#p-paper');
+            if(!zoom||!sheet||!button||!paper)return false;
+            zoom.value='75';zoom.dispatchEvent(new Event('change',{bubbles:true}));
+            const scaled=sheet.classList.contains('preview-scale-75')&&!button.disabled;
+            const previous=paper.value;
+            paper.value=previous==='a4'?'a5':'a4';
+            paper.dispatchEvent(new Event('change',{bubbles:true}));
+            const blocked=button.disabled;
+            paper.value=previous;paper.dispatchEvent(new Event('change',{bubbles:true}));
+            return scaled&&blocked&&!button.disabled;
+        """)))
         viewport(390, 844)
         for path, selector, label in [
             ("/modules/staff", ".clinical-staff-card", "staff cards"),

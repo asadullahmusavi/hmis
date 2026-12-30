@@ -187,3 +187,24 @@ Printing uses a standalone page, separate from the interactive clinical and
 finance shell. It inherits Sehat HMIS's CMYK accent, system font choices,
 accessible controls and consistent typography while keeping all navigation and
 editing controls outside the printed paper. See PRINTING.md for details.
+
+
+## Sehat 2028 interaction layer
+
+The 2028 label describes the design direction, not a clinical certification.
+The existing CMYK palette, role-based navigation, forms, finance controls,
+document layouts and print styling remain intact. The final screen-only
+stylesheet applies coherent spacing, table typography, card proportions,
+focus indicators and control styling across existing modules.
+
+- Ctrl/Cmd+K opens a native dialog for authorized destination links and
+  quick actions. It does not search patient records or persist search terms.
+- The desktop focus toggle temporarily hides the sidebar. The mobile
+  navigation drawer retains its original behavior.
+- Comfortable/compact density changes presentation, never records or form
+  validation. Only this display preference is stored locally.
+- Active filter chips remove individual filters. Clearing ordinary list
+  filters preserves an explicit patient scope until the user clears that
+  scope separately. Constrained tables can expand the current page only.
+- Print previews have their own independent screen presentation; the actual
+  paper size, settings and audited request pipeline must remain authoritative.

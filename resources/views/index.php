@@ -8,6 +8,23 @@ $parameters=['q'=>$q,'status'=>$status,'today'=>$todayOnly?'1':'','view'=>$view,
 $link=static function(array $changes=[]) use($parameters): string {
     return '?'.http_build_query(array_filter(array_replace($parameters,$changes),fn($v)=>$v!==''));
 };
+// Clear search and list filters without leaving the selected patient's scope.
+$clearParameters=['view'=>$view];
+if(isset($sectionFilters['patient_id']))$clearParameters['patient_id']=$sectionFilters['patient_id'];
+$clearHref='/modules/'.$key.'?'.http_build_query($clearParameters);
+$filterChips=[];
+if($q!=='')$filterChips['q']=t('Search records');
+if($status!=='')$filterChips['status']=t('Status').': '.t(ucwords(str_replace('_',' ',$status)));
+if($todayOnly)$filterChips['today']=t('Today (Kabul)');
+if($sort!=='default')$filterChips['sort']=t($sort==='newest'?'Newest records':'Oldest records');
+foreach(['department_id'=>'Department','priority'=>'Priority','day'=>'Order date','flag'=>'Result flag'] as $filterKey=>$filterLabel){
+    if(!isset($sectionFilters[$filterKey]))continue;
+    $filterValue=$sectionFilters[$filterKey];
+    if($filterKey==='department_id')foreach($staffOverview['departments']??[] as $department){
+        if((string)$department['id']===(string)$filterValue){$filterValue=$department['name'];break;}
+    }
+    $filterChips[$filterKey]=t($filterLabel).': '.($filterKey==='department_id'?$filterValue:t(ucwords(str_replace('_',' ',$filterValue))));
+}
 $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appointment','admissions'=>'Admit patient','staff'=>'Add staff','labs'=>'New lab order','radiology'=>'New imaging order',default=>'Create record'};
 ?>
 <section class="page-heading module-heading">
@@ -58,7 +75,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
         </nav>
     </div>
 
-    <?php if($filtered||$sort!=='default'): ?><div class="hci-filter-summary"><span><?=icon('search')?><?=e(t('Filters are applied'))?> · <strong class="numeric"><?=number_format($count)?></strong> <?=e(t('Records'))?></span><a class="text-link" href="/modules/<?=e($key)?>?view=<?=e($view)?>"><?=e(t('Clear filters'))?></a></div><?php endif; ?>
+    <?php if($filterChips): ?><div class="hci-filter-summary"><div class="workspace-filter-chips"><span><?=icon('search')?><?=e(t('Filters are applied'))?></span><?php foreach($filterChips as $filterKey=>$caption): ?><a class="workspace-filter-chip" href="<?=e($link([$filterKey=>$filterKey==='sort'?'default':'']))?>" aria-label="<?=e(t('Remove filter').' — '.$caption)?>"><span><?=e($caption)?></span><span aria-hidden="true" class="chip-remove">×</span></a><?php endforeach; ?></div><a class="text-link" href="<?=e($clearHref)?>"><?=e(t('Clear filters'))?></a></div><?php endif; ?>
     <div class="list-toolbar">
         <form class="search-form" method="get" role="search">
             <input type="hidden" name="view" value="<?=e($view)?>">
@@ -102,7 +119,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                 </select>
             </div>
             <button class="button primary compact" type="submit"><?=e(t('Apply filters'))?></button>
-            <?php if($filtered||$sort!=='default'): ?><a class="button compact" href="/modules/<?=e($key)?>?view=<?=e($view)?>"><?=e(t('Clear'))?></a><?php endif; ?>
+            <?php if($filterChips): ?><a class="button compact" href="<?=e($clearHref)?>"><?=e(t('Clear'))?></a><?php endif; ?>
         </form>
     </div>
 
@@ -159,7 +176,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
             <span class="icon-tile soft"><?=icon($m['icon'])?></span>
             <h3><?=e(t($filtered?'No matching records':'No records yet'))?></h3>
             <p><?=e(t($filtered?'Try a different search or clear the filter.':'There are no records to display.'))?></p>
-            <?php if($filtered): ?><a class="button" href="/modules/<?=e($key)?>?view=<?=e($view)?>"><?=e(t('Clear'))?></a>
+            <?php if($filterChips): ?><a class="button" href="<?=e($clearHref)?>"><?=e(t('Clear'))?></a>
             <?php elseif(Auth::can($key.'.write')): ?><a class="button primary" href="/modules/<?=e($key)?>/create"><?=icon('plus')?><?=e(t('Create record'))?></a><?php endif; ?>
         </div>
     <?php endif; ?>

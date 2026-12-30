@@ -1,7 +1,7 @@
 <?php use App\Support\PrintSettings as PS; ?>
 <!doctype html>
 <html lang="en" dir="<?=e($profile['direction'])?>">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=e($doc['title'].' · '.$doc['reference'])?></title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/printing.css?v=1"><link rel="stylesheet" href="<?=e($style)?>"><script src="/assets/printing.js?v=1" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=e($doc['title'].' · '.$doc['reference'])?></title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/printing.css?v=2"><link rel="stylesheet" href="<?=e($style)?>"><script src="/assets/printing.js?v=2" defer></script></head>
 <body class="print-preview-body">
 <aside class="print-controls no-print" dir="ltr">
     <header><a href="<?=e($back)?>" class="print-back">← Back to source</a><strong>Print preview</strong><span>Settings revision <?=$settings['revision']?:'default'?></span></header>
@@ -25,6 +25,11 @@
     </div>
 </aside>
 <main class="print-stage">
+<div class="print-zoom-toolbar no-print" data-print-zoom-toolbar hidden dir="ltr">
+    <div><strong>Document preview</strong><small><?=e(PS::PAPERS[$layout['paper']]??$layout['paper'])?> · <?=e($layout['orientation'])?> · <?=$layout['margin']?> mm margins</small></div>
+    <label for="print-preview-zoom">On-screen zoom</label>
+    <select id="print-preview-zoom" data-print-zoom><option value="fit">Fit width</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select>
+</div>
 <article class="print-sheet paper-<?=e($layout['paper'])?> orientation-<?=e($layout['orientation'])?> margin-<?=e($layout['margin'])?> font-<?=e($layout['font'])?> size-<?=e($layout['size'])?> tone-<?=e($layout['tone'])?> logo-width-<?=e($layout['logo_width'])?>">
     <header class="print-letterhead logo-<?=e($profile['logo_position'])?>">
         <?php if($settings['logo']): ?><img class="print-logo" alt="Hospital logo" src="<?=e($settings['logo'])?>"><?php else: ?><span class="print-logo-placeholder" aria-hidden="true"><?=icon('cross')?></span><?php endif; ?>
