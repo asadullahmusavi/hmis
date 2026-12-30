@@ -3,7 +3,7 @@
     <div class="heading-actions">
         <?php if($paper): ?>
             <?php if($canExport): ?><a class="button" href="?<?=e(http_build_query(['start'=>$start,'end'=>$end,...$filters,'export'=>'csv']))?>"><?=icon('download')?>Export CSV</a><?php endif; ?>
-            <button type="button" class="button primary" data-print><?=icon('print')?>Print / Save as PDF</button>
+            <a class="button primary" href="?<?=e(http_build_query(['start'=>$start,'end'=>$end,...$filters,'print'=>'1']))?>"><?=icon('print')?>Print / Save as PDF</a>
         <?php endif; ?>
     </div>
 </div>

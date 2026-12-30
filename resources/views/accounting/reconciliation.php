@@ -1,5 +1,5 @@
 <?php use App\Support\AccountingView as FV; ?>
-<div class="finance-paper-toolbar"><a class="back-link" href="/accounting/reconciliations">← Reconciliation register</a><button type="button" class="button" data-print><?=icon('print')?>Print paper / Save as PDF</button></div>
+<div class="finance-paper-toolbar"><a class="back-link" href="/accounting/reconciliations">← Reconciliation register</a><a class="button" href="?print=1"><?=icon('print')?>Print paper / Save as PDF</a></div>
 <?php if($reconciliation['changed_since_preparation']): ?><div class="notice warning">The book balance has changed since this paper was prepared. The historic paper remains unchanged. Prepare a fresh reconciliation before relying on it.</div><?php endif; ?>
 <section class="panel finance-paper">
     <header class="finance-paper-heading"><div><div class="finance-paper-brand"><?=icon('cross')?> SEHAT HMIS</div><h2>Cash and bank reconciliation</h2><p><?=e($reconciliation['code'].' · '.$reconciliation['account_name'])?></p></div><div class="paper-status"><?=FV::state($reconciliation['status'])?><strong>REC-<?=$reconciliation['id']?></strong><small><?=e($reconciliation['as_of'])?></small></div></header>

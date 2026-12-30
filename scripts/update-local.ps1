@@ -2,6 +2,7 @@ param(
     [string]$XamppPath = "",
     [ValidateRange(1024,65535)][int]$Port = 5000,
     [switch]$ApplyAccess,
+    [switch]$ApplyPrinting,
     [switch]$ResetAdminPassword
 )
 $ErrorActionPreference = "Stop"
@@ -27,6 +28,10 @@ if ($LASTEXITCODE -ne 0) { throw "PHP runtime check failed." }
 if ($ApplyAccess) {
     & $Php scripts/upgrade-access.php --apply
     if ($LASTEXITCODE -ne 0) { throw "Custom-role migration failed. The server was not started." }
+}
+if ($ApplyPrinting) {
+    & $Php scripts/upgrade-printing.php --apply
+    if ($LASTEXITCODE -ne 0) { throw "Print settings migration failed. The server was not started." }
 }
 if ($ResetAdminPassword) {
     & (Join-Path $PSScriptRoot "reset-admin-password.ps1") -XamppPath $XamppPath

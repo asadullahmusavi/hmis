@@ -179,3 +179,11 @@ or password reset is needed for an already installed HMIS.
 
 Patient-scoped diagnostics also constrain summaries and activity events; invalid
 patient IDs fail closed rather than silently expanding to an unfiltered list.
+
+
+## Dedicated print workspace
+
+Printing uses a standalone page, separate from the interactive clinical and
+finance shell. It inherits Sehat HMIS's CMYK accent, system font choices,
+accessible controls and consistent typography while keeping all navigation and
+editing controls outside the printed paper. See PRINTING.md for details.

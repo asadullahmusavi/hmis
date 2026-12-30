@@ -30,7 +30,11 @@ final class FinanceController {
         if(preg_match('#^/finance/journal/(\d+)$#',$path,$m)){
             $journal=$db->one('SELECT * FROM finance_journals WHERE id=?',[(int)$m[1]]);if(!$journal){http_response_code(404);throw new ValidationException(['Journal not found.']);}
             $lines=$db->all('SELECT l.*,a.code,a.name FROM finance_lines l JOIN finance_accounts a ON a.id=l.account_id WHERE journal_id=? ORDER BY l.id',[$journal['id']]);
-            Audit::log('view','finance_journals',(int)$journal['id']);View::render('finance/journal',compact('journal','lines')+['title'=>'Journal voucher','active'=>'finance']);return;
+            Audit::log('view','finance_journals',(int)$journal['id']);
+            if(($_GET['print']??'')==='1'){
+                \App\Support\PrintCenter::show(\App\Services\PrintDocuments::journal($journal,true,$lines),['finance.view'],$path,(int)$journal['id'],['finance'=>true]);return;
+            }
+            View::render('finance/journal',compact('journal','lines')+['title'=>'Journal voucher','active'=>'finance']);return;
         }
         if($path==='/finance/report'){
             $type=is_string($_GET['type']??null)?$_GET['type']:'trial';
@@ -41,6 +45,10 @@ final class FinanceController {
                 $out=fopen('php://output','w');fputcsv($out,$report['headers'],',','"','');
                 foreach($report['rows'] as $row)fputcsv($out,array_map(static fn($v)=>preg_match('/^[=\-+@\t\r]/',(string)$v)?"'".$v:$v,$row),',','"','');
                 foreach($report['totals'] as $label=>$v)fputcsv($out,[$label,$v],',','"','');fclose($out);return;
+            }
+            if(($_GET['print']??'')==='1'){
+                \App\Support\PrintCenter::show(\App\Services\PrintDocuments::legacy($report,self::REPORTS[$type],$start,$end,$type),['finance.view'],
+                    '/finance/report?'.http_build_query(compact('type','start','end')),null,['finance'=>true,'report'=>$type,'start'=>$start,'end'=>$end]);return;
             }
             View::render('finance/report',compact('report','type','start','end')+['reportTitle'=>self::REPORTS[$type],'reportTypes'=>self::REPORTS,'title'=>self::REPORTS[$type],'active'=>'finance']);return;
         }

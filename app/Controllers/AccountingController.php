@@ -152,6 +152,9 @@ final class AccountingController
         if(preg_match('#^/accounting/journals/(\d+)$#',$path,$m)) {
             $journal=$this->ledger->journal(Input::id($m[1]));
             Audit::log('view','accounting_journals',(int)$journal['id']);
+            if($this->value('print')==='1'){
+                \App\Support\PrintCenter::show(\App\Services\PrintDocuments::journal($journal),['accounting.view'],$path,(int)$journal['id'],['finance'=>true]);return;
+            }
             $this->render('journal','Journal voucher',compact('journal'));
             return;
         }
@@ -172,6 +175,9 @@ final class AccountingController
             $bill=$this->read(fn()=>$this->payables->bill(Input::id($m[1])));
             $cashAccounts=array_values(array_filter($this->ledger->accounts(true),static fn($account)=>(int)$account['is_cash']===1));
             Audit::log('view','accounting_supplier_bills',(int)$bill['id']);
+            if($this->value('print')==='1'){
+                \App\Support\PrintCenter::show(\App\Services\PrintDocuments::supplier($bill),['accounting.view'],$path,(int)$bill['id'],['finance'=>true]);return;
+            }
             $this->render('payable','Supplier bill working paper',compact('bill','cashAccounts'));
             return;
         }
@@ -179,6 +185,9 @@ final class AccountingController
         if(preg_match('#^/accounting/reconciliations/(\d+)$#',$path,$m)) {
             $reconciliation=$this->read(fn()=>$this->controls->reconciliation(Input::id($m[1])));
             Audit::log('view','accounting_reconciliations',(int)$reconciliation['id']);
+            if($this->value('print')==='1'){
+                \App\Support\PrintCenter::show(\App\Services\PrintDocuments::reconciliation($reconciliation),['accounting.view'],$path,(int)$reconciliation['id'],['finance'=>true]);return;
+            }
             $this->render('reconciliation','Reconciliation working paper',compact('reconciliation'));
             return;
         }
@@ -208,6 +217,11 @@ final class AccountingController
             header('Content-Disposition: attachment; filename="hmis-'.$key.'.csv"');
             $out=fopen('php://output','w');AccountingCsv::write($out,$paper);fclose($out);
             return;
+        }
+        if($this->value('print')==='1'&&$paper){
+            \App\Support\PrintCenter::show(\App\Services\PrintDocuments::accounting($paper),['accounting.view'],
+                '/accounting/reports/'.$key.'?'.http_build_query(compact('start','end')+$filters),null,
+                ['finance'=>true,'report'=>$key,'start'=>$paper['start'],'end'=>$paper['end'],'page'=>(string)($paper['pagination']['page']??1)]+$filters);return;
         }
         Audit::log('report','accounting_reports',null,[$key]);
         $this->render('report',$catalog[$key]['title'],compact('paper','key','catalog','accounts','periods','filters','start','end'));

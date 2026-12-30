@@ -53,7 +53,9 @@ try {
     $db=Database::get();
     if($mysql&&(int)$db->value('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()')!==0)
         throw new RuntimeException('Test database must be empty. No tables will be deleted.');
-    Migrator::run();$users=[];
+    Migrator::run();
+    test('Additive print settings migration works with native database',function(){\App\Support\PrintSettings::migrate();\App\Support\PrintSettings::migrate();same(\App\Support\PrintSettings::profile()['revision'],1);});
+    $users=[];
     foreach(['admin','accountant','finance_controller','financial_auditor','doctor','cashier','manager']as$role){
         $users[$role]=$db->insert('users',['name'=>'Synthetic '.$role,'email'=>$role.'@example.test',
         'password_hash'=>password_hash(bin2hex(random_bytes(24)),PASSWORD_DEFAULT),'role'=>$role,'active'=>1,

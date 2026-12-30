@@ -142,6 +142,8 @@ $db->insert('suppliers',['name'=>'Synthetic supplier','status'=>'active','create
                     url=f"/accounting/reports/{key}?{query}"
                     code,html,_,_=auditor.request(url)
                     check("Print paper "+key,code==200 and "finance-report-paper" in html and "Unaudited" in html)
+                    printed=auditor.request(url+"&print=1")
+                    check("Unified printable accounting report "+key,printed[0]==200 and "print-sheet" in printed[1] and "Unaudited" in printed[1])
                     code,csv,headers,_=auditor.request(url+"&export=csv")
                     check("CSV "+key,code==200 and "text/csv" in headers.get("Content-Type","") and "AFN" in csv)
                 check("Clinical role cannot export finance",doctor.request("/accounting/reports/trial-balance?export=csv")[0]==403)

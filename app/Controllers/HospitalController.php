@@ -205,6 +205,10 @@ final class HospitalController {
         }
         Audit::log(isset($_GET['export'])?'export_summary':'report','reports');
         if(($_GET['export']??'')==='csv') {header('Content-Type: text/csv; charset=utf-8');header('Content-Disposition: attachment; filename="hmis-summary.csv"');$f=fopen('php://output','w');fwrite($f,"\xEF\xBB\xBF");fputcsv($f,['Metric','Value'],',','"','');foreach($rows as $r) fputcsv($f,array_values($r),',','"','');fclose($f);return;}
+        if(($_GET['print']??'')==='1'){
+            $permissions=[];if(Auth::can('reports.operations'))$permissions[]='reports.operations';if($finance)$permissions[]='reports.finance';
+            \App\Support\PrintCenter::show(\App\Services\PrintDocuments::operational($rows,$start,$end),$permissions,'/reports?'.http_build_query(compact('start','end')),null,['start'=>$start,'end'=>$end,'finance'=>$permissions===['reports.finance']]);return;
+        }
         View::render('reports',compact('rows','start','end')+['title'=>'Reports','active'=>'reports']);
     }
     public function audit(): void {
