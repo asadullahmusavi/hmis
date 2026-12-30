@@ -36,6 +36,7 @@ $canRegister=Auth::can('patients.write');
         <a href="#attention"><?=icon('alert')?><?=e(t('Needs attention'))?></a>
         <?php if($capacity!==null||$appointments!==null||$surgery!==null): ?><a href="#daily-operations"><?=icon('calendar')?><?=e(t('Daily operations'))?></a><?php endif; ?>
         <a href="#work-queues"><?=icon('file')?><?=e(t('Work queues'))?></a>
+        <?php if(Auth::can('staff.view')): ?><a href="/modules/staff"><?=icon('staff')?><?=e(t('Doctors & staff'))?></a><?php endif; ?>
         <?php if($activity): ?><a href="#patient-activity-chart"><?=icon('chart')?><?=e(t('Patient activity'))?></a><?php endif; ?>
     </nav>
 
@@ -219,9 +220,5 @@ $canRegister=Auth::can('patients.write');
             </section>
         <?php endif; ?>
     </div>
-    <?php if($staffOverview!==null): ?>
-    <div class="command-staff-section">
-        <?php require ROOT.'/resources/views/clinical/staff-departments.php'; ?>
-    </div>
-    <?php endif; ?>
+
 </div>
