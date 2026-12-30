@@ -179,3 +179,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\update-local.p
 
 This does not activate or convert the older finance ledger automatically. No production
 records or administrator passwords are changed merely by pulling this source code.
+
+## Catalog Trash (local evaluation)
+
+After backing up the existing database, run `php scripts/upgrade-trash.php` using your XAMPP PHP executable. The additive migration is idempotent and does not change or delete any existing record. In the sidebar, administrators can open System → Trash. On an unused medicine, supplier or service catalog detail page, choose Move to Trash, enter a reason and confirm. Incoming database references block deletion; the archived copy is encrypted with the existing APP_KEY. Restore preserves the original ID, data and prior status while incrementing record_version. Permanent delete requires an administrator password, a reason, typed DELETE and a 30-day minimum recovery period. No automatic or bulk purge. Audit history remains; backups may retain copies. Clinical, financial, staff, user and other records are not eligible. No claim of production regulatory compliance. Preserve the original APP_KEY and backups.
