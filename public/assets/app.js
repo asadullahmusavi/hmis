@@ -2,14 +2,74 @@
 (() => {
   const toggle = document.querySelector('[data-sidebar-toggle]');
   const backdrop = document.querySelector('[data-sidebar-close]');
-  const setSidebar = open => {
+  const drawer = document.getElementById('sidebar');
+  const shell = document.querySelector('.app-shell');
+  const close = document.querySelector('[data-drawer-close]');
+  const mobile = window.matchMedia('(max-width: 760px)');
+  const setSidebar = (open, restore = false) => {
+    if (!drawer || !shell) return;
+    open = open && mobile.matches;
     document.body.classList.toggle('sidebar-open', open);
     toggle?.setAttribute('aria-expanded', String(open));
     if (backdrop) backdrop.hidden = !open;
+    drawer.inert = mobile.matches && !open;
+    shell.inert = open;
+    if (open) {
+      drawer.setAttribute('role', 'dialog');
+      drawer.setAttribute('aria-modal', 'true');
+      close?.focus();
+    } else {
+      drawer.removeAttribute('role');
+      drawer.removeAttribute('aria-modal');
+      if (restore && mobile.matches) toggle?.focus();
+    }
   };
-  toggle?.addEventListener('click', () => setSidebar(!document.body.classList.contains('sidebar-open')));
-  backdrop?.addEventListener('click', () => setSidebar(false));
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') setSidebar(false); });
+  toggle?.addEventListener('click', () => setSidebar(!document.body.classList.contains('sidebar-open'), true));
+  backdrop?.addEventListener('click', () => setSidebar(false, true));
+  close?.addEventListener('click', () => setSidebar(false, true));
+  mobile.addEventListener('change', () => setSidebar(false));
+  setSidebar(false);
+  document.addEventListener('keydown', event => {
+    if (!document.body.classList.contains('sidebar-open')) return;
+    if (event.key === 'Escape') { event.preventDefault(); setSidebar(false, true); }
+    if (event.key === 'Tab') {
+      const items = [...drawer.querySelectorAll('a[href],button,input,summary')].filter(el => !el.disabled && el.getClientRects().length);
+      if (!items.length) return;
+      if (event.shiftKey && (document.activeElement === items[0] || !drawer.contains(document.activeElement))) {
+        event.preventDefault(); items[items.length - 1].focus();
+      } else if (!event.shiftKey && (document.activeElement === items[items.length - 1] || !drawer.contains(document.activeElement))) {
+        event.preventDefault(); items[0].focus();
+      }
+    }
+  });
+  // Search only the links already authorized and rendered by the server.
+  const finder = document.querySelector('[data-module-finder]');
+  const nav = document.getElementById('module-navigation');
+  if (finder && nav) {
+    finder.hidden = false;
+    const input = finder.querySelector('input');
+    const groups = [...nav.querySelectorAll('.nav-group')];
+    const links = [...nav.querySelectorAll('.nav-item')];
+    const systemHeading = nav.querySelector('.nav-heading');
+    const empty = finder.querySelector('[data-module-empty]');
+    let previous = null;
+    input.addEventListener('input', () => {
+      const query = input.value.trim().toLocaleLowerCase();
+      if (query && !previous) previous = new Map(groups.map(group => [group, group.open]));
+      links.forEach(link => {
+        const groupName = link.closest('.nav-group')?.querySelector('summary')?.textContent || '';
+        link.hidden = Boolean(query) && !(link.textContent + ' ' + groupName).toLocaleLowerCase().includes(query);
+      });
+      groups.forEach(group => {
+        group.hidden = Boolean(query) && !group.querySelector('.nav-item:not([hidden])');
+        if (query) group.open = !group.hidden;
+        else if (previous) group.open = previous.get(group);
+      });
+      if (systemHeading) systemHeading.hidden = Boolean(query) && ![...nav.querySelectorAll(':scope > .nav-item')].some(link => link.getAttribute('href') !== '/dashboard' && !link.hidden);
+      if (empty) empty.hidden = links.some(link => !link.hidden);
+      if (!query) previous = null;
+    });
+  }
   document.querySelectorAll('[data-password-toggle]').forEach(button => {
     button.addEventListener('click', () => {
       const input = document.getElementById(button.dataset.passwordToggle);
@@ -28,7 +88,7 @@
   });
   const toast = document.querySelector('[data-toast]');
   document.querySelector('[data-dismiss-toast]')?.addEventListener('click', () => toast?.remove());
-  if (toast) window.setTimeout(() => toast.remove(), 8000);
+  // Keep save confirmations available until dismissed or navigation.
   document.querySelectorAll('[data-print]').forEach(button => button.addEventListener('click', () => window.print()));
   document.querySelectorAll('[data-reference]').forEach(wrapper => {
     const search = wrapper.querySelector('input');
@@ -38,8 +98,8 @@
     let activeRequest;
     search?.addEventListener('input', () => {
       window.clearTimeout(timer);
+      activeRequest?.abort();
       timer = window.setTimeout(async () => {
-        activeRequest?.abort();
         const controller = new AbortController(); activeRequest = controller;
         const query = new URLSearchParams({module: wrapper.dataset.module, field: wrapper.dataset.field, q: search.value});
         status.textContent = 'Searching…';
@@ -47,6 +107,7 @@
           const response = await fetch('/references?' + query, {signal: controller.signal, headers: {'Accept': 'application/json'}});
           if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) throw new Error('Unable to search');
           const options = await response.json();
+          if (controller.signal.aborted || activeRequest !== controller) return;
           if (!Array.isArray(options)) throw new Error('Unexpected search result');
           const previous = select.selectedOptions[0];
           const previousValue = select.value;
@@ -87,10 +148,16 @@
     line.querySelector('[data-service]').value = '';
     line.querySelector('[data-quantity]').value = '1';
     lines.append(line); renumber(); updatePreview();
+    line.querySelector('[data-service]').focus();
   });
   lines?.addEventListener('click', event => {
     const remove = event.target.closest('[data-remove-line]');
-    if (remove && lines.children.length > 1) { remove.closest('.invoice-line').remove(); renumber(); updatePreview(); }
+    if (remove && lines.children.length > 1) {
+      const line = remove.closest('.invoice-line');
+      const target = line.nextElementSibling || line.previousElementSibling;
+      line.remove(); renumber(); updatePreview();
+      target?.querySelector('[data-service]')?.focus();
+    }
   });
   lines?.addEventListener('input', updatePreview);
   document.getElementById('discount')?.addEventListener('input', updatePreview);

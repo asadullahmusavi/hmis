@@ -35,11 +35,22 @@ final class HospitalController {
             elseif(isset($m['fields']['name'])) {$where[]='name LIKE ?';$params[]='%'.$q.'%';}
             else {$where[]='id=?';$params[]=(int)$q;}
         }
+        // Only expose status values for authorized modules that declare a status column.
+        $statuses=[];$status='';
+        if(in_array('status',$m['columns'],true)) {
+            $statuses=array_values(array_filter(array_column($this->db->all('SELECT DISTINCT status FROM `'.$m['table'].'` ORDER BY status'),'status'),fn($s)=>is_string($s)&&$s!==''));
+            $candidate=$_GET['status']??'';
+            if(is_string($candidate)&&in_array($candidate,$statuses,true)) {$status=$candidate;$where[]='status=?';$params[]=$status;}
+        }
+        $todayOnly=$key==='appointments'&&($_GET['today']??'')==='1';
+        if($todayOnly) {$where[]='starts_at>=? AND starts_at<?';$params[]=date('Y-m-d');$params[]=date('Y-m-d',strtotime('+1 day'));}
         $sqlWhere=$where?' WHERE '.implode(' AND ',$where):'';
         $count=(int)$this->db->value('SELECT COUNT(*) FROM `'.$m['table'].'`'.$sqlWhere,$params);
-        $rows=$this->db->all('SELECT * FROM `'.$m['table'].'`'.$sqlWhere.' ORDER BY id DESC LIMIT 20 OFFSET '.(($page-1)*20),$params);
+        $page=min($page,max(1,(int)ceil($count/20)));
+        $order=$todayOnly?'starts_at ASC, id ASC':'id DESC';
+        $rows=$this->db->all('SELECT * FROM `'.$m['table'].'`'.$sqlWhere.' ORDER BY '.$order.' LIMIT 20 OFFSET '.(($page-1)*20),$params);
         Audit::log('list',$m['table']);
-        View::render('index',compact('key','m','q','page','count','rows')+['title'=>$m['title'],'active'=>$key]);
+        View::render('index',compact('key','m','q','page','count','rows','statuses','status','todayOnly')+['title'=>$m['title'],'active'=>$key]);
     }
     public function form(string $key,?int $id=null): void {
         $m=$this->service->module($key);Auth::require($key.'.write');$row=$id?$this->service->get($key,$id):[];

@@ -1,14 +1,16 @@
 <?php use App\Support\{Auth,I18n}; $rtl=in_array(I18n::locale(),['fa','ps'],true); ?>
 <!doctype html>
 <html lang="<?=e(I18n::locale())?>" dir="<?=$rtl?'rtl':'ltr'?>">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title><?=e(t($title))?> · Sehat HMIS</title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title><?=e(t($title))?> · Sehat HMIS</title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/app.css?v=2"><script src="/assets/app.js?v=2" defer></script></head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-<button class="sidebar-backdrop" data-sidebar-close aria-label="Close navigation" hidden></button>
-<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+<button class="sidebar-backdrop" data-sidebar-close aria-label="<?=e(t('Close navigation'))?>" tabindex="-1" hidden></button>
+<aside class="sidebar" id="sidebar" aria-label="<?=e(t('Main navigation'))?>">
 <a class="brand" href="/dashboard"><span class="brand-symbol"><?=icon('cross')?></span><span>sehat<span class="brand-sub">HOSPITAL WORKSPACE</span></span></a>
+<button type="button" class="icon-button drawer-close" data-drawer-close aria-label="<?=e(t('Close navigation'))?>">×</button>
 <div class="workspace-label"><span class="workspace-avatar">H</span><div><strong><?=e(t('Hospital management'))?></strong><small>Afghanistan · AFN</small></div><?=icon('chevron')?></div>
-<nav class="navigation">
+<div class="module-finder" hidden data-module-finder><label for="module-finder"><?=e(t('Find a module'))?></label><div class="search-input"><?=icon('search')?><input id="module-finder" type="search" placeholder="<?=e(t('Find a module'))?>" autocomplete="off" aria-controls="module-navigation"></div><p class="module-empty" data-module-empty hidden role="status"><?=e(t('No matching modules'))?></p></div>
+<nav class="navigation" id="module-navigation" aria-label="<?=e(t('Modules'))?>">
 <a class="nav-item <?=$active==='dashboard'?'active':''?>" href="/dashboard" <?=$active==='dashboard'?'aria-current="page"':''?>><?=icon('grid')?><span><?=e(t('Overview'))?></span></a>
 <?php $groups=[]; foreach($modules as $k=>$module) if(Auth::can($k.'.view')) $groups[$module['group']][$k]=$module; ?>
 <?php foreach($groups as $group=>$entries): $open=isset($entries[$active]) || ($active==='dashboard' && in_array($group,['Care delivery','Diagnostics'],true)); ?>
@@ -16,25 +18,26 @@
 <?php foreach($entries as $k=>$module): ?><a class="nav-item <?=$active===$k?'active':''?>" href="/modules/<?=e($k)?>" <?=$active===$k?'aria-current="page"':''?>><?=icon($module['icon'])?><span><?=e(t($module['title']))?></span></a><?php endforeach; ?></details>
 <?php endforeach; ?>
 <div class="nav-heading"><?=e(t('System'))?></div>
-<?php if(Auth::can('reports.operations')||Auth::can('reports.finance')): ?><a href="/reports" class="nav-item <?=$active==='reports'?'active':''?>"><?=icon('chart')?><span><?=e(t('Reports'))?></span></a><?php endif; ?>
-<?php if(Auth::can('audit.view')): ?><a href="/audit" class="nav-item <?=$active==='audit'?'active':''?>"><?=icon('shield')?><span><?=e(t('Audit trail'))?></span></a><?php endif; ?>
-<?php if(Auth::can('users.manage')): ?><a href="/users" class="nav-item <?=$active==='users'?'active':''?>"><?=icon('staff')?><span><?=e(t('User access'))?></span></a><?php endif; ?>
+<?php if(Auth::can('reports.operations')||Auth::can('reports.finance')): ?><a href="/reports" class="nav-item <?=$active==='reports'?'active':''?>" <?=$active==='reports'?'aria-current="page"':''?>><?=icon('chart')?><span><?=e(t('Reports'))?></span></a><?php endif; ?>
+<?php if(Auth::can('audit.view')): ?><a href="/audit" class="nav-item <?=$active==='audit'?'active':''?>" <?=$active==='audit'?'aria-current="page"':''?>><?=icon('shield')?><span><?=e(t('Audit trail'))?></span></a><?php endif; ?>
+<?php if(Auth::can('users.manage')): ?><a href="/users" class="nav-item <?=$active==='users'?'active':''?>" <?=$active==='users'?'aria-current="page"':''?>><?=icon('staff')?><span><?=e(t('User access'))?></span></a><?php endif; ?>
 </nav>
 <div class="sidebar-bottom"><div class="environment"><span class="status-dot"></span><?=env('DEMO_MODE')==='true'?'Training workspace':'Local workspace'?></div><a class="user-card" href="/account"><span class="avatar"><?=e(initial($user['name']))?></span><span><strong><?=e($user['name'])?></strong><small><?=e(ucwords(str_replace('_',' ',$user['role'])))?></small></span><?=icon('settings')?></a></div>
 </aside>
 <div class="app-shell">
-<header class="topbar"><div class="topbar-left"><button type="button" class="icon-button mobile-menu" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation"><?=icon('menu')?></button><span class="breadcrumb"><?=e(t('Workspace'))?> <span>/</span> <strong><?=e(t($title))?></strong></span></div>
+<header class="topbar"><div class="topbar-left"><button type="button" class="icon-button mobile-menu" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" aria-label="<?=e(t('Open navigation'))?>"><?=icon('menu')?></button><span class="breadcrumb"><?=e(t('Workspace'))?> <span>/</span> <strong><?=e(t($title))?></strong></span></div>
 <div class="topbar-actions">
 <?php if(Auth::can('patients.view')): ?><form class="global-search" method="get" action="/modules/patients"><?=icon('search')?><label class="sr-only" for="global-search"><?=e(t('Search patients'))?></label><input id="global-search" name="q" maxlength="150" placeholder="<?=e(t('Search patients'))?>" autocomplete="off"><kbd>↵</kbd></form><?php endif; ?>
 <form method="post" action="/locale" class="locale-form"><?=csrf()?><label class="sr-only" for="locale">Language</label><select name="locale" id="locale" aria-label="Language"><option value="en" <?=I18n::locale()==='en'?'selected':''?>>EN</option><option value="fa" <?=I18n::locale()==='fa'?'selected':''?>>دری</option><option value="ps" <?=I18n::locale()==='ps'?'selected':''?>>پښتو</option></select><button type="submit" class="icon-button" aria-label="<?=e(t('Change language'))?>"><?=icon('check')?></button></form>
 <form method="post" action="/logout"><?=csrf()?><button class="icon-button" aria-label="<?=e(t('Sign out'))?>" title="<?=e(t('Sign out'))?>"><?=icon('logout')?></button></form>
 </div></header>
 <main id="main" class="main" tabindex="-1">
+<?php if(Auth::can('patients.view')): ?><form class="mobile-patient-search" method="get" action="/modules/patients"><div class="search-input"><?=icon('search')?><label class="sr-only" for="mobile-patient-query"><?=e(t('Search patients'))?></label><input id="mobile-patient-query" name="q" maxlength="150" placeholder="<?=e(t('Search patients'))?>" autocomplete="off"></div><button type="submit" class="button"><?=e(t('Search'))?></button></form><?php endif; ?>
 <div class="demo-strip"><span class="demo-label"><?=env('DEMO_MODE')==='true'?'TRAINING':'EVALUATION'?></span><span><?=env('DEMO_MODE')==='true'?e(t('Synthetic training records')):'Use synthetic data only'?> · Not validated for live clinical use</span><span class="demo-end">Asia/Kabul · AFN</span></div>
 <?php if($errors): ?><div class="notice error" role="alert"><strong>Please review the following:</strong><ul><?php foreach($errors as $error): ?><li><?=e($error)?></li><?php endforeach; ?></ul></div><?php endif; ?>
 <?php if($flash): ?><div class="toast" role="status" data-toast><?=icon('check')?><span><?=e($flash)?></span><button class="icon-button" data-dismiss-toast aria-label="Dismiss notification">×</button></div><?php endif; ?>
 <?=$content?>
-<footer class="footer"><span>Sehat HMIS <span class="footer-dot">·</span> Connected care, considered.</span><span>Local evaluation build · v0.1.0</span></footer>
+<footer class="footer"><span>Sehat HMIS <span class="footer-dot">·</span> Connected care, considered.</span><span>Local evaluation build · HCI stage 2</span></footer>
 </main>
 </div>
 </body></html>
