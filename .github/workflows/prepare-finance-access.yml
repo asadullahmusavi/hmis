@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 0
           persist-credentials: false
       - name: Reconstruct verified candidate while preserving the latest theme
         env:
@@ -38,10 +38,9 @@ jobs:
         run: |
           python3 - <<'PY'
           import base64, hashlib, json, lzma, os, pathlib, subprocess
-          def git(*args):
-              return subprocess.check_output(['git',*args],text=True).strip()
+          def git(*args):return subprocess.check_output(['git',*args],text=True).strip()
           theme='cc67bbb8b0060923f75c1150855a6dbb6a2d0f38'
-          assert git('rev-parse','HEAD^') == theme, 'Unexpected base: review before retrying'
+          assert git('diff','--name-only',theme,'HEAD').splitlines()==['.github/workflows/prepare-finance-access.yml'], 'Application base changed: inspect before retrying'
           def blob(sha):
               obj=json.loads(subprocess.check_output(['gh','api',f'repos/{os.environ["GH_REPO"]}/git/blobs/{sha}']))
               block=base64.b64decode(obj['content'])
@@ -52,8 +51,7 @@ jobs:
           assert hashlib.sha256(patch).hexdigest()=='c0b4e4a85e8de664b5d104cbc6d7388123a20dab99dbf6af03803b048a8e1e7b'
           pathlib.Path('.git/finance-access.patch').write_bytes(patch)
           subprocess.run(['git','apply','--3way','--index','--unidiff-zero','.git/finance-access.patch'])
-          conflicts=git('diff','--name-only','--diff-filter=U').splitlines()
-          assert conflicts==['resources/views/layout.php'], 'Unexpected conflict: stop without publishing'
+          assert git('diff','--name-only','--diff-filter=U').splitlines()==['resources/views/layout.php'], 'Unexpected conflict: stop without publishing'
           p=pathlib.Path('resources/views/layout.php');s=p.read_text()
           assert s.count('<<<<<<< ours\n')==s.count('=======\n')==s.count('>>>>>>> theirs\n')==1
           begin=s.index('<<<<<<< ours\n');middle=s.index('=======\n',begin);end=s.index('>>>>>>> theirs\n',middle)
@@ -70,10 +68,10 @@ jobs:
           subprocess.run(['git','apply','--index','.git/theme-refinements.patch'],check=True)
           subprocess.run(['git','rm','.github/workflows/prepare-finance-access.yml'],check=True)
           assert not git('diff','--name-only','--diff-filter=U')
-          protected=['docs/DESIGN-SYSTEM.md','public/assets/cmyk.css','public/assets/workspace.css','public/assets/favicon.svg','resources/views/dashboard.php','resources/views/guest.php','resources/views/bed-board.php','tests/browser_layout.py','tests/http_smoke.py']
-          assert not git('diff','--cached','--name-only',theme,'--',*protected), 'Latest design changed unexpectedly'
+          protected=['docs/DESIGN-SYSTEM.md','public/assets/cmyk.css','public/assets/workspace.css','public/assets/favicon.svg','resources/views/dashboard.php','resources/views/guest.php','resources/views/bed-board.php','tests/browser_layout.py','tests/http_smoke.py','database/002_finance.sqlite.sql']
+          assert not git('diff','--cached','--name-only',theme,'--',*protected), 'Existing design or schema changed unexpectedly'
           subprocess.run(['git','diff','--cached','--check'],check=True)
-          assert git('write-tree')=='b9c70a719c0d7066bdc1b78e926bb53beed2050d', 'Candidate differs from the locally reviewed tree'
+          assert git('write-tree')=='b13b065017c687d49dfe7ff84c25b5473806c139', 'Candidate differs from the reviewed complete tree'
           PY
       - name: Install native SQLite and MariaDB runtimes
         run: |
@@ -122,7 +120,7 @@ jobs:
           request={'base_tree':git('rev-parse','HEAD^{tree}'),'tree':entries}
           pathlib.Path('.git/tree-request.json').write_text(json.dumps(request))
           tree=json.loads(subprocess.check_output(['gh','api','--method','POST',f'repos/{os.environ["GH_REPO"]}/git/trees','--input','.git/tree-request.json']))['sha']
-          assert tree==git('write-tree')=='b9c70a719c0d7066bdc1b78e926bb53beed2050d'
+          assert tree==git('write-tree')=='b13b065017c687d49dfe7ff84c25b5473806c139'
           receipt={'base':git('rev-parse','HEAD'),'tree':tree,'preserved_theme':'cc67bbb8b0060923f75c1150855a6dbb6a2d0f38','branch_updated':False}
           pathlib.Path('candidate-receipt.json').write_text(json.dumps(receipt,indent=2))
           subprocess.run(['git','archive','--format=tar.gz','--output=candidate-source.tar.gz',tree],check=True)
