@@ -183,7 +183,7 @@ final class HospitalController {
     }
     public function action(string $key,int $id,string $action): void {
         try {$this->service->action($key,$id,$action,$_POST);$_SESSION['flash']='Workflow updated successfully.';}
-        catch(ValidationException $e) {$_SESSION['errors']=$e->errors;$_SESSION['old']=$_POST;}
+        catch(ValidationException $e) {$_SESSION['errors']=$e->errors;$_SESSION['old']=array_replace($_POST,['_workflow_action'=>$action]);}
         redirect('/modules/'.$key.'/'.$id);
     }
     public function references(): void {
