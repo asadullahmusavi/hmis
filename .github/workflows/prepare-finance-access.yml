@@ -1,0 +1,164 @@
+name: Validate finance and access candidate
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/prepare-finance-access.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: isolated-ci-root
+          MARIADB_DATABASE: hmis_accounting_test
+          MARIADB_USER: hmis_test
+          MARIADB_PASSWORD: isolated-ci-finance
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Reconstruct verified candidate while preserving the latest theme
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, lzma, os, pathlib, subprocess
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True).strip()
+          theme='cc67bbb8b0060923f75c1150855a6dbb6a2d0f38'
+          assert git('rev-parse','HEAD^') == theme, 'Unexpected base: review before retrying'
+          def blob(sha):
+              obj=json.loads(subprocess.check_output(['gh','api',f'repos/{os.environ["GH_REPO"]}/git/blobs/{sha}']))
+              block=base64.b64decode(obj['content'])
+              assert hashlib.sha1(b'blob '+str(len(block)).encode()+b'\0'+block).hexdigest()==sha
+              return block
+          chunks=['a0cda523f1d946a63eaf4f5d68cd3ebb5bd7f768','770085baf927ffec0398d73982f91532c1c83c19','676b9d2568df03e895ba7a4b0c2d3bd04c7798ca','09c0fa2976cb568681777bf5e80ce3a86cdedd38']
+          patch=lzma.decompress(b''.join(blob(sha) for sha in chunks))
+          assert hashlib.sha256(patch).hexdigest()=='c0b4e4a85e8de664b5d104cbc6d7388123a20dab99dbf6af03803b048a8e1e7b'
+          pathlib.Path('.git/finance-access.patch').write_bytes(patch)
+          subprocess.run(['git','apply','--3way','--index','--unidiff-zero','.git/finance-access.patch'])
+          conflicts=git('diff','--name-only','--diff-filter=U').splitlines()
+          assert conflicts==['resources/views/layout.php'], 'Unexpected conflict: stop without publishing'
+          p=pathlib.Path('resources/views/layout.php');s=p.read_text()
+          assert s.count('<<<<<<< ours\n')==s.count('=======\n')==s.count('>>>>>>> theirs\n')==1
+          begin=s.index('<<<<<<< ours\n');middle=s.index('=======\n',begin);end=s.index('>>>>>>> theirs\n',middle)
+          ours=s[begin+len('<<<<<<< ours\n'):middle]
+          assert ours.startswith('<head>') and '/assets/cmyk.css?v=1' in ours
+          marker='<link rel="stylesheet" href="/assets/cmyk.css?v=1">'
+          addition="<?php if(in_array($active,['users','roles','audit'],true)): ?><link rel=\"stylesheet\" href=\"/assets/access.css?v=1\"><?php endif; ?>"
+          ours=ours.replace(marker,addition+marker).replace('/assets/finance.css?v=2','/assets/finance.css?v=3')
+          p.write_text(s[:begin]+ours+s[end+len('>>>>>>> theirs\n'):])
+          subprocess.run(['git','add','resources/views/layout.php'],check=True)
+          extra=lzma.decompress(blob('11255c893514c55ed7a90bb3693099cf84e8bd82'))
+          assert hashlib.sha256(extra).hexdigest()=='2bff5c8e04342f0f477a93fcb5db2c237d3367cac33b613733f9cf57910e8307'
+          pathlib.Path('.git/theme-refinements.patch').write_bytes(extra)
+          subprocess.run(['git','apply','--index','.git/theme-refinements.patch'],check=True)
+          subprocess.run(['git','rm','.github/workflows/prepare-finance-access.yml'],check=True)
+          assert not git('diff','--name-only','--diff-filter=U')
+          protected=['docs/DESIGN-SYSTEM.md','public/assets/cmyk.css','public/assets/workspace.css','public/assets/favicon.svg','resources/views/dashboard.php','resources/views/guest.php','resources/views/bed-board.php','tests/browser_layout.py','tests/http_smoke.py']
+          assert not git('diff','--cached','--name-only',theme,'--',*protected), 'Latest design changed unexpectedly'
+          subprocess.run(['git','diff','--cached','--check'],check=True)
+          assert git('write-tree')=='b9c70a719c0d7066bdc1b78e926bb53beed2050d', 'Candidate differs from the locally reviewed tree'
+          PY
+      - name: Install native SQLite and MariaDB runtimes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php-cli php-sqlite3 php-mysql
+      - name: PHP and JavaScript syntax
+        run: |
+          find app config database public resources scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
+          node --check public/assets/app.js
+          node --check public/assets/finance.js
+      - name: Installer, domain and access checks on native SQLite
+        run: |
+          php tests/installer_credentials.php
+          php tests/run.php
+          php tests/accounting.php
+          php tests/access.php
+      - name: Actual HTTP permission and finance regression
+        run: |
+          python3 tests/http_smoke.py
+          python3 tests/accounting_http.py
+          python3 tests/access_http.py
+      - name: Accounting and additive role migration on MariaDB
+        env:
+          HMIS_FINANCE_TEST_MYSQL: '1'
+          DB_HOST: '127.0.0.1'
+          DB_PORT: ${{ job.services.mariadb.ports[3306] }}
+          DB_DATABASE: hmis_accounting_test
+          DB_USERNAME: hmis_test
+          DB_PASSWORD: isolated-ci-finance
+        run: php tests/accounting.php
+      - name: Save tested tree object without moving any branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess
+          def git(*args):return subprocess.check_output(['git',*args]).decode().strip()
+          subprocess.run(['git','diff','--exit-code'],check=True)
+          entries=[]
+          for path in git('diff','--cached','--name-only').splitlines():
+              e={'path':path,'mode':'100644','type':'blob'}
+              if not pathlib.Path(path).exists():e['sha']=None
+              else:e['content']=subprocess.check_output(['git','show',':'+path]).decode('utf-8')
+              entries.append(e)
+          request={'base_tree':git('rev-parse','HEAD^{tree}'),'tree':entries}
+          pathlib.Path('.git/tree-request.json').write_text(json.dumps(request))
+          tree=json.loads(subprocess.check_output(['gh','api','--method','POST',f'repos/{os.environ["GH_REPO"]}/git/trees','--input','.git/tree-request.json']))['sha']
+          assert tree==git('write-tree')=='b9c70a719c0d7066bdc1b78e926bb53beed2050d'
+          receipt={'base':git('rev-parse','HEAD'),'tree':tree,'preserved_theme':'cc67bbb8b0060923f75c1150855a6dbb6a2d0f38','branch_updated':False}
+          pathlib.Path('candidate-receipt.json').write_text(json.dumps(receipt,indent=2))
+          subprocess.run(['git','archive','--format=tar.gz','--output=candidate-source.tar.gz',tree],check=True)
+          print(json.dumps(receipt))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finance-access-candidate
+          path: |
+            candidate-source.tar.gz
+            candidate-receipt.json
+          retention-days: 1
+          if-no-files-found: error
+  windows-recovery:
+    needs: candidate
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: finance-access-candidate
+      - name: Extract exact candidate
+        shell: powershell
+        run: |
+          tar -xzf candidate-source.tar.gz
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate extraction failed.' }
+      - name: Parse scripts on Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-ChildItem scripts -Filter *.ps1 | ForEach-Object {
+              $Tokens = $null; $Errors = $null
+              $null = [System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$Tokens,[ref]$Errors)
+              if ($Errors.Count -gt 0) { throw ($Errors | Out-String) }
+              Write-Host "Syntax OK: $($_.Name)"
+          }
+      - name: Hidden confirmation and Unicode stdin runtime check
+        shell: powershell
+        run: .\tests\windows-recovery.ps1
