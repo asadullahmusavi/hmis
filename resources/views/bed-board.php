@@ -19,51 +19,109 @@ $transferUrl = static function (array $source, ?array $target = null): string {
     return '/bed-board?'.http_build_query($query).'#transfer-workspace';
 };
 ?>
-<section class="page-heading board-heading">
+<?php
+// All counts and card statuses use the same authoritative snapshot. The
+// visual map is grouped by registered ward, not a physical room blueprint.
+$stateOrder=['occupied','available','cleaning','out_of_service','unavailable'];
+$wardStats=[];
+$visibleByWard=[];
+$visibleCount=0;
+$matches=static function(array $bed,string $query,string $wardName): bool {
+    if($query==='') return true;
+    $text=$bed['label'].' '.$wardName;
+    // Patient names and MRNs exist here only when the service grants access.
+    if(isset($bed['patient_name'])) $text.=' '.$bed['patient_name'].' '.$bed['patient_mrn'];
+    return function_exists('mb_stripos') ? mb_stripos($text,$query)!==false : stripos($text,$query)!==false;
+};
+foreach($board['wards'] as $ward) {
+    $wid=(int)$ward['id'];
+    $beds=$board['byWard'][$wid]??[];
+    $stat=array_fill_keys($stateOrder,0);
+    foreach($beds as $bed) $stat[$bed['state']]++;
+    $stat['total']=count($beds);
+    $wardStats[$wid]=$stat;
+    if($wardFilter&&$wid!==$wardFilter) continue;
+    $visibleByWard[$wid]=array_values(array_filter($beds,fn($bed)=>
+        (!$stateFilter||$bed['state']===$stateFilter)&&$matches($bed,$search,$ward['name'])
+    ));
+    $visibleCount+=count($visibleByWard[$wid]);
+}
+$selectionParams=$source?['admission'=>$source['admission_id'],'source'=>$source['id'],'version'=>$source['admission_version']]:[];
+if($target) $selectionParams['bed']=$target['id'];
+$boardParams=['ward'=>$wardFilter?:'','state'=>$stateFilter,'q'=>$search,'view'=>$boardView]+$selectionParams;
+$boardUrl=static function(array $changes=[])use($boardParams):string {
+    $query=array_filter(array_replace($boardParams,$changes),static fn($value)=>$value!==''&&$value!==null);
+    return '/bed-board'.($query?'?'.http_build_query($query):'');
+};
+?>
+<div class="capacity-workspace">
+<header class="page-heading board-heading">
     <div>
         <div class="eyebrow"><?=e(t('Care delivery'))?> / <?=e(t('Capacity management'))?></div>
-        <h1><?=e(t('Bed board'))?></h1>
-        <p><?=e(t('Monitor ward capacity, review assignments, and plan bed transfers.'))?></p>
+        <h1><?=e(t('Wards & beds'))?></h1>
+        <p>Manage bed availability, ward capacity and patient assignments in one place.</p>
     </div>
     <div class="heading-actions">
-        <a class="button" href="/modules/beds"><?=icon('grid')?><?=e(t('Bed directory'))?></a>
-        <?php if (Auth::can('admissions.view')): ?>
-            <a class="button" href="/modules/admissions?status=active"><?=icon('patients')?><?=e(t('Active admissions'))?></a>
-        <?php endif; ?>
-        <a class="button" href="/bed-board"><?=icon('clock')?><?=e(t('Refresh board'))?></a>
+        <a class="button" href="<?=e($boardUrl())?>"><?=icon('clock')?>Refresh</a>
+        <?php if ($board['canEditBed']): ?><a class="button" href="/modules/beds/create"><?=icon('plus')?>New bed</a><?php endif; ?>
         <?php if (Auth::can('admissions.write')): ?>
-            <a class="button primary" href="/modules/admissions/create"><?=icon('plus')?><?=e(t('Admit patient'))?></a>
+            <a class="button primary" href="/modules/admissions/create"><?=icon('plus')?>Admit patient</a>
         <?php endif; ?>
     </div>
-</section>
+</header>
 
-<section class="bed-summary" aria-label="<?=e(t('Bed capacity'))?>">
-    <article class="bed-metric bed-metric-total">
-        <div class="bed-metric-label"><?=icon('bed')?><?=e(t('Total beds'))?></div>
-        <strong class="numeric"><?=number_format($counts['total'])?></strong>
-        <div class="bed-occupancy">
-            <progress max="100" value="<?=$occupancy?>" aria-label="<?=e(t('Occupancy'))?>"></progress>
-            <span class="numeric"><?=$occupancy?>% <?=e(t('Occupancy'))?></span>
+<nav class="capacity-tabs" aria-label="Capacity navigation">
+    <a class="capacity-tab" href="<?=e($boardUrl(['view'=>'map']))?>" aria-current="page"><?=icon('bed')?>Bed board</a>
+    <?php if (Auth::can('wards.view')): ?><a class="capacity-tab" href="/modules/wards"><?=icon('grid')?>Ward directory</a><?php endif; ?>
+    <a class="capacity-tab" href="/modules/beds"><?=icon('file')?>Bed directory</a>
+    <?php if (Auth::can('admissions.view')): ?><a class="capacity-tab" href="/modules/admissions?status=active"><?=icon('patients')?>Admissions</a><?php endif; ?>
+</nav>
+
+<section class="panel capacity-summary" aria-label="Hospital bed capacity">
+    <article class="capacity-total">
+        <div class="capacity-summary-label"><?=icon('bed')?>Total beds</div>
+        <div class="capacity-total-body">
+            <div><strong class="capacity-big numeric"><?=number_format($counts['total'])?></strong><small><?=$counts['occupied']?> in use</small></div>
+            <svg class="capacity-ring" viewBox="0 0 74 74" role="img" aria-label="<?=e($occupancy.'% occupied')?>">
+                <circle cx="37" cy="37" r="30" fill="none" stroke="#edf1f6" stroke-width="6"/>
+                <?php if($occupancy>0): ?><circle cx="37" cy="37" r="30" fill="none" stroke="#34588d" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="<?=$occupancy?> 100" transform="rotate(-90 37 37)"/><?php endif; ?>
+                <text x="37" y="35" text-anchor="middle" class="capacity-ring-number"><?=$occupancy?>%</text>
+                <text x="37" y="46" text-anchor="middle" class="capacity-ring-label">In use</text>
+            </svg>
         </div>
     </article>
     <?php foreach (['available','occupied','cleaning','out_of_service',...($counts['unavailable']?['unavailable']:[])] as $state): ?>
-        <?php $amount=$counts[$state]; ?>
-        <a class="bed-metric bed-metric-<?=e($state)?>" href="/bed-board?state=<?=e($state)?>"
-            <?=$stateFilter===$state?'aria-current="true"':''?>>
-            <div class="bed-metric-label"><span class="bed-state-dot"></span><?=e(t($stateLabels[$state]))?></div>
-            <strong class="numeric"><?=number_format($amount)?></strong>
-            <span class="bed-metric-foot"><?=e(t('View beds'))?> <?=icon('arrow')?></span>
+        <a class="capacity-stat bed-state-<?=e($state)?>" href="<?=e($boardUrl(['state'=>$stateFilter===$state?'':$state,'ward'=>'','q'=>'']))?>" <?=$stateFilter===$state?'aria-current="true"':''?>>
+            <div class="capacity-summary-label"><span class="bed-state-dot"></span><?=e($stateLabels[$state])?></div>
+            <strong class="capacity-big numeric"><?=number_format($counts[$state])?></strong>
+            <span class="capacity-stat-foot"><?= $counts['total']?round(100*$counts[$state]/$counts['total']):0 ?>% of all beds <?=icon('chevron')?></span>
         </a>
     <?php endforeach; ?>
 </section>
-
-<div class="board-meta">
-    <span><?=icon('clock')?> <?=e(t('Snapshot at'))?> <time dir="ltr"><?=e(date('H:i:s'))?></time> · <?=e(t('Kabul time'))?></span>
-    <span><?=icon('shield')?> <?=e(t('Availability is checked again when a transfer is saved.'))?></span>
+<div class="board-meta capacity-meta">
+    <span><?=icon('clock')?> Snapshot at <time dir="ltr"><?=e(date('H:i:s'))?></time> · Kabul time</span>
+    <span><?=icon('shield')?> <?=$board['canTransfer']?'Availability is rechecked before every transfer.':'Read-only access for your role.'?></span>
 </div>
 
-<?php if (!$board['canTransfer']): ?>
-    <div class="notice info"><?=e(t('This is a read-only board for your role.'))?></div>
+<?php if($board['wards']): ?>
+<section class="ward-navigator" aria-label="Choose ward">
+    <header class="ward-nav-heading"><h2>Ward overview <span><?=count($board['wards'])?></span></h2><a class="text-link" href="<?=e($boardUrl(['ward'=>'','state'=>'','q'=>'']))?>">All wards <?=icon('chevron')?></a></header>
+    <div class="ward-nav-grid">
+        <?php foreach($board['wards'] as $ward):
+            $wid=(int)$ward['id'];$w=$wardStats[$wid];$pct=$w['total']?(int)round(100*$w['occupied']/$w['total']):0; ?>
+            <a class="ward-nav-card" href="<?=e($boardUrl(['ward'=>$wardFilter===$wid?'':$wid,'state'=>'','q'=>'']))?>" <?=$wardFilter===$wid?'aria-current="true"':''?>>
+                <div class="ward-nav-top"><span class="ward-nav-icon"><?=icon('bed')?></span><span class="ward-nav-title"><strong dir="auto"><?=e($ward['name'])?></strong><small>Floor <?=e($ward['floor'])?> · <?=$w['total']?> beds</small></span><?=icon('chevron')?></div>
+                <svg class="ward-segment-bar" viewBox="0 0 100 5" preserveAspectRatio="none" role="img" aria-label="<?=e($w['occupied'].' occupied, '.$w['available'].' available, '.$w['cleaning'].' cleaning, '.($w['out_of_service']+$w['unavailable']).' unavailable')?>">
+                    <rect x="0" y="0" width="100" height="5" rx="1" class="ward-segment-track"/>
+                    <?php $offset=0;foreach($stateOrder as $state):$width=$w['total']?100*$w[$state]/$w['total']:0;if($width>0): ?>
+                        <rect x="<?=e($offset)?>" y="0" width="<?=e($width)?>" height="5" class="ward-segment-<?=e($state)?>"/>
+                    <?php endif;$offset+=$width;endforeach; ?>
+                </svg>
+                <div class="ward-nav-foot"><span><i class="legend-available"></i><b><?=$w['available']?></b> available</span><span class="numeric"><?=$pct?>% occupied</span></div>
+            </a>
+        <?php endforeach; ?>
+    </div>
+</section>
 <?php endif; ?>
 
 <?php if ($selectionError): ?>
@@ -71,7 +129,11 @@ $transferUrl = static function (array $source, ?array $target = null): string {
 <?php endif; ?>
 
 <?php if ($board['canTransfer']): ?>
-<section class="panel transfer-workspace" data-transfer-mode="<?=$target?'review':($source?'select':'idle')?>" id="transfer-workspace" aria-labelledby="transfer-heading">
+<?php if(!$source): ?>
+<details class="panel transfer-workspace transfer-disclosure" id="transfer-workspace" data-transfer-mode="idle">
+    <summary class="transfer-summary"><span class="transfer-summary-icon"><?=icon('arrow')?></span><span><strong>Transfer a patient</strong><small>Choose a patient and destination without dragging.</small></span><span class="transfer-summary-action">Start transfer <?=icon('chevron')?></span></summary>
+<?php else: ?>
+<section class="panel transfer-workspace" data-transfer-mode="<?=$target?'review':'select'?>" id="transfer-workspace" aria-labelledby="transfer-heading">
     <div class="transfer-heading">
         <span class="icon-tile teal"><?=icon('bed')?></span>
         <div>
@@ -85,9 +147,10 @@ $transferUrl = static function (array $source, ?array $target = null): string {
         <li class="<?=$target?'step-done':($source?'step-current':'')?>" <?=$source&&!$target?'aria-current="step"':''?>><span>2</span><?=e(t('Select destination'))?></li>
         <li class="<?=$target?'step-current':''?>" <?=$target?'aria-current="step"':''?>><span>3</span><?=e(t('Review transfer'))?></li>
     </ol>
+<?php endif; ?>
     <?php if (!$source): ?>
         <div class="transfer-body">
-            <p><?=e(t('Drag an occupied bed card onto an available bed, or select Transfer on the occupied bed. No record changes until you confirm.'))?></p>
+            <p>Select an active admission below. A transfer is recorded only after you review the destination and confirm.</p>
             <form method="get" action="/bed-board#transfer-workspace" class="board-select-form">
                 <div class="field">
                     <label for="source-admission"><?=e(t('Select patient'))?></label>
@@ -158,15 +221,20 @@ $transferUrl = static function (array $source, ?array $target = null): string {
             </form>
         </div>
     <?php endif; ?>
-</section>
+<?php if(!$source): ?></details><?php else: ?></section><?php endif; ?>
 <?php endif; ?>
 
 <section class="panel board-filters" aria-label="<?=e(t('Filter beds'))?>">
-    <div>
-        <h2><?=e(t('Ward layout'))?></h2>
-        <p class="muted"><?=e(t('Bed status is indicated by text and color.'))?></p>
+    <div class="board-filter-heading">
+        <div><h2>Bed map <span class="bed-count"><?=$visibleCount?> / <?=$counts['total']?></span></h2><p class="muted"><?=$board['canTransfer']?'Drag an occupied bed onto an available bed, or use Transfer.':'Review current bed assignments and availability.'?></p></div>
+        <nav class="view-switch bed-view-switch" aria-label="Bed display">
+            <a href="<?=e($boardUrl(['view'=>'map']))?>" <?=$boardView==='map'?'aria-current="true"':''?>><?=icon('grid')?>Map</a>
+            <a href="<?=e($boardUrl(['view'=>'list']))?>" <?=$boardView==='list'?'aria-current="true"':''?>><?=icon('file')?>List</a>
+        </nav>
     </div>
     <form method="get" action="/bed-board" class="board-filter-form">
+        <input type="hidden" name="view" value="<?=e($boardView)?>">
+        <div class="field bed-search-field"><label for="bed-query">Search</label><div class="search-input"><?=icon('search')?><input id="bed-query" name="q" type="search" maxlength="120" value="<?=e($search)?>" placeholder="<?=$board['canSeePatient']?'Bed, ward, patient or ID':'Bed or ward'?>" autocomplete="off"></div></div>
         <?php if ($source): ?>
             <input type="hidden" name="admission" value="<?=e($source['admission_id'])?>">
             <input type="hidden" name="source" value="<?=$source['id']?>">
@@ -183,11 +251,12 @@ $transferUrl = static function (array $source, ?array $target = null): string {
                 <?php foreach ($stateLabels as $state=>$label): ?><option value="<?=e($state)?>" <?=$stateFilter===$state?'selected':''?>><?=e(t($label))?></option><?php endforeach; ?>
             </select>
         </div>
-        <button class="button primary" type="submit"><?=e(t('Apply filters'))?></button>
+        <button class="button primary" type="submit">Apply filters</button>
+        <?php if($search!==''||$wardFilter||$stateFilter): ?><a class="button" href="<?=e($boardUrl(['ward'=>'','state'=>'','q'=>'']))?>">Clear</a><?php endif; ?>
     </form>
 </section>
 
-<div class="ward-board" data-bed-board>
+<div class="ward-board ward-board-<?=e($boardView)?>" data-bed-board>
     <p class="sr-only" aria-live="polite" data-bed-announcement></p>
     <?php $visibleWards=0; ?>
     <?php foreach ($board['wards'] as $ward): ?>
@@ -195,22 +264,25 @@ $transferUrl = static function (array $source, ?array $target = null): string {
         $wardId=(int)$ward['id'];
         if ($wardFilter && $wardId!==$wardFilter) continue;
         $allBeds=$board['byWard'][$wardId]??[];
-        $wardOccupied=count(array_filter($allBeds,fn($b)=>$b['state']==='occupied'));
-        $wardAvailable=count(array_filter($allBeds,fn($b)=>$b['state']==='available'));
-        $visible=array_values(array_filter($allBeds,fn($b)=>!$stateFilter||$b['state']===$stateFilter));
-        if ($stateFilter && !$visible) continue;
+        $w=$wardStats[$wardId];
+        $wardOccupied=$w['occupied'];
+        $wardAvailable=$w['available'];
+        $visible=$visibleByWard[$wardId]??[];
+        if (($stateFilter||$search!=='') && !$visible) continue;
         $visibleWards++;
         ?>
         <section class="panel ward-section" aria-labelledby="ward-title-<?=$wardId?>">
             <div class="ward-heading">
                 <div class="ward-heading-main"><span class="icon-tile blue"><?=icon('bed')?></span>
-                    <div><h2 id="ward-title-<?=$wardId?>"><?=e($ward['name'])?></h2><p><?=e(t('Floor'))?> <?=e($ward['floor'])?> · <?=count($allBeds)?> <?=e(t('Beds'))?></p></div>
+                    <div><h2 id="ward-title-<?=$wardId?>" dir="auto"><?=e($ward['name'])?></h2><p>Floor <?=e($ward['floor'])?> · <?=$w['total']?> beds<?php if(count($visible)!==$w['total']): ?> · <?=count($visible)?> shown<?php endif; ?></p></div>
                 </div>
-                <div class="ward-capacity">
-                    <span><strong class="numeric"><?=$wardOccupied?></strong> / <?=count($allBeds)?> <?=e(t('Occupied'))?></span>
-                    <progress max="<?=max(1,count($allBeds))?>" value="<?=$wardOccupied?>" aria-label="<?=e($ward['name'].' '.t('Occupancy'))?>"></progress>
-                    <small><?=$wardAvailable?> <?=e(t('Available'))?></small>
+                <div class="ward-header-stats">
+                    <div class="ward-header-stat"><span class="ward-stat-dot available-dot"></span><b><?=$wardAvailable?></b><span>Available</span></div>
+                    <div class="ward-header-stat"><span class="ward-stat-dot occupied-dot"></span><b><?=$wardOccupied?></b><span>Occupied</span></div>
+                    <div class="ward-header-stat"><span class="ward-stat-dot cleaning-dot"></span><b><?=$w['cleaning']?></b><span>Cleaning</span></div>
+                    <?php if($w['out_of_service']+$w['unavailable']>0): ?><div class="ward-header-stat"><span class="ward-stat-dot unavailable-dot"></span><b><?=$w['out_of_service']+$w['unavailable']?></b><span>Unavailable</span></div><?php endif; ?>
                 </div>
+                <?php if(Auth::can('beds.write')): ?><a class="button compact ward-add-bed" href="/modules/beds/create?ward_id=<?=$wardId?>"><?=icon('plus')?>Add bed</a><?php endif; ?>
             </div>
             <?php if (!$visible): ?><p class="empty-inline"><?=e(t('No beds in this ward.'))?></p><?php endif; ?>
             <div class="bed-grid">
@@ -225,20 +297,23 @@ $transferUrl = static function (array $source, ?array $target = null): string {
                         <?php if ($movable): ?>draggable="true" data-bed-drag data-admission="<?=e($bed['admission_id'])?>" data-version="<?=e($bed['admission_version'])?>"<?php endif; ?>
                         <?php if ($board['canTransfer']&&$state==='available'): ?>data-bed-drop<?php endif; ?>>
                         <div class="bed-card-top">
-                            <span class="bed-illustration"><?=icon('bed')?></span>
-                            <span class="bed-status"><span class="bed-state-dot"></span><?=e(t($stateLabels[$state]))?></span>
+                            <h3 dir="auto"><?=e($bed['label'])?></h3>
+                            <span class="bed-status"><span class="bed-state-dot"></span><?=e($stateLabels[$state])?></span>
                         </div>
-                        <h3 dir="auto"><?=e($bed['label'])?></h3>
+                        <div class="bed-art" aria-hidden="true">
+                            <?php require ROOT.'/resources/views/partials/bed-illustration.php'; ?>
+                            <?php if($movable): ?><span class="bed-grip" title="Drag bed">⠿</span><?php endif; ?>
+                        </div>
                         <?php if ($state==='occupied' && $board['canSeePatient'] && isset($bed['patient_name'])): ?>
-                            <div class="bed-patient"><strong dir="auto"><?=e($bed['patient_name'])?></strong><span class="record-code" dir="ltr"><?=e($bed['patient_mrn'])?></span></div>
+                            <div class="bed-patient bed-patient-identity"><span class="bed-patient-avatar"><?=e(initial($bed['patient_name']))?></span><span><strong dir="auto"><?=e($bed['patient_name'])?></strong><span class="record-code" dir="ltr"><?=e($bed['patient_mrn'])?></span></span></div>
                         <?php else: ?>
-                            <p class="bed-patient muted"><?=e(t(match($state){'available'=>'Ready for assignment','occupied'=>'Assigned bed','cleaning'=>'Awaiting cleaning','out_of_service'=>'Not assignable',default=>'Review operational status'}))?></p>
+                            <div class="bed-patient bed-state-copy"><strong><?=e(match($state){'available'=>'Ready for assignment','occupied'=>'Patient assigned','cleaning'=>'Awaiting cleaning','out_of_service'=>'Not assignable',default=>'Status unavailable'})?></strong><small><?=e(match($state){'available'=>'Unassigned bed','occupied'=>'Currently in use','cleaning'=>'Keep unavailable','out_of_service'=>'Review bed status',default=>'Review bed status'})?></small></div>
                         <?php endif; ?>
                         <div class="bed-card-actions">
                             <?php if ($state==='occupied' && $board['canSeeAdmission'] && !empty($bed['admission_id'])): ?>
-                                <a class="text-link" href="/modules/admissions/<?=e($bed['admission_id'])?>"><?=e(t('View record'))?></a>
+                                <a class="text-link" href="/modules/admissions/<?=e($bed['admission_id'])?>">View record<?=icon('chevron')?></a>
                             <?php else: ?>
-                                <a class="text-link" href="/modules/beds/<?=$bed['id']?>"><?=e(t('Bed details'))?></a>
+                                <a class="text-link" href="/modules/beds/<?=$bed['id']?>">Details<?=icon('chevron')?></a>
                             <?php endif; ?>
                             <?php if ($movable): ?>
                                 <a class="button compact" href="<?=e($transferUrl($bed))?>"><?=icon('arrow')?><?=e(t('Transfer'))?></a>
@@ -250,11 +325,12 @@ $transferUrl = static function (array $source, ?array $target = null): string {
                                 <a class="button compact" href="/modules/beds/<?=$bed['id']?>/edit"><?=e(t('Edit record'))?></a>
                             <?php endif; ?>
                         </div>
-                        <?php if ($movable): ?><span class="drag-help" aria-hidden="true">⠿ <?=e(t('Drag to available bed'))?></span><?php endif; ?>
+                        <?php if ($selected): ?><span class="bed-selection-label">Selected source</span><?php endif; ?>
                     </article>
                 <?php endforeach; ?>
             </div>
         </section>
     <?php endforeach; ?>
-    <?php if (!$visibleWards): ?><div class="panel empty-state"><span class="icon-tile soft"><?=icon('bed')?></span><h3><?=e(t('No matching beds'))?></h3><a class="button" href="/bed-board"><?=e(t('Clear'))?></a></div><?php endif; ?>
+    <?php if (!$visibleWards): ?><div class="panel empty-state"><span class="icon-tile soft"><?=icon('bed')?></span><h3>No matching beds</h3><p>Try another ward, status or search term.</p><a class="button" href="<?=e($boardUrl(['ward'=>'','state'=>'','q'=>'']))?>">Clear filters</a></div><?php endif; ?>
+</div>
 </div>

@@ -20,7 +20,7 @@ if($type==='money') $value=$old[$name]??(isset($row[$name.'_minor'])?number_form
 if($type==='secret') $value='';
 if(!$id && !$old && $type==='datetime-local') $value=date('Y-m-d\TH:i');
 if($type==='datetime-local' && $value) $value=date('Y-m-d\TH:i',strtotime((string)$value));
-if(!$id && !$old && isset($_GET[$name]) && (in_array($name,['patient_id','invoice_id','encounter_id'],true)||($key==='admissions'&&$name==='bed_id')) && is_string($_GET[$name]) && ctype_digit($_GET[$name])) $value=(int)$_GET[$name];
+if(!$id && !$old && isset($_GET[$name]) && (in_array($name,['patient_id','invoice_id','encounter_id'],true)||($key==='admissions'&&$name==='bed_id')||($key==='beds'&&$name==='ward_id')) && is_string($_GET[$name]) && ctype_digit($_GET[$name])) $value=(int)$_GET[$name];
 $required=$field['required']; ?>
 <div class="field <?=in_array($type,['textarea'],true)?'span-two':''?>"><label for="field-<?=e($name)?>"><?=e(t($field['label']))?><?php if($required):?> <span class="required" aria-hidden="true">*</span><?php else: ?> <span class="optional-label"><?=e(t('Optional'))?></span><?php endif; ?></label>
 <?php if($type==='textarea'): ?><textarea id="field-<?=e($name)?>" name="<?=e($name)?>" rows="4" maxlength="<?=e($field['max']??12000)?>" <?=$required?'required':''?>><?=e($value)?></textarea>

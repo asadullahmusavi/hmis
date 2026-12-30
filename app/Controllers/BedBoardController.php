@@ -28,6 +28,9 @@ final class BedBoardController
         $stateFilter = is_string($_GET['state'] ?? null) && in_array($_GET['state'], $states, true)
             ? $_GET['state'] : '';
 
+        $boardView = ($_GET['view'] ?? '') === 'list' ? 'list' : 'map';
+        $search = is_string($_GET['q'] ?? null) ? trim(substr($_GET['q'], 0, 120)) : '';
+
         $admissionId = $this->positiveId($_GET['admission'] ?? null);
         $bedId = $this->positiveId($_GET['bed'] ?? null);
         $selection = null;
@@ -54,7 +57,7 @@ final class BedBoardController
             }
         }
 
-        View::render('bed-board', compact('board','wardFilter','stateFilter','selection','selectionError') + [
+        View::render('bed-board', compact('board','wardFilter','stateFilter','boardView','search','selection','selectionError') + [
             'title'=>'Bed board', 'active'=>'bed-board',
         ]);
     }

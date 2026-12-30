@@ -103,6 +103,13 @@ def run_browser_checks(base, cookies, check):
                 !document.querySelector('[data-schedule-group="1"]').hidden;
         """)
         check("Browser schedule switches to the authorized surgery tab", bool(tab))
+        check("Browser schedule timeline positions recorded events on the grid", bool(execute("""
+            const event=document.querySelector('[data-schedule-group="1"] .timeline-event');
+            if(!event)return false;
+            const style=getComputedStyle(event);
+            return style.gridColumnStart==='9'&&style.gridColumnEnd==='span 2'&&
+                event.getBoundingClientRect().width>0;
+        """)))
 
         navigate("/bed-board")
         check("Browser bed board fits desktop and retains actual draggable cards", bool(execute("""
@@ -110,7 +117,29 @@ def run_browser_checks(base, cookies, check):
                 document.documentElement.scrollWidth<=innerWidth+2 &&
                 getComputedStyle(document.querySelector('.bed-card')).backgroundColor==='rgb(255, 255, 255)';
         """)))
+        check("Browser bed map: refined cards, real ward summary, and compact transfer selector", bool(execute("""
+            const disclosure=document.querySelector('.transfer-disclosure');
+            const art=document.querySelector('.bed-art');
+            if(!disclosure||!art)return false;
+            const closed=!disclosure.open;
+            disclosure.querySelector('summary').click();
+            const opened=disclosure.open&&document.querySelector('#source-admission').getClientRects().length>0;
+            disclosure.querySelector('summary').click();
+            return closed&&opened&&!disclosure.open&&
+                !!document.querySelector('.ward-nav-card')&&
+                getComputedStyle(art).backgroundColor!=='rgb(255, 255, 255)'&&
+                document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+        navigate("/bed-board?view=list")
+        check("Browser bed list: real illustrated rows and no horizontal page overflow", bool(execute("""
+            const list=document.querySelector('.ward-board-list .bed-card');
+            return !!list&&getComputedStyle(list).display==='grid'&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         viewport(390, 844)
+        navigate("/bed-board")
+        check("Browser mobile: bed map fits the viewport", bool(execute("""
+            return !!document.querySelector('.bed-drawing')&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         navigate("/dashboard")
         mobile = execute("""
             const c=document.querySelector('.command-center');

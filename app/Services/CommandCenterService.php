@@ -154,7 +154,7 @@ final class CommandCenterService
             [$this->today,$this->tomorrow]
         );
         $schedule=$this->db->all(
-            "SELECT a.id,a.starts_at,a.ends_at,a.status,p.name AS patient_name,
+            "SELECT a.id,a.doctor_id,a.starts_at,a.ends_at,a.status,p.name AS patient_name,
                 u.name AS clinician,d.name AS department
              FROM appointments a JOIN patients p ON p.id=a.patient_id
              JOIN users u ON u.id=a.doctor_id JOIN departments d ON d.id=a.department_id

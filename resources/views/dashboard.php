@@ -64,12 +64,13 @@ $canRegister=Auth::can('patients.write');
                         <p><?=e($metric['detail'])?></p>
                     </div>
                     <?php if ($metric['kind']==='capacity' && $capacity): ?>
-                        <?php $percent=$capacity['total']?round(100*$capacity['occupied']/$capacity['total'],1):0; ?>
-                        <svg class="metric-gauge" viewBox="0 0 100 64" role="img" aria-label="<?=e($capacity['available'].' '.t('Available beds'))?>">
-                            <path d="M10 54 A40 40 0 0 1 90 54" pathLength="100" fill="none" stroke="#e4eaf2" stroke-width="9" stroke-linecap="round"/>
-                            <?php if($percent>0): ?><path d="M10 54 A40 40 0 0 1 90 54" pathLength="100" fill="none" stroke="#365b96" stroke-width="9" stroke-linecap="round" stroke-dasharray="<?=e($percent)?> 100"/><?php endif; ?>
-                            <text x="50" y="45" text-anchor="middle" class="gauge-value"><?=number_format($capacity['available'])?></text>
-                            <text x="50" y="56" text-anchor="middle" class="gauge-label"><?=e(t('Available'))?></text>
+                        <?php $percent=$capacity['total']?round(100*$capacity['occupied']/$capacity['total'],1):0; $segments=16; ?>
+                        <svg class="metric-gauge segmented-gauge" viewBox="0 0 108 70" role="img" aria-label="<?=e($percent.'% occupied; '.$capacity['available'].' available beds')?>">
+                            <?php for($i=0;$i<$segments;$i++):$angle=pi()+($i+.5)*pi()/$segments;$x1=54+36*cos($angle);$y1=59+36*sin($angle);$x2=54+46*cos($angle);$y2=59+46*sin($angle); ?>
+                                <line x1="<?=round($x1,2)?>" y1="<?=round($y1,2)?>" x2="<?=round($x2,2)?>" y2="<?=round($y2,2)?>" stroke="<?=$i<round($segments*$percent/100)?'#365b96':'#e2e8f0'?>" stroke-width="5" stroke-linecap="round"/>
+                            <?php endfor; ?>
+                            <text x="54" y="47" text-anchor="middle" class="gauge-value"><?=number_format($capacity['available'])?></text>
+                            <text x="54" y="59" text-anchor="middle" class="gauge-label">AVAILABLE</text>
                         </svg>
                     <?php elseif ($metric['kind']==='appointments' && $appointments): ?>
                         <div class="metric-breakdown">
@@ -104,15 +105,20 @@ $canRegister=Auth::can('patients.write');
                         <span><i class="legend-cleaning"></i><?=e(t('Cleaning'))?></span>
                         <?php if ($capacity['other']): ?><span><i class="legend-other"></i><?=e(t('Unavailable'))?></span><?php endif; ?>
                     </div>
-                    <div class="ward-preview-list">
-                        <?php foreach (array_slice($capacity['wards'],0,5) as $ward): ?>
-                            <a class="ward-preview" href="/bed-board?ward=<?=$ward['id']?>">
-                                <div><strong dir="auto"><?=e($ward['name'])?></strong><small><?=$ward['available']?> <?=e(t('Available'))?></small></div>
-                                <progress max="<?=max(1,$ward['total'])?>" value="<?=$ward['occupied']?>" aria-label="<?=e($ward['name'].' '.t('Occupancy'))?>"></progress>
-                                <span class="numeric"><?=$ward['occupied']?>/<?=$ward['total']?></span>
+                    <div class="ward-chart-heading"><span>Ward occupancy</span><a class="text-link" href="/bed-board">Bed map <?=icon('chevron')?></a></div>
+                    <div class="ward-column-chart">
+                        <?php foreach (array_slice($capacity['wards'],0,5) as $ward):
+                            $percent=$ward['total']?round(100*$ward['occupied']/$ward['total']):0;
+                            $filled=$ward['total']?(int)round(12*$ward['occupied']/$ward['total']):0; ?>
+                            <a class="ward-column" href="/bed-board?ward=<?=$ward['id']?>" aria-label="<?=e($ward['name'].': '.$percent.'% occupied, '.$ward['available'].' beds available')?>">
+                                <strong class="ward-column-value numeric"><?=$percent?>%</strong>
+                                <svg class="ward-column-bars" viewBox="0 0 24 76" aria-hidden="true">
+                                    <?php for($i=0;$i<12;$i++): ?><rect x="3" y="<?=2+$i*6?>" width="18" height="3.5" rx="1.1" fill="<?=$i>=12-$filled?'#5b7eaf':'#e5eaf1'?>"/><?php endfor; ?>
+                                </svg>
+                                <strong class="ward-column-name" dir="auto"><?=e($ward['name'])?></strong><small><?=$ward['available']?> free</small>
                             </a>
                         <?php endforeach; ?>
-                        <?php if (!$capacity['wards']): ?><p class="command-empty"><?=e(t('No wards recorded yet.'))?></p><?php endif; ?>
+                        <?php if (!$capacity['wards']): ?><p class="command-empty">No wards recorded yet.</p><?php endif; ?>
                     </div>
                 </div>
             </section>
@@ -151,14 +157,10 @@ $canRegister=Auth::can('patients.write');
                     <?php $tab=0;foreach($scheduleGroups as $label=>$entries): ?>
                         <div class="schedule-list" data-schedule-group="<?=$tab++?>">
                             <h3 class="schedule-group-label"><?=e(t($label))?></h3>
-                            <?php foreach($entries as $entry): ?>
-                                <?php $isSurgery=isset($entry['procedure_name']);$route=$isSurgery?'surgeries':'appointments'; ?>
-                                <a class="schedule-event <?=$isSurgery?'surgery-event':''?>" href="/modules/<?=$route?>/<?=$entry['id']?>">
-                                    <span class="event-time numeric" dir="ltr"><?=e(date('H:i',strtotime($entry['starts_at'])))?><small><?=e(date('H:i',strtotime($entry['ends_at'])))?></small></span>
-                                    <span class="event-block"><strong dir="auto"><?=e($isSurgery?$entry['procedure_name']:$entry['patient_name'])?></strong><small dir="auto"><?=e($isSurgery?$entry['theatre']:$entry['department'])?> · <?=e(t(ucwords(str_replace('_',' ',$entry['status']))))?></small></span>
-                                </a>
-                            <?php endforeach; ?>
-                            <?php if(!$entries): ?><p class="command-empty"><?=e(t('Nothing scheduled for today.'))?></p><?php endif; ?>
+                            <?php
+                            $isSurgery=$label==='Surgery schedule';
+                            require ROOT.'/resources/views/partials/schedule-timeline.php';
+                            ?>
                             <a class="text-link schedule-more" href="<?=$label==='Appointments'?'/modules/appointments?today=1':'/modules/surgeries'?>"><?=e(t($label))?> <?=icon('arrow')?></a>
                         </div>
                     <?php endforeach; ?>

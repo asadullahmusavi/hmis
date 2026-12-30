@@ -51,3 +51,24 @@ is based on the supplied reference, not a pixel-for-pixel copy. A real
 browser on the target Windows/XAMPP environment, complete localization,
 assistive-technology testing, MariaDB concurrency and clinical production
 validation remain required. No schema changes or reseeding are necessary.
+
+
+## Refined capacity workspace
+
+The ward board uses a dedicated white capacity strip, a segmented ward
+navigator, top-view bed SVG symbols, status chips, identity rows, and compact
+actions. Its map and list views use the same permission-scoped bed snapshot.
+Ward, status, and search filters are server-rendered; patient names and
+identifiers are searchable only when authorized. The map is schematic, not
+an architectural floor plan. The optional transfer selector is a native
+disclosure; drag/drop still requires the existing reviewed POST workflow.
+Dashboard occupancy uses segmented illustrations and a compact ward chart
+based on recorded assignments. No database changes are needed.
+
+
+The schedule panel now uses a real resource-based time grid for the displayed
+appointment and surgery previews, with a wider column matching the reference.
+Each recorded event is linked to its source record. Exact times are available
+in the expandable agenda, with 15-minute rounding used only for the visual
+bar geometry. Overlapping visual intervals are separated into lanes. The
+timeline scrolls internally rather than overflowing the mobile page.
