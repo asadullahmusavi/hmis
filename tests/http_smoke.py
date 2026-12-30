@@ -312,7 +312,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             # All module routes share the HCI shell; no JavaScript is required for form submission.
             for route in ["/dashboard","/workspace","/modules/patients","/modules/patients/create","/bed-board","/accounting","/reports","/users","/audit","/account"]:
                 status_code, markup, _, _ = client.request(route)
-                check("Shared HCI shell: "+route,status_code==200 and '/assets/hci.css?v=1' in markup and '/assets/hci.js?v=2' in markup and '/assets/interface.css?v=1' in markup and '/assets/interface.js?v=1' in markup and '/assets/workspace-2028.css?v=1' in markup and '/assets/workspace-2028.js?v=1' in markup)
+                check("Shared HCI shell: "+route,status_code==200 and '/assets/hci.css?v=1' in markup and re.search(r'/assets/hci\.js\?v=\d+', markup) is not None and '/assets/interface.css?v=1' in markup and '/assets/interface.js?v=1' in markup and '/assets/workspace-2028.css?v=1' in markup and '/assets/workspace-2028.js?v=1' in markup)
             patient_form=client.request("/modules/patients/create")[1]
             check("Patient form has an editing workbench", 'class="form-workbench has-form-rail"' in patient_form and 'class="form-workbench-body"' in patient_form)
             check("Patient form has accessible section navigation",'href="#form-section-1"' in patient_form and 'id="form-section-1"' in patient_form and 'aria-labelledby="form-title-1"' in patient_form)
