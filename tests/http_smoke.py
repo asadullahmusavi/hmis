@@ -336,10 +336,13 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             conn.commit()
             lab_preview=lab.request("/printing/document/lab/1")
             check("Unreleased diagnostic print omits preliminary findings",lab_preview[0]==200 and "NOT RELEASED" in lab_preview[1] and "PRELIMINARY PRIVATE TEST" not in lab_preview[1])
+            failed_result=lab.request("/modules/labs/1/result",{**lab.form("/modules/labs/1"),"result_text":"","units":"Synthetic units","reference_range":"Synthetic range","result_flag":"critical"})
+            check("Rejected lab result preserves manual flag and entered fields without saving",failed_result[0]==200 and re.search(r'<option value="critical"\s+selected[^>]*>',failed_result[1]) is not None and 'value="Synthetic units"' in failed_result[1] and 'value="Synthetic range"' in failed_result[1] and scalar("SELECT status FROM lab_orders WHERE id=1")=="ordered")
             check("Health data remains restricted on print routes",lab.request("/printing/document/vitals/1")[0]==403)
             check("Operational report can be printed",client.request("/reports?print=1")[0]==200 and "Hospital summary report" in client.request("/reports?print=1")[1])
             staff_page=client.request("/modules/staff?department_id=1")
             check("Staff directory uses stored staff and department filters",staff_page[0]==200 and "clinical-staff-card" in staff_page[1] and "Synthetic staff profile" in staff_page[1])
+            check("Staff employment overview is on staff page, not dashboard", "clinical-coverage-row" in staff_page[1] and "clinical-coverage-row" not in client.request("/dashboard")[1])
             check("Staff search includes job title", "Synthetic staff profile" in client.request("/modules/staff?q=Test+clinician")[1])
             check("Staff workspace denies clinical-only lab account",lab.request("/modules/staff")[0]==403)
             diagnostics_page=lab.request("/modules/labs?q=Synthetic+diagnostic&priority=urgent")
@@ -352,7 +355,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Reference clinical health layout uses real patient observations and local illustration", health[0]==200 and "care-health-stage" in health[1] and "care-observation-column" in health[1] and "data-care-mini-plot" in health[1] and "/assets/care-anatomy.svg" in health[1] and "Illustration only" in health[1] and "care-consultations" in health[1])
             dashboard_markup=client.request("/dashboard")[1]
             check("Operational dashboard excludes anatomy and keeps summary, schedule and queues", "care-anatomy.svg" not in dashboard_markup and "care-dashboard-stage" not in dashboard_markup and 'id="hospital-summary"' in dashboard_markup and 'id="daily-operations"' in dashboard_markup and 'id="work-queues"' in dashboard_markup)
-            check("All authenticated modules use the iOS workspace and stable navigation state", all('/assets/ios-workspace.css?v=1' in client.request(route)[1] and '/assets/sidebar-state.js?v=1' in client.request(route)[1] and '/assets/clinical-glass.js' not in client.request(route)[1] for route in ["/dashboard","/modules/patients","/accounting","/hr","/users"]))
+            check("All authenticated modules use the iOS workspace and stable navigation state", all(re.search(r'/assets/ios-workspace\.css\?v=\d+', markup) and re.search(r'/assets/sidebar-state\.js\?v=\d+', markup) and '/assets/clinical-glass.js' not in markup for markup in (client.request(route)[1] for route in ["/dashboard","/modules/patients","/accounting","/hr","/users"])))
             check("Vitals direct route denies users without vital permission",manager.request("/modules/patients/1/health")[0]==403 and lab.request("/modules/patients/1/health")[0]==403)
             filtered=client.request("/modules/vitals?patient_id=1&q=unmatched-filter")[1]
             check("2028 ordinary filter clearing preserves patient scope",
