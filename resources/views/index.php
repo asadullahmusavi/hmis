@@ -53,7 +53,9 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
 <?php if($key==='stock'): ?><div class="notice info">Only unexpired stock is eligible for dispensing. Receipts are append-only; batch balances change through recorded dispensing.</div><?php endif; ?>
 <?php if($key==='beds'): ?><div class="notice info bed-directory-notice"><?=icon('bed')?><div><strong><?=e(t('Physical bed status'))?></strong><p><?=e(t('Directory statuses describe physical beds. Open the bed board for actual occupancy.'))?></p></div></div><?php endif; ?>
 
-<?php if($staffOverview!==null): require ROOT.'/resources/views/clinical/staff-summary.php';endif; ?>
+<?php if($staffOverview!==null): require ROOT.'/resources/views/clinical/staff-summary.php'; ?>
+<div class="staff-department-section"><?php require ROOT.'/resources/views/clinical/staff-departments.php'; ?></div>
+<?php endif; ?>
 <?php if($diagnostics!==null): require ROOT.'/resources/views/clinical/diagnostics-summary.php';endif; ?>
 
 <?php if($statuses): ?>
