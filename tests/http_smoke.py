@@ -450,7 +450,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             management=f"/patients/manage/{patient_archive}"
             check("Archive POST requires CSRF",client.request(management+"/archive",{"confirm":"1","reason":"Synthetic archive"})[0]==419)
             client.request(management+"/archive",{**client.form(management),"confirm":"1","reason":"Synthetic archive"})
-            check("Archived patients remain readable and appear in dedicated register",client.request(f"/modules/patients/{patient_archive}")[0]==200 and "HTTP-PAT-ARCH" in client.request("/modules/patients?registry=archived")[1] and "HTTP-PAT-ARCH" not in client.request("/modules/patients?q=HTTP-PAT-ARCH")[1])
+            check("Archived patients remain readable and appear in dedicated register",client.request(f"/modules/patients/{patient_archive}")[0]==200 and "HTTP-PAT-ARCH" in client.request("/modules/patients?registry=archived")[1] and f'href="/modules/patients/{patient_archive}"' not in client.request("/modules/patients?q=HTTP-PAT-ARCH")[1])
             check("Archived patient cannot open new linked-care form",client.request(f"/modules/vitals/create?patient_id={patient_archive}")[0]==422)
             client.request(management+"/reactivate",{**client.form(management),"confirm":"1","reason":"Synthetic reactivation"})
             check("Patient reactivation restores the active registry",scalar("SELECT COUNT(*) FROM patient_registry_states WHERE patient_id=?",(patient_archive,))==0 and "HTTP-PAT-ARCH" in client.request("/modules/patients?q=HTTP-PAT-ARCH")[1])
