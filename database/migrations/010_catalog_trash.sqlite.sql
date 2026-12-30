@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS record_trash (
  active_marker INTEGER NULL DEFAULT 1,
  state VARCHAR(16) NOT NULL DEFAULT 'trashed',
  snapshot_cipher TEXT NULL,
+ reason_cipher TEXT NOT NULL,
  deleted_by INTEGER NOT NULL,
  deleted_at DATETIME NOT NULL,
  retain_until DATETIME NOT NULL,
