@@ -199,6 +199,26 @@ try {
         \App\Support\AccessRoles::migrate();\App\Support\AccessRoles::migrate();
         same(\App\Support\AccessRoles::ready(),true);same((int)$db->value('SELECT COUNT(*) FROM users'),$usersBefore);
     });
+    test('Catalog Trash preserves live dependencies and original IDs on the native database driver',function()use($db,$stamp,$mysql){
+        actor('admin');
+        try{
+            \App\Support\TrashMigration::migrate();\App\Support\TrashMigration::migrate();
+            $trash=new \App\Services\TrashService();
+            $medicine=$db->insert('medicines',['name'=>'Synthetic native trash','strength'=>'test','dosage_form'=>'other','unit'=>'unit','status'=>'active','reorder_level'=>1,...$stamp]);
+            $idType=$mysql?'BIGINT UNSIGNED':'INTEGER';
+            $db->raw("CREATE TABLE trash_native_ref (medicine_id $idType NOT NULL, FOREIGN KEY(medicine_id) REFERENCES medicines(id) ON DELETE CASCADE)".($mysql?' ENGINE=InnoDB':''));
+            $db->execute('INSERT INTO trash_native_ref (medicine_id) VALUES (?)',[$medicine]);
+            $input=['_version'=>'1','confirm'=>'1','reason'=>'Native synthetic trash'];
+            rejects(fn()=>$trash->move('medicines',$medicine,$input),'referenced');
+            same((int)$db->value('SELECT COUNT(*) FROM trash_native_ref WHERE medicine_id=?',[$medicine]),1);
+            $db->raw('DROP TABLE trash_native_ref');
+            $entry=$trash->move('medicines',$medicine,$input);
+            same((int)$db->value('SELECT COUNT(*) FROM medicines WHERE id=?',[$medicine]),0);
+            same($trash->restore($entry,['confirm'=>'1','reason'=>'Native restore'])['id'],$medicine);
+            same((int)$db->value('SELECT record_version FROM medicines WHERE id=?',[$medicine]),2);
+            same($trash->listing('restored','medicines',(string)$medicine,1)['rows'][0]['reason'],'Native synthetic trash');
+        }finally{actor('accountant');}
+    });
     $reverse=$ledger->reverse($adjustment,token(['journal_date'=>$next,'evidence'=>'Subsequent-period reversal']));post($reverse);
     test('Reversal retains original and offsets in new period',function()use($ledger,$adjustment,$reverse,$end,$today,$reports,$start){same($ledger->journal($adjustment)['status'],'posted');same((int)$ledger->journal($reverse)['reversal_of'],$adjustment);same($ledger->balance(account('4000'),$end),-10000);same($ledger->balance(account('4000'),$today),0);same(metric($reports->trialBalance($start,$today),'Difference'),0);});
     test('All posted vouchers balance',fn()=>same((int)$db->value("SELECT COUNT(*) FROM (SELECT j.id FROM accounting_journals j JOIN accounting_journal_lines l ON l.journal_id=j.id WHERE j.status='posted' GROUP BY j.id HAVING SUM(l.debit_minor)<>SUM(l.credit_minor)) invalid"),0));
