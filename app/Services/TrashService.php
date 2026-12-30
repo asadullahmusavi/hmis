@@ -71,7 +71,7 @@ final class TrashService {
             $this->assertUnreferenced($table,$id);
             $snapshot=Security::encrypt(json_encode(['module'=>$module,'id'=>$id,'row'=>$row,'reason'=>$reason],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
             $at=now();
-            $trashId=$this->db->insert('record_trash',['module_key'=>$module,'record_id'=>$id,'active_marker'=>1,'state'=>'trashed','snapshot_cipher'=>$snapshot,'deleted_by'=>Auth::id(),'deleted_at'=>$at,'retain_until'=>date('Y-m-d H:i:s',strtotime($at.' +'.self::RETAIN_DAYS.' days'))]);
+            $trashId=$this->db->insert('record_trash',['module_key'=>$module,'record_id'=>$id,'active_marker'=>1,'state'=>'trashed','snapshot_cipher'=>$snapshot,'reason_cipher'=>Security::encrypt($reason),'deleted_by'=>Auth::id(),'deleted_at'=>$at,'retain_until'=>date('Y-m-d H:i:s',strtotime($at.' +'.self::RETAIN_DAYS.' days'))]);
             if($this->db->execute('DELETE FROM '.$this->quote($table).' WHERE id=? AND record_version=?',[$id,(int)$version])!==1)throw new ValidationException(['The record changed. Nothing was moved.']);
             Audit::log('trash_move',$table,$id,['record_trash_id','record_version']);
             return $trashId;
@@ -91,12 +91,12 @@ final class TrashService {
     }
     public function describe(array $entry):array {
         $this->authorize();
-        $entry['label']='Record #'.$entry['record_id'];$entry['reason']='';$entry['readable']=true;
+        $entry['label']='Record #'.$entry['record_id'];$entry['reason']=Security::decrypt($entry['reason_cipher']??null);$entry['closed_reason']=Security::decrypt($entry['closed_reason_cipher']??null);$entry['readable']=true;
         if($entry['state']==='trashed'){
             try{$snapshot=$this->decoded($entry);$entry['label']=$snapshot['row']['name']??$entry['label'];$entry['reason']=$snapshot['reason'];}
             catch(ValidationException){$entry['readable']=false;}
         }
-        unset($entry['snapshot_cipher'],$entry['closed_reason_cipher']);
+        unset($entry['snapshot_cipher'],$entry['reason_cipher'],$entry['closed_reason_cipher']);
         return $entry;
     }
     public function listing(string $state,string $module,string $record,int $page):array {
