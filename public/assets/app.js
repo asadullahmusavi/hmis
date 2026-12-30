@@ -109,7 +109,11 @@
         const query = new URLSearchParams({module: wrapper.dataset.module, field: wrapper.dataset.field, q: search.value});
         status.textContent = 'Searching…';
         try {
-          const response = await fetch('/references?' + query, {signal: controller.signal, headers: {'Accept': 'application/json'}});
+          const intake = wrapper.closest('[data-intake="admissions"]');
+          if (intake) query.set('_csrf', intake.querySelector('[name="_csrf"]').value);
+          const response = intake
+            ? await fetch('/intake/reference', {method:'POST',body:query,signal:controller.signal,headers:{'Accept':'application/json'}})
+            : await fetch('/references?' + query, {signal: controller.signal, headers: {'Accept': 'application/json'}});
           if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) throw new Error('Unable to search');
           const options = await response.json();
           if (controller.signal.aborted || activeRequest !== controller) return;

@@ -48,6 +48,7 @@ return array (
         'label' => 'Birth date accuracy',
         'type' => 'select',
         'required' => true,
+        'default' => 'unknown',
         'options' => 
         array (
           0 => 'exact',

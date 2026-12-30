@@ -22,6 +22,9 @@ final class HospitalService {
         return $this->db->transaction(function() use($key,$m,$input,$id,$requestKey): int {
             // Per-user serialization also prevents a double-click creating duplicate records.
             $this->db->one('SELECT id FROM users WHERE id=?'.$this->db->lock(),[Auth::id()]);
+            // Serialize all patient identity writes before any snapshot read,
+            // so a second registration cannot silently miss a concurrent match.
+            if($key==='patients') $this->db->one('SELECT version FROM schema_migrations WHERE version=?'.$this->db->lock(),['001_initial']);
             $submission=$this->db->one('SELECT * FROM form_submissions WHERE request_key=?',[$requestKey]);
             if($submission) {
                 if((int)$submission['user_id']!==Auth::id() || $submission['module']!==$key) throw new ValidationException(['Invalid form request.']);
@@ -47,8 +50,13 @@ final class HospitalService {
                 if($key==='stock' && $this->db->value('SELECT id FROM medicine_batches WHERE medicine_id=? AND batch_number=?',[$data['medicine_id'],$data['batch_number']])) throw new ValidationException(['This medicine batch already exists. Duplicate batch receipts require a separately reviewed stock-adjustment workflow.']);
                 $data['updated_at']=now();
                 if(!$id) {$data['created_at']=now();$data['created_by']=Auth::id();}
+                $duplicateReviewed=false;
                 if($key==='patients') {
-                    if(!$id) {$data['mrn']='AF-'.date('ym').'-'.strtoupper(bin2hex(random_bytes(4)));$data['is_demo']=env('DEMO_MODE')==='true'?1:0;}
+                    if(!$id) {
+                        $duplicateReviewed=(new PatientIntake())->assertRegistrationReview($input);
+                        $data['mrn']='AF-'.date('ym').'-'.strtoupper(bin2hex(random_bytes(4)));
+                        $data['is_demo']=env('DEMO_MODE')==='true'?1:0;
+                    }
                     elseif(empty($input['national_id'])) unset($data['national_id']);
                     if(!$data['date_of_birth']) $data['birth_date_estimated']='unknown';
                     elseif($data['birth_date_estimated']==='unknown') throw new ValidationException(['Mark the entered birth date as exact or estimated.']);
@@ -63,7 +71,10 @@ final class HospitalService {
                 if($key==='admissions') {
                     $this->availableBed((int)$data['bed_id']);
                     $this->db->one('SELECT id FROM patients WHERE id=?'.$this->db->lock(),[$data['patient_id']]);
-                    if($this->db->value('SELECT id FROM admissions WHERE current_patient_id=?',[$data['patient_id']])) throw new ValidationException(['This patient already has an active admission. Use transfer instead.']);
+                    if($this->db->one('SELECT id FROM admissions WHERE current_patient_id=?'.$this->db->lock(),[$data['patient_id']])) throw new ValidationException(['This patient already has an active admission. Use the existing admission or transfer instead.']);
+                    $doctor=$this->db->one('SELECT role,active FROM users WHERE id=?'.$this->db->lock(),[$data['doctor_id']]);
+                    if(!$doctor||$doctor['role']!=='doctor'||!(int)$doctor['active'])throw new ValidationException(['Choose an active clinician.']);
+                    if(($input['_admission_confirm']??null)!=='1')throw new ValidationException(['Confirm the patient identity, clinician and bed assignment before admission.']);
                     $data['current_bed_id']=$data['bed_id'];$data['current_patient_id']=$data['patient_id'];$data['admitted_at']=now();
                 }
                 if($key==='stock') $data=$this->prepareStock($data);
@@ -90,6 +101,8 @@ final class HospitalService {
                 else $id=$this->db->insert($m['table'],$data);
                 if($key==='stock') $this->db->insert('stock_movements',['batch_id'=>$id,'kind'=>'receipt','quantity'=>$data['quantity_received'],'prescription_id'=>null,'user_id'=>Auth::id(),'created_at'=>now()]);
                 Audit::log($old?'update':'create',$m['table'],$id,array_keys($data));
+                if($duplicateReviewed) Audit::log('duplicate_review_confirmed','patients',$id,['identity_review']);
+                if($key==='admissions') Audit::log('admission_confirmed','admissions',$id,['patient_id','doctor_id','bed_id']);
             }
             $this->db->insert('form_submissions',['request_key'=>$requestKey,'user_id'=>Auth::id(),'module'=>$key,'record_id'=>$id,'created_at'=>now()]);
             return $id;
@@ -112,8 +125,8 @@ final class HospitalService {
         return $row;
     }
     private function availableBed(int $id): array {
-        $bed=$this->db->one('SELECT * FROM beds WHERE id=?'.$this->db->lock(),[$id]);
-        if(!$bed || $bed['status']!=='available' || $this->db->value('SELECT id FROM admissions WHERE current_bed_id=?',[$id])) throw new ValidationException(['That bed is not available. Choose another bed.']);
+        $bed=$this->db->one('SELECT b.*,d.status AS department_status FROM beds b JOIN wards w ON w.id=b.ward_id JOIN departments d ON d.id=w.department_id WHERE b.id=?'.$this->db->lock(),[$id]);
+        if(!$bed || $bed['status']!=='available' || $bed['department_status']!=='active' || $this->db->one('SELECT id FROM admissions WHERE current_bed_id=?'.$this->db->lock(),[$id])) throw new ValidationException(['That bed is not available. Choose another bed in an active department.']);
         return $bed;
     }
     private function activeMedicine(int $id): void {
@@ -278,6 +291,8 @@ final class HospitalService {
         if(!Auth::can($key.'.write')&&!Auth::can($key.'.view')) Auth::require($key.'.view');
         $f=$m['fields'][$field]??null;
         if(!$f || $f['type']!=='reference') throw new ValidationException(['Unknown reference field.']);
+        if($key==='admissions'&&in_array($field,['patient_id','bed_id'],true))
+            return (new PatientIntake())->admissionOptions($field,$search,$selected);
         $table=$f['table'];$display=$f['display'];$clauses=[];$params=[];
         if($search!=='') {$clauses[]='(`'.$display.'` LIKE ?'.($table==='patients'?' OR mrn LIKE ?':'').')';$params[]='%'.$search.'%';if($table==='patients') $params[]='%'.$search.'%';}
         if(($f['filter']??'')==='doctor') $clauses[]="role='doctor' AND active=1";

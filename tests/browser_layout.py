@@ -161,7 +161,21 @@ def run_browser_checks(base, cookies, check):
             field.value=original; field.dispatchEvent(new Event('input',{bubbles:true}));
             return invalid&&changed&&!form.hasAttribute('data-hci-dirty');
         """)))
+        navigate("/modules/admissions/create?patient_id=1")
+        check("Browser admission: selected identity and explicit review controls",bool(execute("""
+            const form=document.querySelector('[data-intake="admissions"]');
+            return !!form && !!form.querySelector('[data-selected-patient] strong') &&
+                !!form.querySelector('[name="_admission_confirm"][required]') &&
+                form.querySelector('[data-selected-patient]').textContent.includes('HTTP synthetic') &&
+                document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         viewport(390, 844)
+        navigate("/modules/patients/create")
+        check("Browser patient registration: grouped intake fits phone viewport",bool(execute("""
+            const form=document.querySelector('[data-intake="patients"]');
+            return !!form && !!form.querySelector('[data-duplicate-review]') &&
+                document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         navigate("/bed-board")
         check("Browser mobile: bed map fits the viewport", bool(execute("""
             return !!document.querySelector('.bed-drawing')&&document.documentElement.scrollWidth<=innerWidth+2;

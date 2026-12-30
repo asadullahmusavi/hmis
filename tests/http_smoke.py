@@ -130,6 +130,13 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Tazkira value is encrypted and hidden in HTML", scalar("SELECT national_id FROM patients WHERE id=1")!="NOT-A-REAL-TAZKIRA" and "NOT-A-REAL-TAZKIRA" not in saved[1])
             client.request("/modules/patients",{**fields,**patient})
             check("Repeated patient submission is idempotent over HTTP", scalar("SELECT COUNT(*) FROM patients")==1)
+            new_fields=client.form("/modules/patients/create")
+            lookup=client.request("/intake/duplicates",{**new_fields,**{k:v for k,v in patient.items() if k!="national_id"}})
+            review=json.loads(lookup[1])
+            check("Private duplicate lookup returns a candidate, not national ID or phone", lookup[0]==200 and review["candidates"][0]["id"]==1 and "national_id" not in review["candidates"][0] and "phone" not in review["candidates"][0])
+            duplicate=client.request("/modules/patients",{**new_fields,**patient})
+            check("Registration without review rejects duplicate and retains safe data",duplicate[3].endswith("/create") and 'Possible duplicate patients found' in duplicate[1] and 'data-duplicate-ack' in duplicate[1] and 'NOT-A-REAL-TAZKIRA' not in duplicate[1] and scalar("SELECT COUNT(*) FROM patients")==1)
+            check("Duplicate lookup requires CSRF",client.request("/intake/duplicates",{"name":patient["name"]})[0]==419)
             saved=client.request("/modules/services",{**client.form("/modules/services/create"),"name":"Synthetic service","price":"125.75","status":"active"})
             check("Service catalog form persists exact minor-unit price", saved[3]=="/modules/services/1" and scalar("SELECT price_minor FROM service_catalog WHERE id=1")==12575)
             code, html, _, _ = client.request("/modules/services?status=active&page=999")
@@ -210,6 +217,12 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Known zero-count queue filters remain active", 'value="resulted" selected' in lab.request("/modules/labs?status=resulted")[1])
             code, html, _, _ = client.request("/modules/admissions/create?bed_id=2")
             check("Available bed is preselected in admission form", code==200 and re.search(r'<option value="2"\s+selected[^>]*>HTTP-BED-B',html) is not None)
+            context=client.request("/intake/admission-context",{**client.form("/modules/admissions/create"),"patient_id":"1","bed_id":"2"})
+            details=json.loads(context[1])
+            check("Admission context identifies patient, active admission and real ward",context[0]==200 and int(details["patient"]["id"])==1 and int(details["active"]["id"])==1 and details["bed"]["ward"]=="Synthetic test ward")
+            blocked=client.request("/modules/admissions",{**client.form("/modules/admissions/create"),"patient_id":"1","bed_id":"2","doctor_id":str(doctor_id),"reason":"Synthetic duplicate admission","_admission_confirm":"1"})
+            check("Confirmed form cannot duplicate an active admission",blocked[3].endswith("/create") and "already has an active admission" in blocked[1] and scalar("SELECT COUNT(*) FROM admissions")==1)
+            check("Lab cannot access admission context",lab.request("/intake/admission-context",{**lab.form("/dashboard"),"patient_id":"1"})[0]==403)
             code, html, _, _=client.request("/modules/beds/create?ward_id=1")
             check("Add bed from a ward preselects that ward", code==200 and re.search(r'<option value="1"\s+selected[^>]*>Synthetic test ward',html) is not None)
             preview="/bed-board?admission=1&bed=2&source=1&version=1"
@@ -265,10 +278,10 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Patient form has accessible section navigation",'href="#form-section-1"' in patient_form and 'id="form-section-1"' in patient_form and 'aria-labelledby="form-title-1"' in patient_form)
             invoice_form=client.request("/modules/invoices/create")[1]
             check("Invoice line inputs have associated labels",'for="invoice-service-0"' in invoice_form and 'id="invoice-service-0"' in invoice_form and 'for="invoice-quantity-0"' in invoice_form)
-            for asset in ["workspace.css","cmyk.css","hci.css","hci.js","workspace.js","bed-board.js"]:
+            for asset in ["workspace.css","cmyk.css","hci.css","hci.js","workspace.js","bed-board.js","intake.css","intake.js"]:
                 check("Stage 3 local asset is served: "+asset, client.request("/assets/"+asset)[0]==200)
             if shutil.which("node"):
-                for asset in ["workspace.js","bed-board.js","hci.js","app.js","finance.js"]:
+                for asset in ["workspace.js","bed-board.js","hci.js","app.js","finance.js","intake.js"]:
                     result=subprocess.run(["node","--check",str(ROOT/"public"/"assets"/asset)],capture_output=True,text=True)
                     check("Stage 3 JavaScript syntax: "+asset,result.returncode==0,result.stderr)
             # Put a real appointment and surgery in the isolated fixture.

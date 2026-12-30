@@ -123,3 +123,7 @@ loaded by both shells after the existing CMYK and accounting styles.
 HTTP and optional browser tests cover theme loading and selected interactions.
 Neither these tests nor the new styles constitute a full WCAG or clinical
 usability certification; test actual workflows with representative hospital staff.
+
+## Patient intake and admissions
+
+Dedicated grouped capture and server-side duplicate review follow DHIS2 Tracker-inspired identity/episode separation. See [Patient and admission intake](PATIENT-ADMISSION-INTAKE.md) for scope, controls and limitations.

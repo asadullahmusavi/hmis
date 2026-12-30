@@ -22,8 +22,9 @@ final class FormLayout
                 'Visit schedule'=>['starts_at','duration_minutes','reason'],
             ],
             'admissions'=>[
-                'Patient and care team'=>['patient_id','doctor_id'],
-                'Bed assignment'=>['bed_id','reason'],
+                'Patient identification'=>['patient_id'],
+                'Admission details'=>['doctor_id','reason'],
+                'Bed assignment'=>['bed_id'],
             ],
             'vitals'=>[
                 'Patient and encounter'=>['patient_id','encounter_id','recorded_at'],

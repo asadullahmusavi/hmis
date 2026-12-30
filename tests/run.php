@@ -45,7 +45,29 @@ test('Tampered encrypted identity does not decrypt',function(){ $v=Security::enc
 test('Registration accepts unknown DOB and optional phone',function()use($patientData,$db){$id=saveRecord('patients',[...$patientData,'name'=>'Unknown birth date','date_of_birth'=>'','birth_date_estimated'=>'unknown','national_id'=>'']);equal($db->value('SELECT date_of_birth FROM patients WHERE id=?',[$id]),null);});
 test('Future birth dates are rejected',fn()=>rejects(fn()=>saveRecord('patients',[...$patientData,'date_of_birth'=>'2999-01-01'])));
 test('Forged select values are rejected',fn()=>rejects(fn()=>saveRecord('patients',[...$patientData,'province'=>'<script>bad</script>'])));
-test('Duplicate create token returns the original record',function()use($patientData,$service,$db){$input=[...$patientData,'_request_key'=>Security::requestKey(),'national_id'=>''];$id=$service->save('patients',$input);$before=$db->value('SELECT COUNT(*) FROM patients');equal($service->save('patients',$input),$id);equal($db->value('SELECT COUNT(*) FROM patients'),$before);});
+test('Duplicate create token returns the original record',function()use($patientData,$service,$db){$input=[...$patientData,'name'=>'Idempotent synthetic registration','_request_key'=>Security::requestKey(),'national_id'=>''];$id=$service->save('patients',$input);$before=$db->value('SELECT COUNT(*) FROM patients');equal($service->save('patients',$input),$id);equal($db->value('SELECT COUNT(*) FROM patients'),$before);});
+test('Possible duplicate needs current review and explicit confirmation',function()use($patientData,$p1,$service,$db){
+    $input=[...$patientData,'_request_key'=>Security::requestKey(),'national_id'=>''];
+    $before=(int)$db->value('SELECT COUNT(*) FROM patients');
+    rejects(fn()=>$service->save('patients',$input),'possible duplicate');
+    $review=(new \App\Services\PatientIntake())->duplicates($input);
+    check(in_array($p1,array_column($review['candidates'],'id'),true));
+    check(!array_key_exists('national_id',$review['candidates'][0]));
+    rejects(fn()=>$service->save('patients',[...$input,'_duplicate_ack'=>'1','_duplicate_token'=>str_repeat('0',64)]),'possible duplicate');
+    $changed=[...$input,'father_name'=>'Different family name'];
+    rejects(fn()=>$service->save('patients',[...$changed,'_duplicate_ack'=>'1','_duplicate_token'=>$review['token']]),'possible duplicate');
+    equal((int)$db->value('SELECT COUNT(*) FROM patients'),$before);
+    $id=$service->save('patients',[...$input,'_duplicate_ack'=>'1','_duplicate_token'=>$review['token']]);
+    check($id!==$p1);
+    equal((int)$db->value('SELECT COUNT(*) FROM patients'),$before+1);
+    equal((int)$db->value("SELECT COUNT(*) FROM audit_logs WHERE action='duplicate_review_confirmed' AND entity_id=?",[$id]),1);
+});
+test('Formatted shared phone produces possible candidates without exposing it',function()use($patientData){
+    $p=saveRecord('patients',[...$patientData,'name'=>'Synthetic phone owner','phone'=>'+93 (700) 000-123','national_id'=>'']);
+    $review=(new \App\Services\PatientIntake())->duplicates([...$patientData,'name'=>'Different synthetic person','phone'=>'93700000123','_request_key'=>Security::requestKey()]);
+    check(in_array($p,array_column($review['candidates'],'id'),true));
+    check(!array_key_exists('phone',$review['candidates'][0]));
+});
 test('Stale optimistic edits are rejected',function()use($patientData,$p2,$db){saveRecord('patients',[...$patientData,'name'=>'Updated patient','national_id'=>'','_version'=>'1'],$p2);rejects(fn()=>saveRecord('patients',[...$patientData,'_version'=>'1'],$p2),'another person');equal($db->value('SELECT name FROM patients WHERE id=?',[$p2]),'Updated patient');});
 test('Duplicate department codes return validation errors',fn()=>rejects(fn()=>saveRecord('departments',['name'=>'Duplicate','code'=>'T-OPD','status'=>'active']),'already in use'));
 test('Reception cannot write clinical encounters',function()use($p1){actor('reception');rejects(fn()=>saveRecord('encounters',['patient_id'=>(string)$p1,'kind'=>'outpatient','chief_complaint'=>'Test']),'permission');actor('admin');});
@@ -68,7 +90,8 @@ test('Signing locks an encounter against edits',function()use($enc,$service){act
 test('Signed encounter accepts a separate addendum',function()use($p1,$enc){check(saveRecord('notes',['patient_id'=>(string)$p1,'encounter_id'=>(string)$enc,'note_type'=>'addendum','body'=>'Synthetic correction; original retained.'])>0);});
 test('Prescribing on a signed encounter is blocked',fn()=>rejects(fn()=>saveRecord('prescriptions',$rxData),'signed records'));
 actor('admin');
-$admission=saveRecord('admissions',['patient_id'=>(string)$p1,'bed_id'=>(string)$bed1,'doctor_id'=>(string)$users['doctor'],'reason'=>'Test admission']);
+test('Admission requires explicit identity and assignment confirmation',fn()=>rejects(fn()=>saveRecord('admissions',['patient_id'=>(string)$p1,'bed_id'=>(string)$bed1,'doctor_id'=>(string)$users['doctor'],'reason'=>'Test admission']),'confirm'));
+$admission=saveRecord('admissions',['patient_id'=>(string)$p1,'bed_id'=>(string)$bed1,'doctor_id'=>(string)$users['doctor'],'reason'=>'Test admission','_admission_confirm'=>'1']);
 test('The same bed cannot have two active admissions',fn()=>rejects(fn()=>saveRecord('admissions',['patient_id'=>(string)$p2,'bed_id'=>(string)$bed1,'doctor_id'=>(string)$users['doctor'],'reason'=>'Test']),'not available'));
 test('A patient cannot have two active admissions',fn()=>rejects(fn()=>saveRecord('admissions',['patient_id'=>(string)$p1,'bed_id'=>(string)$bed2,'doctor_id'=>(string)$users['doctor'],'reason'=>'Test']),'already has'));
 test('Reception cannot clinically discharge a patient',function()use($admission){actor('reception');rejects(fn()=>action('admissions',$admission,'discharge',['discharge_summary'=>'Test']),'permission');actor('admin');});

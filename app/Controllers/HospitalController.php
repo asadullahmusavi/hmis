@@ -90,18 +90,33 @@ final class HospitalController {
         if($id && !$this->service->editable($key,$row)) throw new ValidationException(['This record is locked.']);
         $service=$this->service;
         $catalog=$key==='invoices'?$this->db->all("SELECT * FROM service_catalog WHERE status='active' ORDER BY name"):[];
-        View::render('form',compact('key','m','id','row','service','catalog')+['title'=>$id?'Edit record':'Create record','active'=>$key]);
+        $title=$id?'Edit record':match($key){'patients'=>'New patient','admissions'=>'Admit patient',default=>'Create record'};
+        View::render('form',compact('key','m','id','row','service','catalog','title')+['active'=>$key]);
     }
     public function save(string $key,?int $id=null): void {
-        try {$record=$this->service->save($key,$_POST,$id);$_SESSION['flash']='Record saved successfully.';redirect('/modules/'.$key.'/'.$record);}
-        catch(ValidationException $e) {$_SESSION['errors']=$e->errors;$_SESSION['old']=$_POST;unset($_SESSION['old']['national_id']);redirect('/modules/'.$key.($id?'/'.$id.'/edit':'/create'));}
+        try {
+            $record=$this->service->save($key,$_POST,$id);
+            $_SESSION['flash']=$key==='patients'&&!$id?'Patient registered successfully.':($key==='admissions'&&!$id?'Admission confirmed.':'Record saved successfully.');
+            if($key==='patients'&&!$id&&($_POST['_next']??'')==='admit'&&Auth::can('admissions.write'))
+                redirect('/modules/admissions/create?patient_id='.$record);
+            redirect('/modules/'.$key.'/'.$record);
+        } catch(ValidationException $e) {
+            $_SESSION['errors']=$e->errors;$_SESSION['old']=$_POST;unset($_SESSION['old']['national_id'],$_SESSION['old']['_duplicate_ack'],$_SESSION['old']['_admission_confirm']);
+            if(in_array($key,['patients','admissions'],true)){
+                // Never redisplay malformed arrays or unexpected submission values.
+                $allowed=array_fill_keys([...array_keys($this->service->module($key)['fields']),'_request_key','_version'],true);
+                $_SESSION['old']=array_filter(array_intersect_key($_SESSION['old'],$allowed),'is_string');
+            }
+            redirect('/modules/'.$key.($id?'/'.$id.'/edit':'/create'));
+        }
     }
     public function show(string $key,int $id): void {
         $m=$this->service->module($key);$row=$this->service->get($key,$id);$service=$this->service;
         Audit::log('view',$m['table'],$id);
         $patientId=$key==='patients'?$id:(int)($row['patient_id']??0);$patient=null;$allergies=[];
-        if($patientId) {$patient=$this->db->one('SELECT id,name,mrn,date_of_birth,sex,is_demo FROM patients WHERE id=?',[$patientId]);
+        if($patientId) {$patient=$this->db->one('SELECT id,name,mrn,date_of_birth,birth_date_estimated,sex,is_demo FROM patients WHERE id=?',[$patientId]);
             if(Auth::can('allergies.view')||Auth::can('prescriptions.dispense')) $allergies=$this->db->all("SELECT * FROM allergies WHERE patient_id=? AND status<>'resolved'",[$patientId]);}
+        $currentAdmission=$key==='patients'&&Auth::can('admissions.view')?$this->db->one('SELECT id,admitted_at FROM admissions WHERE current_patient_id=?',[$id]):null;
         $timeline=[];
         if($key==='patients') {
             foreach(['encounters','appointments','admissions','labs','radiology','prescriptions','invoices','notes','vitals'] as $section) {
@@ -113,7 +128,7 @@ final class HospitalController {
         $items=$key==='invoices'?$this->db->all('SELECT * FROM invoice_items WHERE invoice_id=?',[$id]):[];
         $invoicePayments=$key==='invoices'?$this->db->all('SELECT * FROM payments WHERE invoice_id=? ORDER BY id',[$id]):[];
         $transfers=$key==='admissions'?$this->db->all('SELECT t.*,b1.label from_bed,b2.label to_bed,u.name user_name FROM admission_transfers t JOIN beds b1 ON b1.id=t.from_bed_id JOIN beds b2 ON b2.id=t.to_bed_id JOIN users u ON u.id=t.user_id WHERE t.admission_id=? ORDER BY t.id',[$id]):[];
-        View::render('show',compact('key','m','row','service','patient','allergies','timeline','items','invoicePayments','transfers')+['title'=>$m['title'],'active'=>$key]);
+        View::render('show',compact('key','m','row','service','patient','allergies','timeline','items','invoicePayments','transfers','currentAdmission')+['title'=>$m['title'],'active'=>$key]);
     }
     public function action(string $key,int $id,string $action): void {
         try {$this->service->action($key,$id,$action,$_POST);$_SESSION['flash']='Workflow updated successfully.';}
