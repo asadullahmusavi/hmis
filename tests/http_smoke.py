@@ -295,28 +295,29 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
                 ("--fluent-cyan","--fluent-cyan-soft",4.5),("--fluent-magenta","--fluent-magenta-soft",4.5),
                 ("--fluent-yellow","--fluent-yellow-soft",4.5),("--fluent-key","--fluent-key-soft",4.5),
                 ("--fluent-control","#ffffff",3.0),
-                ("#ffffff","--imperial-accent",4.5),("#ffffff","--imperial-navy",4.5),
+                ("#ffffff","--imperial-accent",4.5),("--imperial-ink","#ffffff",4.5),
                 ("--imperial-muted","--imperial-rail",4.5),("--imperial-control","#ffffff",3.0),
             ]:
                 light,dark = sorted([luminance(tokens.get(foreground,foreground)),luminance(tokens.get(background,background))],reverse=True)
                 ratio=(light+0.05)/(dark+0.05)
                 check("Theme contrast "+foreground+" / "+background,ratio>=threshold,f"{ratio:.2f}:1")
             for route in ["/dashboard","/modules/patients","/modules/invoices","/bed-board","/accounting"]:
-                check("Imperial Fluent final stylesheet: "+route, '/assets/imperial-fluent.css?v=1' in client.request(route)[1] and '/assets/workspace-2030.css' not in client.request(route)[1])
+                check("Imperial Fluent light final stylesheet: "+route, '/assets/imperial-fluent.css?v=2' in client.request(route)[1] and '/assets/workspace-2030.css' not in client.request(route)[1])
             bed_page=client.request("/modules/beds")[1]
-            check("Refined workspace styles and bed directory semantics", '/assets/workspace-refinement.css?v=1' in bed_page and 'class="status-card-label"' in bed_page and 'class="demo-message"' in bed_page and 'data-language-menu' in bed_page and 'Physical bed status' in bed_page)
+            check("Refined workspace styles and bed directory semantics", '/assets/workspace-refinement.css?v=2' in bed_page and 'class="status-card-label"' in bed_page and 'class="demo-message"' in bed_page and 'data-language-menu' in bed_page and 'Physical bed status' in bed_page)
             check("2030 print shortcut from invoice list", bool(re.search(r'/printing/document/invoice/[1-9][0-9]*', client.request("/modules/invoices")[1])))
             check("2030 print shortcut from patient cards", bool(re.search(r'/printing/document/patient/[1-9][0-9]*', client.request("/modules/patients?view=cards")[1])))
             check("2030 print shortcut from dashboard", "/reports?" in client.request("/dashboard")[1] and "Print daily summary" in client.request("/dashboard")[1])
             # All module routes share the HCI shell; no JavaScript is required for form submission.
             for route in ["/dashboard","/workspace","/modules/patients","/modules/patients/create","/bed-board","/accounting","/reports","/users","/audit","/account"]:
                 status_code, markup, _, _ = client.request(route)
-                check("Shared HCI shell: "+route,status_code==200 and '/assets/hci.css?v=1' in markup and '/assets/hci.js?v=1' in markup and '/assets/interface.css?v=1' in markup and '/assets/interface.js?v=1' in markup and '/assets/workspace-2028.css?v=1' in markup and '/assets/workspace-2028.js?v=1' in markup)
+                check("Shared HCI shell: "+route,status_code==200 and '/assets/hci.css?v=1' in markup and '/assets/hci.js?v=2' in markup and '/assets/interface.css?v=1' in markup and '/assets/interface.js?v=1' in markup and '/assets/workspace-2028.css?v=1' in markup and '/assets/workspace-2028.js?v=1' in markup)
             patient_form=client.request("/modules/patients/create")[1]
+            check("Patient form has an editing workbench", 'class="form-workbench has-form-rail"' in patient_form and 'class="form-workbench-body"' in patient_form)
             check("Patient form has accessible section navigation",'href="#form-section-1"' in patient_form and 'id="form-section-1"' in patient_form and 'aria-labelledby="form-title-1"' in patient_form)
             invoice_form=client.request("/modules/invoices/create")[1]
             check("Invoice line inputs have associated labels",'for="invoice-service-0"' in invoice_form and 'id="invoice-service-0"' in invoice_form and 'for="invoice-quantity-0"' in invoice_form)
-            for asset in ["workspace.css","cmyk.css","hci.css","hci.js","workspace.js","bed-board.js","intake.css","intake.js","imperial-fluent.css"]:
+            for asset in ["workspace.css","cmyk.css","hci.css","hci.js","workspace.js","bed-board.js","intake.css","intake.js","imperial-fluent.css","loading.css"]:
                 check("Stage 3 local asset is served: "+asset, client.request("/assets/"+asset)[0]==200)
             if shutil.which("node"):
                 for asset in ["workspace.js","bed-board.js","hci.js","app.js","finance.js","intake.js"]:

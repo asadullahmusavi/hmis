@@ -14,19 +14,34 @@
     let dirty = false;
     const updateDraft = () => {
         dirty = fingerprint() !== initial;
-        button.disabled = pending || dirty;
+        button.disabled = pending || dirty || applying;
         if (!pending) status.textContent = dirty ? 'Layout changed. Apply preview before printing or saving a PDF.' : readyMessage;
         status.classList.toggle('print-draft-warning', dirty);
     };
+    let applying = false;
+    const applyButton = options?.querySelector('button');
     if (options) {
+        options.addEventListener('submit', event => {
+            if (event.defaultPrevented) return;
+            if (applying || pending) { event.preventDefault();return; }
+            applying = true;
+            options.setAttribute('aria-busy','true');
+            if (applyButton) {
+                applyButton.dataset.hmisLoading='';applyButton.setAttribute('aria-busy','true');
+                applyButton.setAttribute('aria-disabled','true');
+            }
+            button.disabled=true;
+        });
         options.addEventListener('input', updateDraft);
         options.addEventListener('change', updateDraft);
     }
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (pending || dirty || button.disabled) return;
+        if (pending || dirty || applying || button.disabled) return;
         pending = true;
         button.disabled = true;
+        button.dataset.hmisLoading = '';button.setAttribute('aria-busy','true');
+        form.setAttribute('aria-busy','true');
         status.textContent = 'Recording the print request…';
         try {
             const response = await fetch(form.action, {
@@ -37,11 +52,13 @@
             const result = await response.json();
             if (result.ok !== true) throw new Error('Print not recorded');
             status.textContent = result.message;
+            delete button.dataset.hmisLoading;button.removeAttribute('aria-busy');form.removeAttribute('aria-busy');
             window.print();
         } catch (error) {
             status.textContent = 'The print request could not be recorded. Reopen the source preview and try again.';
         } finally {
             pending = false;
+            delete button.dataset.hmisLoading;button.removeAttribute('aria-busy');form.removeAttribute('aria-busy');
             dirty = fingerprint() !== initial;
             button.disabled = dirty;
             if (dirty) updateDraft();
@@ -73,5 +90,11 @@
         window.addEventListener('pageshow', updateZoom);
         updateZoom();
     }
-    window.addEventListener('pageshow', () => { pending = false; updateDraft(); });
+    window.addEventListener('pageshow', () => {
+        pending=false;applying=false;
+        delete button.dataset.hmisLoading;button.removeAttribute('aria-busy');form.removeAttribute('aria-busy');
+        options?.removeAttribute('aria-busy');
+        if(applyButton){delete applyButton.dataset.hmisLoading;applyButton.removeAttribute('aria-busy');applyButton.removeAttribute('aria-disabled');}
+        updateDraft();
+    });
 })();

@@ -10,11 +10,11 @@
         --imperial-canvas: #f2f5fa;
         --imperial-rail: #eef2f9;
         --imperial-surface: #ffffff;
-        --imperial-ink: #182b45;
+        --imperial-ink: #231f20;
         --imperial-muted: #53647b;
-        --imperial-accent: #075eb5;
-        --imperial-accent-hover: #064a91;
-        --imperial-accent-soft: #e5efff;
+        --imperial-accent: #006786;
+        --imperial-accent-hover: #004e69;
+        --imperial-accent-soft: #e5f5fa;
         --imperial-line: #d5deeb;
         --imperial-control: #8494a9;
         --imperial-navy: #142d52;
@@ -29,15 +29,15 @@
         --fluent-subtle: #f7f9fd;
         --fluent-line: #d5deeb;
         --fluent-control: #8494a9;
-        --fluent-ink: #182b45;
+        --fluent-ink: #231f20;
         --fluent-secondary: #53647b;
-        --fluent-cyan: #075eb5;
-        --fluent-cyan-hover: #064a91;
-        --fluent-cyan-soft: #e5efff;
+        --fluent-cyan: #006786;
+        --fluent-cyan-hover: #004e69;
+        --fluent-cyan-soft: #e5f5fa;
         --fluent-shadow: var(--imperial-shadow);
-        --refine-accent: #075eb5;
-        --refine-accent-soft: #e5efff;
-        --refine-text: #182b45;
+        --refine-accent: #006786;
+        --refine-accent-soft: #e5f5fa;
+        --refine-text: #231f20;
         --refine-muted: #53647b;
         --refine-border: #d5deeb;
         --refine-input-border: #8494a9;
@@ -69,13 +69,14 @@
         box-shadow: 2px 0 12px rgb(20 45 82 / 3%);
     }
     .hmis-shell .sidebar .brand {
-        background-image: none; border-block-end: 1px solid var(--imperial-line);
-        color: var(--imperial-navy); padding-block: 20px 17px;
+        background-image:var(--cmyk-stripe); background-position:center bottom;
+        background-repeat:no-repeat; background-size:calc(100% - 36px) 3px;
+        color:var(--imperial-ink); padding-block:20px 17px;
     }
     .hmis-shell .sidebar .brand-symbol, .guest-body .brand-symbol {
         border-radius: 12px;
-        background: linear-gradient(145deg, #1678d5, #0754a8);
-        box-shadow: 0 3px 9px rgb(7 94 181 / 20%);
+        background:linear-gradient(145deg,#007797,#006786);
+        box-shadow:0 3px 9px rgb(0 103 134 / 14%);
     }
     .hmis-shell .sidebar .workspace-label {
         background: #ffffffd9; border-radius: 12px; box-shadow: var(--imperial-shadow);
@@ -114,29 +115,28 @@
     /* Compact signature dashboard header; operational data remains immediately below. */
     .hmis-shell .main .command-heading {
         padding: clamp(16px, 2vw, 26px);
-        margin: 0; border: 1px solid #183a65; border-radius: 18px;
-        background-color: var(--imperial-navy);
-        background-image: radial-gradient(ellipse at 92% 0%, #215e9d 0%, transparent 58%),
-                          linear-gradient(125deg, #142d52 0%, #173a66 100%);
-        box-shadow: var(--imperial-raised);
-        color: #fff;
+        margin:0; border:1px solid var(--imperial-line); border-radius:16px;
+        background-color:#ffffff;
+        background-image:linear-gradient(120deg,#ffffff 0%,#ffffff 60%,#e4f5fa 100%);
+        box-shadow:var(--imperial-shadow);
+        color:var(--imperial-ink);
     }
     .hmis-shell .main .command-heading h1 {
-        color: #fff; font-size: clamp(24px, 2.1vw, 34px); font-weight: 650;
+        color:var(--imperial-ink); font-size:clamp(24px,2.1vw,34px); font-weight:650;
     }
-    .hmis-shell .main .command-heading .command-date { color: #e2edff; }
-    .hmis-shell .main .command-heading .command-dot { background: #a9c6ef; }
+    .hmis-shell .main .command-heading .command-date { color:var(--imperial-muted); }
+    .hmis-shell .main .command-heading .command-dot { background:var(--imperial-accent); }
     .hmis-shell .main .command-heading .heading-actions .button:not(.primary):not(.danger-outline) {
-        color: #142d52; background: #f5f9ff; border-color: #dce7f7;
+        color:var(--imperial-ink); background:#ffffff; border-color:var(--imperial-line);
     }
     .hmis-shell .main .command-heading .heading-actions .button:not(.primary):not(.danger-outline):hover {
-        color: #064a91; background: #e5efff; border-color: #b8d4ff;
+        color: #004e69; background: #e5f5fa; border-color: #b8d4ff;
     }
     .hmis-shell .main .command-heading .heading-actions .button.primary {
-        border-color: #b8d4ff; box-shadow: 0 2px 9px #071c3a33;
+        border-color:var(--imperial-accent); box-shadow:0 2px 5px rgb(0 103 134 / 12%);
     }
     .hmis-shell .main .command-heading :is(a,button):focus-visible {
-        outline: 2px solid #fff; outline-offset: 3px;
+        outline:2px solid var(--imperial-accent); outline-offset:3px;
     }
     .hmis-shell .main .command-center { gap: clamp(12px, 1.3vw, 19px); }
 
@@ -225,29 +225,29 @@
     .hmis-shell .workspace-command-link>.icon:first-child { color: var(--imperial-accent); background: #eaf1fb; }
     .hmis-shell .workspace-command-footer { background: #f4f7fc; }
 
-    /* Login: a premium navy story panel, an opaque accessible form and local assets. */
+    /* Login: light Mica-inspired story, opaque form and local assets. */
     .guest-body .login-layout {
         border-radius: 22px; box-shadow: 0 18px 65px rgb(20 45 82 / 13%);
     }
     .guest-body .login-story {
-        background-color: var(--imperial-navy);
-        background-image: radial-gradient(ellipse at 100% 0%, #2868a6 0%, transparent 57%),
-                          linear-gradient(145deg,#142d52,#193c69);
-        color: #fff; border-color: #183a65;
+        background-color:#f4f8fa;
+        background-image:linear-gradient(145deg,#e7f6fa 0%,#f7fafc 65%,#ffffff 100%);
+        color:var(--imperial-ink); border-color:var(--imperial-line);
     }
     .guest-body .login-story .brand {
-        color: #fff; background-image: none; padding-block-end: 12px;
+        color:var(--imperial-ink); background-image:var(--cmyk-stripe); background-size:100% 3px;
+        background-position:center bottom; background-repeat:no-repeat; padding-block-end:12px;
     }
     .guest-body .login-story .brand-sub,
     .guest-body .login-story .login-copy .eyebrow,
     .guest-body .login-copy>p,
     .guest-body .login-feature,
-    .guest-body .login-disclaimer { color: #e2edff; }
-    .guest-body .login-copy h1 { color: #fff; font-size: clamp(29px,3.2vw,42px); }
-    .guest-body .login-feature .icon { color: #c6e0ff; }
-    .guest-body .login-card h2 { color: var(--imperial-navy); }
+    .guest-body .login-disclaimer { color:var(--imperial-muted); }
+    .guest-body .login-copy h1 { color:var(--imperial-ink); font-size: clamp(29px,3.2vw,42px); }
+    .guest-body .login-feature .icon { color:var(--imperial-accent); }
+    .guest-body .login-card h2 { color:var(--imperial-ink); }
     .guest-body .login-card .button.primary { border-radius: var(--imperial-control-radius); }
-    .guest-body .login-story .brand:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+    .guest-body .login-story .brand:focus-visible { outline:2px solid var(--imperial-accent); outline-offset: 4px; }
 
     html[dir=rtl] .hmis-shell .main :is(h1,h2,h3,.metric-value strong),
     html[dir=rtl] .hmis-shell .sidebar :is(.brand,.nav-heading) { letter-spacing: normal; }
@@ -276,4 +276,15 @@
         .hmis-shell .main .command-heading :is(a,button):focus-visible,
         .guest-body .login-story .brand:focus-visible { outline-color: Highlight; }
     }
+}
+
+@media screen {
+    /* Match the new task workspace structure to the final visual layer. */
+    .hmis-shell .main .workspace-jump-nav { border-radius:12px; box-shadow:var(--imperial-shadow); padding:5px; }
+    .hmis-shell .main .workspace-jump-nav a { border-radius:8px; }
+    .hmis-shell .main .record-form .form-footer { border-radius:0 0 var(--imperial-radius) var(--imperial-radius); }
+    .hmis-shell .main .form-rail .form-section-nav { border-radius:8px; }
+    .hmis-shell .main .form-rail .form-section-nav a { border-radius:6px; }
+    .hmis-shell .sidebar .nav-section .nav-item { min-height:38px; }
+    @media(max-width:760px) { .hmis-shell .sidebar .nav-section .nav-item { min-height:44px; } }
 }

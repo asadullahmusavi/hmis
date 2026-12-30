@@ -131,6 +131,7 @@ $db->insert('suppliers',['name'=>'Synthetic supplier','status'=>'active','create
                 check("Supplier bill posts through independent review",result[0]==200 and "Posted" in result[1])
                 dashboard=admin.request("/accounting?start="+start+"&end="+today)[1]
                 check("Finance groups, date shortcuts and signed chart", all(x in dashboard for x in ["finance-nav-groups","finance-period-shortcuts","finance-trend-chart","Monthly figures","Period performance","Financial position"]))
+                check("Finance overview section links point to rendered sections", "workspace-jump-nav" in dashboard and all(('href="#'+target+'"') in dashboard and ('id="'+target+'"') in dashboard for target in ["finance-period","finance-performance","finance-position","finance-trend","finance-coverage","finance-recent"]))
                 library=admin.request("/accounting/reports?start="+start+"&end="+today)[1]
                 check("Report library retains selected period and provides searchable catalog", "data-report-search" in library and ("start="+start) in library and library.count("data-report-item")==15)
                 check("Journal preparation exposes per-line preview", "data-line-status" in preparer.request("/accounting/journals/create")[1])

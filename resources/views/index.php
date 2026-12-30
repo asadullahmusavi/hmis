@@ -4,6 +4,7 @@ $filtered=$q!==''||$status!==''||$todayOnly||!empty($sectionFilters);
 $lastPage=max(1,(int)ceil($count/20));
 $first=$count?($page-1)*20+1:0;
 $last=min($count,$page*20);
+$pageNumbers=array_values(array_unique([1,...range(max(1,$page-2),min($lastPage,$page+2)),$lastPage]));
 $parameters=['q'=>$q,'status'=>$status,'today'=>$todayOnly?'1':'','view'=>$view,'sort'=>$sort]+$sectionFilters;
 $link=static function(array $changes=[]) use($parameters): string {
     return '?'.http_build_query(array_filter(array_replace($parameters,$changes),fn($v)=>$v!==''));
@@ -56,7 +57,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
 <?php if($diagnostics!==null): require ROOT.'/resources/views/clinical/diagnostics-summary.php';endif; ?>
 
 <?php if($statuses): ?>
-    <nav class="module-status-summary" aria-label="<?=e(t('Filter by status'))?>">
+    <nav class="module-status-summary register-status-nav" aria-label="<?=e(t('Filter by status'))?>">
         <a class="status-summary-card <?=$status===''?'selected':''?>" data-status="all" href="<?=e($link(['status'=>'']))?>" <?=$status===''?'aria-current="true"':''?>>
             <span class="status-card-top"><span class="status-card-dot" aria-hidden="true"><?=icon('grid')?></span><span class="status-card-label"><?=e(t('All statuses'))?></span><?=icon('check','status-card-selected icon')?></span>
             <strong class="numeric"><?=number_format(array_sum($statusCounts))?></strong>
@@ -80,7 +81,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
 
 <section class="panel records-panel" id="clinical-record-list">
     <div class="records-panel-heading">
-        <div><h2><?=e(t('Records'))?> <span class="inline-count numeric"><?=number_format($count)?></span></h2><p class="muted"><?=e(t('Search, filter and open a record.'))?></p></div>
+        <div><h2><?=e(t('Records'))?> <span class="inline-count numeric"><?=number_format($count)?></span></h2><p class="muted"><?=e(t('Records'))?> <span class="numeric" dir="ltr"><?=$first?>–<?=$last?> / <?=number_format($count)?></span></p></div>
         <nav class="view-switch" aria-label="<?=e(t('Display mode'))?>">
             <a href="<?=e($link(['view'=>'table','page'=>$page]))?>" <?=$view==='table'?'aria-current="true"':''?>><?=icon('file')?><?=e(t('Table'))?></a>
             <a href="<?=e($link(['view'=>'cards','page'=>$page]))?>" <?=$view==='cards'?'aria-current="true"':''?>><?=icon('grid')?><?=e(t('Cards'))?></a>
@@ -192,10 +193,14 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
             <?php elseif(Auth::can($key.'.write')): ?><a class="button primary" href="/modules/<?=e($key)?>/create"><?=icon('plus')?><?=e(t('Create record'))?></a><?php endif; ?>
         </div>
     <?php endif; ?>
-    <nav class="pagination" aria-label="<?=e(t('Record pages'))?>">
+    <nav class="pagination register-pagination" aria-label="<?=e(t('Record pages'))?>">
         <span><?=e(t('Records'))?> <b class="numeric" dir="ltr"><?=$first?>–<?=$last?></b> / <?=number_format($count)?> · <?=e(t('Page'))?> <?=$page?> / <?=$lastPage?></span>
         <div>
             <?php if($page>1): ?><a class="button compact" href="<?=e($link(['page'=>$page-1]))?>"><?=e(t('Previous'))?></a><?php endif; ?>
+            <?php if($lastPage>1): ?><div class="register-page-numbers"><?php $prevNumber=0;foreach($pageNumbers as $number): ?>
+                <?php if($prevNumber&&$number>$prevNumber+1): ?><span aria-hidden="true">…</span><?php endif; ?>
+                <a class="button compact" href="<?=e($link(['page'=>$number]))?>" aria-label="<?=e(t('Page').' '.$number)?>" <?=$number===$page?'aria-current="page"':''?>><?=$number?></a>
+            <?php $prevNumber=$number;endforeach; ?></div><?php endif; ?>
             <?php if($page<$lastPage): ?><a class="button compact" href="<?=e($link(['page'=>$page+1]))?>"><?=e(t('Next'))?></a><?php endif; ?>
         </div>
     </nav>

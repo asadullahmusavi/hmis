@@ -1,7 +1,7 @@
 <?php use App\Support\PrintSettings as PS; ?>
 <!doctype html>
 <html lang="en" dir="<?=e($profile['direction'])?>">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=e($doc['title'].' · '.$doc['reference'])?></title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/printing.css?v=2"><link rel="stylesheet" href="<?=e($style)?>"><script src="/assets/printing.js?v=2" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=e($doc['title'].' · '.$doc['reference'])?></title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/printing.css?v=2"><link rel="stylesheet" href="<?=e($style)?>"><script src="/assets/printing.js?v=3" defer></script><link rel="stylesheet" href="/assets/loading.css?v=1"></head>
 <body class="print-preview-body">
 <aside class="print-controls no-print" dir="ltr">
     <header><a href="<?=e($back)?>" class="print-back">← Back to source</a><strong>Print preview</strong><span>Settings revision <?=$settings['revision']?:'default'?></span></header>

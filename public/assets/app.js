@@ -50,25 +50,27 @@
     const input = finder.querySelector('input');
     const groups = [...nav.querySelectorAll('.nav-group')];
     const links = [...nav.querySelectorAll('.nav-item')];
-    const primaryHeading = nav.querySelector('.primary-nav-heading');
-    const systemHeading = nav.querySelector('.system-nav-heading');
+    const sections = [...nav.querySelectorAll('[data-nav-section]')];
     const empty = finder.querySelector('[data-module-empty]');
-    if (systemHeading) systemHeading.hidden = !nav.querySelector('[data-nav-system]');
+    const syncSections = () => sections.forEach(section => {
+      section.hidden = !section.querySelector('.nav-item:not([hidden])');
+    });
+    syncSections();
     let previous = null;
     input.addEventListener('input', () => {
       const query = input.value.trim().toLocaleLowerCase();
       if (query && !previous) previous = new Map(groups.map(group => [group, group.open]));
       links.forEach(link => {
         const groupName = link.closest('.nav-group')?.querySelector('summary')?.textContent || '';
-        link.hidden = Boolean(query) && !(link.textContent + ' ' + groupName + ' ' + (link.dataset.searchLabel || '')).toLocaleLowerCase().includes(query);
+        const sectionName = link.closest('[data-nav-section]')?.querySelector('.nav-heading')?.textContent || '';
+        link.hidden = Boolean(query) && !(link.textContent + ' ' + groupName + ' ' + sectionName + ' ' + (link.dataset.searchLabel || '')).toLocaleLowerCase().includes(query);
       });
       groups.forEach(group => {
         group.hidden = Boolean(query) && !group.querySelector('.nav-item:not([hidden])');
         if (query) group.open = !group.hidden;
         else if (previous) group.open = previous.get(group);
       });
-      if (primaryHeading) primaryHeading.hidden = !nav.querySelector('[data-nav-primary]:not([hidden])');
-      if (systemHeading) systemHeading.hidden = !nav.querySelector('[data-nav-system]:not([hidden])');
+      syncSections();
       if (empty) empty.hidden = links.some(link => !link.hidden);
       if (!query) previous = null;
     });

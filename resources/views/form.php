@@ -1,6 +1,7 @@
 <?php use App\Support\{Security,Auth,FormLayout,ValidationException};
 use App\Services\PatientIntake;
 $fieldGroups=FormLayout::groups($key,$m['fields']);
+$hasFormRail=count($fieldGroups)>1||$key==='invoices';
 $intake=!$id&&in_array($key,['patients','admissions'],true);
 $requestKey=is_string($old['_request_key']??null)&&preg_match('/^[a-f0-9]{48}$/',$old['_request_key'])?$old['_request_key']:Security::requestKey();
 $duplicateReview=null;$admissionContext=null;
@@ -25,20 +26,22 @@ if($intake&&$key==='admissions'){
 <form method="post" action="/modules/<?=e($key)?><?=$id?'/'.$id:''?>" class="record-form panel<?=$intake?' intake-form':''?>" <?=$intake?'data-intake="'.e($key).'"':''?>>
 <?=csrf()?><input type="hidden" name="_request_key" value="<?=e($requestKey)?>"><?php if($id): ?><input type="hidden" name="_version" value="<?=e($row['record_version'])?>"><?php endif; ?>
 <div class="form-section-heading"><span class="icon-tile purple"><?=icon($m['icon'])?></span><div><h2><?=e(t($m['title']))?> details</h2><p><?=$intake?e(t($key==='patients'?'Patient profile and contact details':'Inpatient episode · Kabul time')):'Dates and times use Asia/Kabul. Amounts use AFN.'?></p></div></div>
+<div class="form-workbench<?=$hasFormRail?' has-form-rail':''?>"><div class="form-rail">
 <div class="form-progress" data-form-progress hidden>
     <div><strong><?=e(t('Required fields'))?></strong><span data-form-progress-label aria-live="polite"></span></div>
     <progress value="0" max="1" data-form-progress-bar aria-label="<?=e(t('Required fields'))?>"></progress>
 </div>
-<?php if(count($fieldGroups)>1||$key==='invoices'): ?>
+<?php if($hasFormRail): ?>
 <nav class="form-section-nav" aria-label="<?=e(t('Form sections'))?>">
     <strong><?=e(t('Form sections'))?></strong>
     <div><?php $sectionIndex=0; foreach($fieldGroups as $groupName=>$fields): ?>
-        <a href="#form-section-<?=++$sectionIndex?>"><?=e(t($groupName))?></a>
+        <a href="#form-section-<?=++$sectionIndex?>"><span class="form-nav-step" aria-hidden="true"><?=$sectionIndex?></span><span><?=e(t($groupName))?></span></a>
     <?php endforeach; ?>
     <?php if($intake&&$key==='patients'): ?><a href="#duplicate-review"><?=e(t('Check existing patients'))?></a><?php endif; ?>
     <?php if($key==='invoices'): ?><a href="#invoice-editor"><?=e(t('Invoice lines'))?></a><?php endif; ?></div>
 </nav>
 <?php endif; ?>
+</div><div class="form-workbench-body">
 <?php $sectionIndex=0; foreach($fieldGroups as $groupName=>$fields): ++$sectionIndex; ?>
 <section class="form-block" id="form-section-<?=$sectionIndex?>" aria-labelledby="form-title-<?=$sectionIndex?>">
 <h3 id="form-title-<?=$sectionIndex?>"><span class="interface-section-step" aria-hidden="true"><?=$sectionIndex?></span><?=e(t($groupName))?></h3>
@@ -79,6 +82,7 @@ $required=$field['required']; ?>
 <p class="muted"><?=e(t('This creates an active inpatient episode and assigns the selected bed at the current Kabul time. It does not create a diagnosis or clinical order.'))?></p>
 <label class="checkbox-label"><input type="checkbox" name="_admission_confirm" value="1" required><span><?=e(t('I verified the patient identity, responsible clinician and intended bed.'))?></span></label></section>
 <?php elseif($intake&&$key==='patients'): ?><section class="intake-confirm"><h3><?=e(t('Review and register'))?></h3><p class="muted"><?=e(t('Verify identity and contact details. Register a separate person only when no existing record belongs to them.'))?></p></section><?php endif; ?>
+</div></div>
 <div class="form-footer"><p><?=icon('shield')?>Your changes are recorded in the audit trail.</p><div><a class="button" href="/modules/<?=e($key)?><?=$id?'/'.$id:''?>"><?=e(t('Cancel'))?></a>
 <?php if($intake&&$key==='patients'&&Auth::can('admissions.write')): ?><button type="submit" class="button" name="_next" value="admit"><?=icon('arrow')?><?=e(t('Register and admit'))?></button><?php endif; ?>
 <button type="submit" class="button primary" data-save-button><?=icon('check')?><?=e(t($intake?($key==='patients'?'Register patient':'Confirm admission'):'Save record'))?></button></div></div></form>

@@ -173,7 +173,8 @@
             new MutationObserver(sync).observe(form, {childList:true,subtree:true});
     });
 
-    // One submit pipeline for all POST forms, not just a particular button.
+    // One submit pipeline for POST forms and explicit read-only search/filter forms.
+    // Downloads and ordinary links are not intercepted or given a permanent spinner.
     // aria-disabled is used instead of disabling the actual submitter:
     // named submit buttons must still be included in the HTTP form payload.
     const pending = new Map();
@@ -184,33 +185,47 @@
     document.body.append(live);
     document.addEventListener('submit', event => {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'post' || event.defaultPrevented) return;
+        if (!(form instanceof HTMLFormElement) || event.defaultPrevented) return;
+        const button = event.submitter;
+        const method = (button?.getAttribute('formmethod') || form.method).toLowerCase();
+        const target = button?.getAttribute('formtarget') || form.target;
+        if (target && target !== '_self') return;
+        const readOnly = method === 'get' && form.matches('.search-form,.global-search,.mobile-patient-search,.finance-filter-form,.hr-filter,.report-filters');
+        if (method !== 'post' && !readOnly) return;
+        // Explicit submitter actions and export parameters may initiate a file
+        // download, which does not leave this document. Do not lock those.
+        if (readOnly && (button?.hasAttribute('formaction') || button?.name === 'export' || form.querySelector('[name="export"]'))) return;
         if (submitting || pending.has(form)) { event.preventDefault(); return; }
         if ([...states.values()].some(state => state.form !== form && dirty(state)) &&
             !window.confirm(copy('hciDiscard', 'Discard unsaved changes in the other form?'))) {
             event.preventDefault(); return;
         }
         submitting = true;
-        const button = event.submitter;
         const status = document.createElement('span');
         status.className = 'hci-submit-status';
         status.setAttribute('aria-hidden', 'true');
-        status.textContent = copy('hciSaving', 'Submitting…');
+        status.textContent = readOnly ? copy('hciLoading', 'Loading…') : copy('hciSaving', 'Submitting…');
         live.textContent = status.textContent;
-        pending.set(form, {button, status, disabled:button?.getAttribute('aria-disabled')});
+        pending.set(form, {button,status,disabled:button?.getAttribute('aria-disabled'),busy:button?.getAttribute('aria-busy'),formBusy:form.getAttribute('aria-busy')});
         form.setAttribute('aria-busy','true');
         if (button) {
             button.setAttribute('aria-disabled','true');
-            button.after(status);
+            button.setAttribute('aria-busy','true');
+            if (button instanceof HTMLButtonElement) button.dataset.hmisLoading = '';
+            else button.after(status);
         } else form.append(status);
     });
     window.addEventListener('pageshow', () => {
-        pending.forEach(({button,status,disabled},form) => {
-            form.removeAttribute('aria-busy');
+        pending.forEach(({button,status,disabled,busy,formBusy},form) => {
+            if (formBusy === null) form.removeAttribute('aria-busy');
+            else form.setAttribute('aria-busy',formBusy);
             status.remove();
             if (button) {
                 if (disabled === null) button.removeAttribute('aria-disabled');
                 else button.setAttribute('aria-disabled',disabled);
+                if (busy === null) button.removeAttribute('aria-busy');
+                else button.setAttribute('aria-busy',busy);
+                delete button.dataset.hmisLoading;
             }
         });
         pending.clear(); live.textContent = ''; submitting = false; sync(); updateTables();

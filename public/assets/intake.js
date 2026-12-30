@@ -32,6 +32,7 @@
         };
         const clear=()=>{
             request?.abort();request=null;
+            delete check.dataset.hmisLoading;check.removeAttribute('aria-busy');
             token.value='';results.replaceChildren();more.hidden=true;
             setAck(false);status.textContent=panel.dataset.idle;
             check.disabled=!field('name').value.trim();
@@ -45,7 +46,7 @@
             check.addEventListener('click',async()=>{
                 clear();
                 const controller=new AbortController();request=controller;
-                check.disabled=true;status.textContent=panel.dataset.checking;
+                check.disabled=true;check.dataset.hmisLoading='';check.setAttribute('aria-busy','true');status.textContent=panel.dataset.checking;
                 try{
                     const data={_request_key:field('_request_key').value};
                     names.forEach(name=>data[name]=field(name)?.value||'');
@@ -65,7 +66,7 @@
                     more.hidden=!review.more;setAck(review.candidates.length>0);
                     status.textContent=review.candidates.length?panel.dataset.found:panel.dataset.none;
                 }catch(error){if(request===controller&&error.name!=='AbortError')status.textContent=panel.dataset.failed;}
-                finally{if(request===controller){request=null;check.disabled=!field('name').value.trim();}}
+                finally{if(request===controller){request=null;check.disabled=!field('name').value.trim();delete check.dataset.hmisLoading;check.removeAttribute('aria-busy');}}
             });
         }
         const dob=field('date_of_birth'),accuracy=field('birth_date_estimated'),age=form.querySelector('[data-age-preview]');

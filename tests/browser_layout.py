@@ -103,8 +103,24 @@ def run_browser_checks(base, cookies, check):
                 metricAccent:getComputedStyle(document.querySelector('.command-metric[data-metric-kind="capacity"]')).borderTopColor
             };
         """)
-        check("Browser desktop: Imperial Fluent rail, blue controls, signature header, white cards, CMYK metrics and responsive geometry",
-              bool(desktop and desktop["rail"]=="rgb(238, 242, 249)" and desktop["railText"]=="rgb(7, 94, 181)" and desktop["cyan"]=="rgb(7, 94, 181)" and desktop["primaryText"]=="rgb(255, 255, 255)" and desktop["controlRadius"]=="9px" and desktop["panelRadius"]=="16px" and "linear-gradient" in desktop["hero"] and desktop["heroBackground"]=="rgb(20, 45, 82)" and desktop["canvas"]=="rgb(242, 245, 250)" and desktop["cardBackground"]=="rgb(255, 255, 255)" and desktop["theme"] and desktop["metricAccent"]=="rgb(0, 174, 239)" and set(desktop["categoryAccents"])=={"rgb(0, 174, 239)","rgb(236, 0, 140)","rgb(255, 242, 0)","rgb(35, 31, 32)"} and desktop["cards"]==4 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
+        check("Browser desktop: Imperial Fluent light rail, cyan controls, light signature header, CMYK metrics and layered geometry",
+              bool(desktop and desktop["rail"]=="rgb(238, 242, 249)" and desktop["railText"]=="rgb(0, 103, 134)" and desktop["cyan"]=="rgb(0, 103, 134)" and desktop["primaryText"]=="rgb(255, 255, 255)" and desktop["controlRadius"]=="9px" and desktop["panelRadius"]=="16px" and "linear-gradient" in desktop["hero"] and desktop["heroBackground"]=="rgb(255, 255, 255)" and desktop["canvas"]=="rgb(242, 245, 250)" and desktop["cardBackground"]=="rgb(255, 255, 255)" and desktop["theme"] and desktop["metricAccent"]=="rgb(0, 174, 239)" and set(desktop["categoryAccents"])=={"rgb(0, 174, 239)","rgb(236, 0, 140)","rgb(255, 242, 0)","rgb(35, 31, 32)"} and desktop["cards"]==4 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
+        check("Task navigation groups and dashboard jump links", bool(execute("""
+            const groups=[...document.querySelectorAll('#module-navigation [data-nav-section]')].filter(g=>!g.hidden);
+            const jumps=[...document.querySelectorAll('.command-center .workspace-jump-nav a')];
+            return groups.length>=4 && groups.every(g=>g.querySelector('.nav-item')) &&
+                jumps.length>=4 && jumps.every(a=>document.getElementById(a.hash.slice(1))) &&
+                !!document.querySelector('.command-heading a[href="/modules/patients/create"]') &&
+                !!document.querySelector('.command-heading a[href="/modules/admissions/create"]');
+        """)))
+        check("Grouped module search hides empty headings and restores navigation",bool(execute("""
+            const input=document.querySelector('#module-finder');
+            const groups=[...document.querySelectorAll('#module-navigation [data-nav-section]')];
+            input.value='no-such-module-2031';input.dispatchEvent(new Event('input',{bubbles:true}));
+            const hidden=groups.every(g=>g.hidden);
+            input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));
+            return hidden&&groups.filter(g=>!g.hidden).length>=4;
+        """)))
         check("2028 command launcher searches authorized destinations and restores focus", bool(execute("""
             const launch=document.querySelector('[data-workspace-launch]');
             const dialog=document.querySelector('[data-workspace-command]');
@@ -225,6 +241,47 @@ def run_browser_checks(base, cookies, check):
             return filtered && clear.hidden && input.value==='' && document.querySelector('[data-directory-empty]').hidden;
         """)))
         navigate("/modules/patients/create")
+        check("Desktop editing workbench and valid section links",bool(execute("""
+            const workbench=document.querySelector('.form-workbench.has-form-rail');
+            const rail=workbench?.querySelector('.form-rail');
+            return !!rail && getComputedStyle(workbench).gridTemplateColumns.split(' ').length===2 &&
+                getComputedStyle(rail).position==='sticky' &&
+                [...rail.querySelectorAll('a[href^="#"]')].every(a=>!!document.getElementById(a.hash.slice(1))) &&
+                document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+        check("Loading rings preserve named submitters and prevent duplicate submissions",bool(execute("""
+            const form=document.querySelector('.record-form');
+            const button=form.querySelector('button[name="_next"]');
+            if(!button)return false;
+            // Synthetic event exercises feedback only: dispatchEvent does not send a request.
+            const event=new SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:button});
+            form.dispatchEvent(event);
+            const busy=button.hasAttribute('data-hmis-loading')&&button.getAttribute('aria-busy')==='true'&&
+                form.getAttribute('aria-busy')==='true'&&!button.disabled&&new FormData(form,button).get('_next')==='admit'&&
+                getComputedStyle(button,'::before').animationName==='hmis-progress-ring';
+            const again=new SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:button});
+            form.dispatchEvent(again);
+            window.dispatchEvent(new Event('pageshow'));
+            return busy&&!event.defaultPrevented&&again.defaultPrevented&&!button.hasAttribute('data-hmis-loading')&&
+                !button.hasAttribute('aria-busy')&&!form.hasAttribute('aria-busy');
+        """)))
+        check("Duplicate patient lookup shows and clears its loading ring on cancellation",bool(execute("""
+            const form=document.querySelector('[data-intake="patients"]');
+            const name=form?.querySelector('#field-name');
+            const button=form?.querySelector('[data-duplicate-check]');
+            if(!name||!button)return false;
+            const original=name.value, fetchOriginal=window.fetch;
+            window.fetch=(url,opts)=>new Promise((resolve,reject)=>{
+                opts.signal.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')),{once:true});
+            });
+            try {
+                name.value='Synthetic spinner check';name.dispatchEvent(new Event('input',{bubbles:true}));
+                button.click();
+                const busy=button.disabled&&button.hasAttribute('data-hmis-loading')&&button.getAttribute('aria-busy')==='true';
+                name.value=original;name.dispatchEvent(new Event('input',{bubbles:true}));
+                return busy&&!button.hasAttribute('data-hmis-loading')&&!button.hasAttribute('aria-busy');
+            } finally {window.fetch=fetchOriginal;}
+        """)))
         check("Browser form: section jumps, inline validation and reversible unsaved state",bool(execute("""
             const form=document.querySelector('.record-form');
             const field=form.querySelector('#field-name');
@@ -237,6 +294,16 @@ def run_browser_checks(base, cookies, check):
                 !field.hasAttribute('aria-invalid');
             field.value=original; field.dispatchEvent(new Event('input',{bubbles:true}));
             return invalid&&changed&&!form.hasAttribute('data-hci-dirty');
+        """)))
+        navigate("/modules/patients")
+        check("Search/filter loading feedback is reversible",bool(execute("""
+            const form=document.querySelector('.records-panel .search-form');
+            const button=form?.querySelector('button[type="submit"]');
+            if(!button)return false;
+            form.dispatchEvent(new SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:button}));
+            const busy=button.hasAttribute('data-hmis-loading')&&form.getAttribute('aria-busy')==='true';
+            window.dispatchEvent(new Event('pageshow'));
+            return busy&&!button.hasAttribute('data-hmis-loading')&&!form.hasAttribute('aria-busy');
         """)))
         navigate("/modules/admissions/create?patient_id=1")
         check("Browser admission: selected identity and explicit review controls",bool(execute("""
@@ -273,6 +340,21 @@ def run_browser_checks(base, cookies, check):
             paper.value=previous;paper.dispatchEvent(new Event('change',{bubbles:true}));
             return scaled&&blocked&&!button.disabled;
         """)))
+        check("Print request spinner clears on a rejected request",bool(post("/execute/async",{"script":"""
+            const done=arguments[arguments.length-1];
+            const form=document.querySelector('[data-print-request]');
+            const button=form?.querySelector('button[type=submit]');
+            if(!button||button.disabled){done(false);return;}
+            const originalFetch=window.fetch;
+            let rejectRequest;
+            window.fetch=()=>new Promise((resolve,reject)=>{rejectRequest=reject;});
+            form.dispatchEvent(new SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:button}));
+            const busy=button.disabled&&button.hasAttribute('data-hmis-loading')&&form.getAttribute('aria-busy')==='true';
+            window.fetch=originalFetch;
+            if(!rejectRequest){done(false);return;}
+            rejectRequest(new Error('Synthetic test rejection'));
+            setTimeout(()=>done(busy&&!button.disabled&&!button.hasAttribute('data-hmis-loading')&&!form.hasAttribute('aria-busy')),0);
+        ""","args":[]})))
         viewport(390, 844)
         navigate("/modules/beds")
         check("Refined mobile: search remains available, safety text visible and cards fit", bool(execute("""

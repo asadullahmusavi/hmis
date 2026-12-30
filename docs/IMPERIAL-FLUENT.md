@@ -3,11 +3,12 @@
 This screen-only redesign builds on the existing Windows 11–inspired Fluent light
 and workspace refinement layers. The new final local stylesheet is
 `public/assets/imperial-fluent.css`, loaded by both authenticated and guest views.
+The task-structure and loading-state release is documented in [WORKSPACE-UX.md](WORKSPACE-UX.md).
 
 ## Visual system
 
 - Mica-inspired neutral canvas and navigation; selection rail and keyboard focus.
-- Navy command-center header and sign-in story, with cobalt-blue primary controls.
+- Light, subtly cyan-tinted command-center header and sign-in story, with accessible CMYK-cyan primary controls and key-black text.
 - 16px layered work surfaces, 12px compact status cards, 9px controls.
 - Segoe UI Variable/local fallbacks; logical properties and unchanged RTL support.
 - Readable opaque records, restrained shadows, contained table scrolling, existing

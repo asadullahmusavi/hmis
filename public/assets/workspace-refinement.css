@@ -348,3 +348,120 @@
         .hmis-shell .main .status-summary-card .status-card-dot::before { background:CanvasText; }
     }
 }
+
+/* Fluent-inspired task structure. Preserve the current CMYK/status cards,
+   unified search, command palette, and existing desktop/mobile geometry. */
+@media screen {
+    .hmis-shell .sidebar .nav-section {
+        padding-block:4px 8px; border-block-end:1px solid var(--fluent-line); margin-block-end:4px;
+    }
+    .hmis-shell .sidebar .nav-section:last-child { border-block-end:0; }
+    .hmis-shell .sidebar .nav-section[hidden] { display:none!important; }
+    .hmis-shell .sidebar .nav-section>.nav-heading {
+        padding-inline:11px; min-height:26px; color:var(--fluent-secondary);
+        font-size:11px; font-weight:600; text-transform:none; letter-spacing:.1px;
+    }
+    .hmis-shell .sidebar .nav-section .nav-item { min-height:36px; padding-block:7px; margin-block-end:1px; }
+    .hmis-shell .sidebar .nav-more-section .nav-group summary { padding-inline:11px; }
+    .hmis-shell .sidebar .nav-more-section .nav-group .nav-item { margin-inline-start:7px; }
+    .hmis-shell .main .command-heading { margin-block-end:0; }
+    .hmis-shell .main .command-center { gap:14px; }
+    .workspace-jump-nav {
+        display:flex; flex-wrap:wrap; gap:3px; align-items:center;
+        padding:4px; background:#fff; border:1px solid var(--fluent-line);
+        border-radius:8px; min-width:0;
+    }
+    .workspace-jump-nav a {
+        display:inline-flex; align-items:center; gap:7px; padding:7px 10px;
+        min-height:36px; border-radius:4px; font-size:12px; font-weight:600;
+        color:var(--fluent-secondary); text-decoration:none; line-height:1.4;
+    }
+    .workspace-jump-nav a:hover,.workspace-jump-nav a:focus-visible { color:var(--fluent-cyan); background:var(--fluent-cyan-soft); }
+    .workspace-jump-nav a .icon { width:15px; height:15px; color:var(--fluent-cyan); flex-shrink:0; }
+    .workspace-section-heading {
+        display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap;
+        gap:4px 12px; margin-block:0 9px;
+    }
+    .workspace-section-heading h2 { color:var(--fluent-ink); font-size:16px; font-weight:600; }
+    .workspace-section-heading>span { font-size:12px; color:var(--fluent-secondary); }
+    .command-summary,.command-operations-section { min-width:0; }
+    .command-center :is(#hospital-summary,#daily-operations,#attention,#work-queues,#patient-activity-chart),
+    .finance-workspace :is(#finance-period,#finance-performance,#finance-position,#finance-trend,#finance-coverage,#finance-recent),
+    .main :is(#patient-record-details,#patient-activity,#hr-entry) { scroll-margin-block-start:94px; }
+    .hmis-shell .main .command-metric[data-metric-kind] { min-height:142px; }
+    .hmis-shell .main .command-metric>header .small-link {
+        padding:3px 6px; min-height:28px; background:none; border-color:transparent; box-shadow:none; color:var(--fluent-cyan);
+    }
+    .hmis-shell .main .command-metric>header .small-link:hover { background:var(--fluent-cyan-soft); }
+    .hmis-shell .main .command-metric .metric-value strong { font-size:clamp(24px,2.35vw,33px); }
+    .hmis-shell .main .attention-strip { border-inline-start:3px solid var(--warning-ink); }
+    .hmis-shell .main .attention-clear { border-inline-start-color:var(--success-ink); }
+    .hmis-shell .main .attention-strip .attention-tile { border-radius:4px; }
+    .hmis-shell .main .command-panel .command-queue-row,.hmis-shell .main .task-row { border-radius:4px; }
+    .hmis-shell .main .command-panel .task-row:hover { background:var(--fluent-cyan-soft); }
+    /* Keep the current status dot/selected check and mobile grid, but reduce
+       vertical space so the working register is visible sooner. */
+    .hmis-shell .main .register-status-nav .status-summary-card { min-height:80px; padding:10px 13px; gap:8px; }
+    .hmis-shell .main .register-status-nav .status-summary-card>strong { font-size:24px; }
+    .hmis-shell .main .register-status-nav .status-card-dot { width:22px; height:22px; flex-basis:22px; border-radius:5px; }
+    .hmis-shell .main .records-panel .records-panel-heading { padding-block:11px; }
+    .hmis-shell .main .records-panel .list-toolbar { padding-block:12px; }
+    .hmis-shell .main .records-panel .view-switch { box-shadow:none; border-radius:4px; }
+    .hmis-shell .main .register-pagination { gap:10px; flex-wrap:wrap; }
+    .hmis-shell .main .register-pagination>div,.hmis-shell .main .register-page-numbers { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+    .hmis-shell .main .register-page-numbers .button { min-width:34px; padding-inline:7px; justify-content:center; }
+    .hmis-shell .main .register-page-numbers .button[aria-current=page] { background:var(--fluent-cyan-soft); color:var(--fluent-cyan); border-color:var(--fluent-cyan); box-shadow:inset 0 -2px var(--fluent-cyan); }
+    /* One continuous, native editing form with a sticky desktop section rail.
+       Review checks and native validation are never hidden behind wizard steps. */
+    .hmis-shell .main .record-form { max-width:1280px; min-width:0; overflow:visible; }
+    .form-workbench,.form-workbench-body,.form-rail { min-width:0; }
+    .form-workbench-body { padding-block-end:4px; }
+    .hmis-shell .main .form-rail .form-progress { border-radius:4px; background:var(--fluent-subtle); }
+    .hmis-shell .main .form-rail .form-section-nav { border:1px solid var(--fluent-line); border-radius:4px; background:#fff; }
+    .hmis-shell .main .form-rail .form-section-nav a { gap:7px; color:var(--fluent-ink); font-weight:500; line-height:1.4; }
+    .form-nav-step { display:inline-grid; place-items:center; width:22px; height:22px; flex-shrink:0; background:var(--fluent-cyan-soft); color:var(--fluent-cyan); font-size:11px; font-weight:600; border-radius:4px; font-variant-numeric:tabular-nums; }
+    .hmis-shell .main .form-rail .form-section-nav a[aria-current=location] { background:var(--fluent-cyan-soft); color:var(--fluent-cyan); text-decoration:none; box-shadow:inset 0 -2px var(--fluent-cyan); }
+    .hmis-shell .main .form-workbench-body .form-block>h3 { font-size:15px; font-weight:600; }
+    .hmis-shell .main .form-workbench-body .form-block .form-grid { gap:14px 18px; }
+    .hmis-shell .main .record-form .form-footer { border-radius:0 0 8px 8px; }
+    @media(min-width:1150px) {
+        .hmis-shell .main .form-workbench.has-form-rail { display:grid; grid-template-columns:190px minmax(0,1fr); align-items:start; gap:0; padding:16px 0; }
+        .hmis-shell .main .form-workbench.has-form-rail .form-rail { position:sticky; inset-block-start:88px; padding-inline:12px 8px; max-height:calc(100vh - 110px); overflow-y:auto; }
+        .hmis-shell .main .form-workbench.has-form-rail .form-workbench-body { border-inline-start:1px solid var(--fluent-line); }
+        .hmis-shell .main .has-form-rail .form-progress { margin:0 0 12px; padding:10px; }
+        .hmis-shell .main .has-form-rail .form-progress>div { flex-wrap:wrap; gap:3px; }
+        .hmis-shell .main .has-form-rail .form-section-nav { margin:0; padding:9px; display:block; }
+        .hmis-shell .main .has-form-rail .form-section-nav>strong { display:block; margin-block-end:7px; }
+        .hmis-shell .main .has-form-rail .form-section-nav>div { display:grid; gap:4px; }
+        .hmis-shell .main .has-form-rail .form-section-nav a { width:100%; padding:7px; }
+        .hmis-shell .main .has-form-rail .form-workbench-body .form-block:first-child { border-block-start:0; margin-block-start:0; padding-block-start:0; }
+    }
+    .hmis-shell .main .patient-identity-banner { background:#fff; border:1px solid var(--fluent-line); border-radius:8px; border-inline-start:3px solid var(--cmyk-cyan); box-shadow:var(--fluent-shadow); }
+    .hmis-shell .main .patient-identity-banner .patient-avatar { background:var(--fluent-cyan-soft); color:var(--fluent-cyan); border-radius:8px; }
+    .hmis-shell .main .patient-identity-banner h2 { font-weight:600; font-size:15px; }
+    .hmis-shell .main .patient-identity-banner .record-code { font-weight:600; color:var(--fluent-ink); }
+    .hmis-shell .main .clinical-patient-overview .clinical-tabs { padding:5px; gap:4px; }
+    .hmis-shell .main .clinical-patient-overview .clinical-tabs a { border-radius:4px; }
+    .hmis-shell .main .clinical-context-grid>div { background:var(--fluent-subtle); border-radius:4px; }
+    .hmis-shell .main .hr-workspace-tabs { border:1px solid var(--fluent-line); border-radius:8px; background:#fff; padding:5px; }
+    .hmis-shell .main .hr-workspace-tabs .button { background:#fff; border-color:transparent; color:var(--fluent-ink); box-shadow:none; }
+    .hmis-shell .main .hr-workspace-tabs .button[aria-current=page] { background:var(--fluent-cyan-soft); color:var(--fluent-cyan); border-color:var(--fluent-line); box-shadow:inset 0 -2px var(--fluent-cyan); }
+    .hr-stat-title { display:flex; align-items:center; gap:7px; min-width:0; }
+    .hr-stat-title>span:last-child { min-width:0; overflow-wrap:anywhere; }
+    .hmis-shell .main .hr-stat .hr-stat-icon { width:29px; height:29px; flex:0 0 29px; display:grid; place-items:center; background:var(--fluent-cyan-soft); color:var(--fluent-cyan); border-radius:4px; }
+    .hr-stat-icon .icon { width:16px; height:16px; }
+    @media(max-width:760px) {
+        .hmis-shell .sidebar .nav-section .nav-item { min-height:44px; }
+        .hmis-shell .main .command-center { gap:12px; }
+        .workspace-jump-nav a { min-height:44px; padding-inline:8px; }
+        .workspace-section-heading>span { font-size:11px; }
+        .hmis-shell .main .register-page-numbers .button { min-height:40px; min-width:40px; }
+        .hmis-shell .main .form-workbench-body .form-block .form-grid { gap:14px; }
+    }
+    @media(prefers-reduced-motion:no-preference) {
+        .workspace-jump-nav a,.hmis-shell .main .register-page-numbers .button { transition:background-color 120ms ease,border-color 120ms ease; }
+    }
+}
+@media print {
+    .workspace-jump-nav,.register-page-numbers,.form-rail { display:none!important; }
+}

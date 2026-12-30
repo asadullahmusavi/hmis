@@ -3,6 +3,15 @@ declare(strict_types=1);
 return array (
   'fa' => 
   array (
+    'Patient care' => 'مراقبت بیمار',
+    'Diagnostics & pharmacy' => 'تشخیصیه و دواخانه',
+    'Management' => 'مدیریت',
+    'More modules' => 'بخش‌های بیشتر',
+    'On this page' => 'در این صفحه',
+    'Hospital summary' => 'خلاصه شفاخانه',
+    'Daily operations' => 'فعالیت‌های روزانه',
+    'Recorded hospital activity' => 'فعالیت‌های ثبت‌شده شفاخانه',
+    'Loading…' => 'در حال بارگذاری…',
     'Find a page or action' => 'یافتن صفحه یا عملکرد',
     'Search authorized pages, not patient records.' => 'جستجو در صفحات مجاز، نه در دوسیه‌های بیماران.',
     'Matching destinations' => 'نتایج مطابق',
@@ -380,6 +389,15 @@ return array (
   ),
   'ps' => 
   array (
+    'Patient care' => 'د ناروغانو پاملرنه',
+    'Diagnostics & pharmacy' => 'تشخیصي خدمتونه او درملتون',
+    'Management' => 'مدیریت',
+    'More modules' => 'نورې برخې',
+    'On this page' => 'په دې پاڼه کې',
+    'Hospital summary' => 'د روغتون لنډیز',
+    'Daily operations' => 'ورځني فعالیتونه',
+    'Recorded hospital activity' => 'د روغتون ثبت شوي فعالیتونه',
+    'Loading…' => 'بارېږي…',
     'Find a page or action' => 'پاڼه یا کړنه ومومئ',
     'Search authorized pages, not patient records.' => 'مجازې پاڼې ولټوئ، نه د ناروغانو دوسیې.',
     'Matching destinations' => 'سمون لرونکې پاڼې',

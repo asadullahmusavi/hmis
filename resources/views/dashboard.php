@@ -21,17 +21,25 @@ $canRegister=Auth::can('patients.write');
             <?php if (Auth::can('accounting.view')): ?><a class="button" href="/accounting"><?=icon('wallet')?>Finance</a><?php endif; ?>
             <?php if ($canBook): ?><a class="button" href="/modules/appointments/create"><?=icon('calendar')?><?=e(t('Book appointment'))?></a><?php endif; ?>
             <?php if ($canAdmit): ?>
-                <a class="button primary" href="/modules/admissions/create"><?=icon('plus')?><?=e(t('Admit patient'))?></a>
-            <?php elseif ($canRegister): ?>
+                <a class="button <?=$canRegister?'':'primary'?>" href="/modules/admissions/create"><?=icon('bed')?><?=e(t('Admit patient'))?></a>
+            <?php endif; ?>
+            <?php if ($canRegister): ?>
                 <a class="button primary" href="/modules/patients/create"><?=icon('plus')?><?=e(t('New patient'))?></a>
-            <?php else: ?>
+            <?php elseif (!$canAdmit): ?>
                 <a class="button primary" href="/workspace"><?=icon('grid')?><?=e(t('Module directory'))?></a>
             <?php endif; ?>
         </div>
     </header>
+    <nav class="workspace-jump-nav" aria-label="<?=e(t('On this page'))?>">
+        <a href="#hospital-summary"><?=icon('grid')?><?=e(t('Hospital summary'))?></a>
+        <a href="#attention"><?=icon('alert')?><?=e(t('Needs attention'))?></a>
+        <?php if($capacity!==null||$appointments!==null||$surgery!==null): ?><a href="#daily-operations"><?=icon('calendar')?><?=e(t('Daily operations'))?></a><?php endif; ?>
+        <a href="#work-queues"><?=icon('file')?><?=e(t('Work queues'))?></a>
+        <?php if($activity): ?><a href="#patient-activity-chart"><?=icon('chart')?><?=e(t('Patient activity'))?></a><?php endif; ?>
+    </nav>
 
     <?php if ($attention): ?>
-        <section class="panel attention-strip" aria-labelledby="attention-title">
+        <section class="panel attention-strip" id="attention" aria-labelledby="attention-title">
             <header class="attention-strip-heading">
                 <span class="attention-strip-title" id="attention-title"><?=icon('alert')?><?=e(t('Needs attention'))?> <span class="attention-number"><?=count($attention)?></span></span>
                 <small><?=e(t('Recorded work queues'))?></small>
@@ -50,13 +58,15 @@ $canRegister=Auth::can('patients.write');
             <?php if (count($attention)>3): ?><a class="button compact" href="#work-queues"><?=e(t('View all'))?></a><?php endif; ?>
         </section>
     <?php else: ?>
-        <section class="panel attention-strip attention-clear">
+        <section class="panel attention-strip attention-clear" id="attention">
             <div><?=icon('check')?><strong><?=e(t('No outstanding items in the monitored queues'))?></strong></div>
             <a class="text-link" href="#work-queues"><?=e(t('View work queues'))?><?=icon('arrow')?></a>
         </section>
     <?php endif; ?>
 
-    <section class="command-metrics" aria-label="<?=e(t('Hospital summary'))?>">
+    <section class="command-summary" id="hospital-summary" aria-labelledby="summary-heading">
+        <div class="workspace-section-heading"><h2 id="summary-heading"><?=e(t('Hospital summary'))?></h2><span><?=e(t('Recorded hospital activity'))?></span></div>
+        <div class="command-metrics">
         <?php foreach ($metrics as $metric): ?>
             <article class="panel command-metric" data-metric-kind="<?=e($metric['kind'])?>">
                 <header><h2><?=icon($metric['icon'])?><?=e(t($metric['label']))?></h2><a class="small-link" href="<?=e($metric['url'])?>"><?=e(t('View'))?><?=icon('chevron')?></a></header>
@@ -85,9 +95,12 @@ $canRegister=Auth::can('patients.write');
                 <?php if ($metric['kind']==='finance'): ?><span class="metric-foot"><?=icon('shield')?><?=e(t('Recorded transactions'))?></span><?php endif; ?>
             </article>
         <?php endforeach; ?>
+        </div>
     </section>
 
     <?php if ($capacity!==null || $appointments!==null || $surgery!==null): ?>
+    <section class="command-operations-section" id="daily-operations" aria-labelledby="operations-heading">
+    <div class="workspace-section-heading"><h2 id="operations-heading"><?=e(t('Daily operations'))?></h2><span><?=e(t('Kabul time'))?></span></div>
     <div class="command-operational">
         <?php if ($capacity!==null): ?>
             <section class="panel command-panel bed-overview-panel">
@@ -169,7 +182,7 @@ $canRegister=Auth::can('patients.write');
                 </div>
             </section>
         <?php endif; ?>
-    </div>
+    </div></section>
     <?php endif; ?>
 
     <?php if($staffOverview!==null): ?>
@@ -202,7 +215,7 @@ $canRegister=Auth::can('patients.write');
             <p class="panel-note"><?=e(t('Counts reflect recorded workflow status, not clinical urgency.'))?></p>
         </section>
         <?php if($activity): ?>
-            <section class="panel command-panel activity-overview">
+            <section class="panel command-panel activity-overview" id="patient-activity-chart">
                 <header class="command-panel-heading"><h2><?=icon('chart')?><?=e(t('Patient activity'))?></h2><span class="small-link"><?=e(t('Last 7 days'))?></span></header>
                 <div class="activity-summary"><strong class="numeric"><?=array_sum(array_column($activity,'count'))?></strong><span><?=e(t('Recorded encounters'))?></span></div>
                 <?php $max=max(1,max(array_column($activity,'count'))); ?>
