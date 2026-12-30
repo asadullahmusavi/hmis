@@ -16,11 +16,11 @@
 <div class="filter-field"><label for="trash-record">Original record ID</label><input id="trash-record" name="record" inputmode="numeric" pattern="[0-9]{1,18}" value="<?=e($record)?>"></div>
 <button class="button primary" type="submit">Apply filters</button><a class="button" href="/trash?state=<?=e($state)?>">Clear</a></form></div>
 <?php if(!$rows): ?><div class="empty-state"><span class="icon-tile soft"><?=icon('file')?></span><h3>No matching records</h3><p>There are no entries in this view.</p></div>
-<?php else: ?><div class="table-scroll" role="region" aria-label="Trash records" tabindex="0"><table><thead><tr><th scope="col">Record</th><th scope="col">Catalog</th><th scope="col">Moved by</th><th scope="col">Moved at</th><th scope="col"><?=$state==='trashed'?'Recovery period ends':'Resolved at'?></th><th scope="col"><?=$state==='trashed'?'Reason':'Resolved by'?></th><th scope="col">Actions</th></tr></thead><tbody>
+<?php else: ?><div class="table-scroll" role="region" aria-label="Trash records" tabindex="0"><table><thead><tr><th scope="col">Record</th><th scope="col">Catalog</th><th scope="col">Moved by</th><th scope="col">Moved at</th><th scope="col"><?=$state==='trashed'?'Recovery period ends':'Resolved at'?></th><th scope="col"><?=$state==='trashed'?'Reason':'Decision history'?></th><th scope="col">Actions</th></tr></thead><tbody>
 <?php foreach($rows as $entry): ?><tr>
 <td><strong><?=e($entry['label'])?></strong><br><small class="muted">#<?=e($entry['record_id'])?> · Trash #<?=e($entry['id'])?></small></td>
 <td><?=e(t(TrashService::MODULES[$entry['module_key']]['label']))?></td><td><?=e($entry['deleted_name'])?></td><td dir="ltr"><?=e($entry['deleted_at'])?></td><td dir="ltr"><?=e($state==='trashed'?$entry['retain_until']:$entry['closed_at'])?></td>
-<td><?=$state==='trashed'?e($entry['reason']):e($entry['closed_name'])?></td><td><div class="record-actions">
+<td><?php if($state==='trashed'): ?><?=e($entry['reason'])?><?php else: ?><strong><?=e($entry['closed_name'])?></strong><br><small>Moved: <?=e($entry['reason'])?></small><br><small>Resolved: <?=e($entry['closed_reason'])?></small><?php endif; ?></td><td><div class="record-actions">
 <?php if($state==='trashed'&&$entry['readable']): ?><a class="button compact primary" href="/trash/<?=$entry['id']?>/restore">Restore</a>
 <?php if($entry['retain_until']<=now()): ?><a class="button compact danger-outline" href="/trash/<?=$entry['id']?>/purge">Permanent delete</a><?php else: ?><small class="muted">Recovery protected</small><?php endif; ?>
 <?php elseif($state==='trashed'): ?><strong>Archive unreadable — preserve for review</strong>
