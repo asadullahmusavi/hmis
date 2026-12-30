@@ -60,5 +60,8 @@ return array (
     7 => 'cashier',
     8 => 'manager',
     9 => 'blood_bank',
+    10 => 'accountant',
+    11 => 'finance_controller',
+    12 => 'financial_auditor',
   ),
 );

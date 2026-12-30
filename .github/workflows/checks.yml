@@ -18,13 +18,17 @@ jobs:
       - name: PHP syntax
         run: find app config database public resources scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: JavaScript syntax
-        run: node --check public/assets/app.js
+        run: node --check public/assets/app.js && node --check public/assets/finance.js
       - name: Installer password checks
         run: php tests/installer_credentials.php
       - name: Domain and security checks
         run: php tests/run.php
       - name: Actual HTTP form and permission checks
         run: python3 tests/http_smoke.py
+      - name: Finance domain and control checks
+        run: php tests/accounting.php
+      - name: Finance HTTP and report checks
+        run: python3 tests/accounting_http.py
   windows-syntax:
     runs-on: windows-latest
     timeout-minutes: 5
@@ -41,3 +45,36 @@ jobs:
               if ($ParseErrors.Count -gt 0) { throw ($ParseErrors | Out-String) }
               Write-Host "Syntax OK: $($_.Name)"
           }
+  finance-mariadb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: isolated-ci-root
+          MARIADB_DATABASE: hmis_accounting_test
+          MARIADB_USER: hmis_test
+          MARIADB_PASSWORD: isolated-ci-finance
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PHP MariaDB runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php-cli php-mysql
+      - name: Finance checks against isolated MariaDB
+        env:
+          HMIS_FINANCE_TEST_MYSQL: '1'
+          DB_HOST: '127.0.0.1'
+          DB_PORT: ${{ job.services.mariadb.ports[3306] }}
+          DB_DATABASE: hmis_accounting_test
+          DB_USERNAME: hmis_test
+          DB_PASSWORD: isolated-ci-finance
+        run: php tests/accounting.php

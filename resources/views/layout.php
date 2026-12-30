@@ -1,7 +1,7 @@
 <?php use App\Support\{Auth,I18n}; $rtl=in_array(I18n::locale(),['fa','ps'],true); ?>
 <!doctype html>
 <html lang="<?=e(I18n::locale())?>" dir="<?=$rtl?'rtl':'ltr'?>">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title><?=e(t($title))?> · Sehat HMIS</title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/app.css?v=2"><link rel="stylesheet" href="/assets/workspace.css?v=5"><script src="/assets/app.js?v=4" defer></script><script src="/assets/workspace.js?v=4" defer></script><script src="/assets/bed-board.js?v=5" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title><?=e(t($title))?> · Sehat HMIS</title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/app.css?v=2"><link rel="stylesheet" href="/assets/workspace.css?v=5"><?php if($active==='accounting'): ?><link rel="stylesheet" href="/assets/finance.css?v=1"><script src="/assets/finance.js?v=1" defer></script><?php endif; ?><script src="/assets/app.js?v=4" defer></script><script src="/assets/workspace.js?v=4" defer></script><script src="/assets/bed-board.js?v=5" defer></script></head>
 <body class="hmis-shell <?=$active==='dashboard'?'command-page':''?>">
 <a class="skip-link" href="#main">Skip to content</a>
 <button class="sidebar-backdrop" data-sidebar-close aria-label="<?=e(t('Close navigation'))?>" tabindex="-1" hidden></button>
@@ -34,7 +34,8 @@ foreach($primary as $k=>$label):
 <details class="nav-group" <?=$open?'open':''?>><summary><?=e(t($group))?><?=icon('chevron')?></summary>
 <?php foreach($entries as $k=>$module): ?><a class="nav-item <?=$active===$k?'active':''?>" href="/modules/<?=e($k)?>" <?=$active===$k?'aria-current="page"':''?>><?=icon($module['icon'])?><span><?=e(t($module['title']))?></span></a><?php endforeach; ?></details>
 <?php endforeach; ?>
-<?php if(Auth::can('finance.view')): ?><a data-nav-primary class="nav-item <?=$active==='finance'?'active':''?>" href="/finance" <?=$active==='finance'?'aria-current="page"':''?>><?=icon('wallet')?><span>Finance & accounting</span></a><?php endif; ?>
+<?php if(Auth::can('accounting.view')): ?><a data-nav-primary class="nav-item <?=$active==='accounting'?'active':''?>" href="/accounting" <?=$active==='accounting'?'aria-current="page"':''?>><?=icon('wallet')?><span>Finance & accounting</span></a><?php endif; ?>
+<?php if(Auth::can('finance.view')&&!Auth::can('accounting.view')&&!\App\Support\AccountingMigrator::ready()): ?><a data-nav-primary class="nav-item <?=$active==='finance'?'active':''?>" href="/finance" <?=$active==='finance'?'aria-current="page"':''?>><?=icon('wallet')?><span>Finance source register</span></a><?php endif; ?>
 <div class="nav-heading system-nav-heading"><?=e(t('System'))?></div>
 <?php if(Auth::can('reports.operations')||Auth::can('reports.finance')): ?><a data-nav-system href="/reports" class="nav-item <?=$active==='reports'?'active':''?>" <?=$active==='reports'?'aria-current="page"':''?>><?=icon('chart')?><span><?=e(t('Reports'))?></span></a><?php endif; ?>
 <?php if(Auth::can('audit.view')): ?><a data-nav-system href="/audit" class="nav-item <?=$active==='audit'?'active':''?>" <?=$active==='audit'?'aria-current="page"':''?>><?=icon('shield')?><span><?=e(t('Audit trail'))?></span></a><?php endif; ?>

@@ -4,7 +4,7 @@ namespace App\Services;
 use App\Support\{Auth,Audit,Database,FinanceMigration,Validator,ValidationException};
 final class FinanceLedger {
     private Database $db;
-    public function __construct(){ $this->db=Database::get(); if(!FinanceMigration::ready()) throw new ValidationException(['Finance schema is not installed. Run the approved finance upgrade script.']); }
+    public function __construct(){ $this->db=Database::get(); if(\App\Support\AccountingMigrator::ready()) throw new ValidationException(['Reviewed accounting is active. Legacy ledger access is disabled.']); if(!FinanceMigration::ready()) throw new ValidationException(['Finance schema is not installed. Run the approved finance upgrade script.']); }
     // All journal and period mutations serialize on the migration row.
     // This also prevents posting during a period close.
     private function lock():void{

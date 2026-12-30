@@ -8,6 +8,7 @@ final class FinanceMigration {
     }
     public static function run(): void {
         $db=Database::get();
+        if(AccountingMigrator::ready()) throw new \RuntimeException('Reviewed accounting is active. The earlier finance migration is disabled.');
         if(self::ready()) return;
         if(!$db->value('SELECT version FROM schema_migrations WHERE version=?',['001_initial'])) throw new \RuntimeException('Install the core schema first.');
         $sql=file_get_contents(ROOT.'/database/002_finance.'.$db->driver.'.sql');

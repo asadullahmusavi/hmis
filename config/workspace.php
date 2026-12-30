@@ -200,6 +200,9 @@ return [
                 ['module'=>'expenses','label'=>'Operating expenses'],
             ],
         ],
+        'accountant' => ['title'=>'Accounting workspace','description'=>'Prepare ledger vouchers and financial working papers.','tasks'=>[]],
+        'finance_controller' => ['title'=>'Finance control workspace','description'=>'Review postings, accounting periods and controls.','tasks'=>[]],
+        'financial_auditor' => ['title'=>'Financial review workspace','description'=>'Review accounting records without changing the ledger.','tasks'=>[]],
         'blood_bank' => [
             'title'=>'Blood inventory workspace',
             'description'=>'Review inventory records. Availability does not establish transfusion compatibility.',

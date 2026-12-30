@@ -151,7 +151,12 @@ return array (
     22 => 'services.write',
     23 => 'finance.view',
     24 => 'finance.post',
+    25 => 'accounting.view',
+    26 => 'accounting.export',
   ),
+  'accountant' => ['dashboard.view','accounting.view','accounting.prepare','accounting.export'],
+  'finance_controller' => ['dashboard.view','accounting.view','accounting.prepare','accounting.post','accounting.admin','accounting.close','accounting.export'],
+  'financial_auditor' => ['dashboard.view','accounting.view','accounting.export'],
   'blood_bank' => 
   array (
     0 => 'dashboard.view',

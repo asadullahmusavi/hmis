@@ -3,12 +3,15 @@ declare(strict_types=1);
 namespace App\Controllers;
 use App\Support\{Auth,Audit,Database,View,Validator,ValidationException};
 final class AccountController {
-    public function login(): void {if(Auth::user()) redirect('/dashboard');View::render('login',['title'=>'Sign in']);}
+    private function home(): string {
+        return in_array(Auth::user()['role']??'',['accountant','finance_controller','financial_auditor'],true)?'/accounting':'/dashboard';
+    }
+    public function login(): void {if(Auth::user()) redirect($this->home());View::render('login',['title'=>'Sign in']);}
     public function authenticate(): void {
         try {
             $email=Validator::text($_POST,'email',190);$password=Validator::password($_POST,'password');
             if(!Auth::attempt($email,$password)) throw new ValidationException(['Email or password is incorrect.']);
-            redirect(Auth::user()['must_change_password']?'/account':'/dashboard');
+            redirect(Auth::user()['must_change_password']?'/account':$this->home());
         } catch(ValidationException $e) {$_SESSION['errors']=$e->errors;redirect('/login');}
     }
     public function account(): void {View::render('account',['title'=>'My account','active'=>'account']);}
@@ -23,7 +26,7 @@ final class AccountController {
                 Database::get()->update('users',(int)$u['id'],['password_hash'=>password_hash($password,PASSWORD_DEFAULT),'must_change_password'=>0,'auth_version'=>(int)$u['auth_version']+1,'updated_at'=>now()]);
                 Audit::log('password_change','users',(int)$u['id']);
             });
-            $_SESSION['auth_version']=(int)$u['auth_version']+1;session_regenerate_id(true);$_SESSION['flash']='Password updated. Other sessions have been invalidated.';redirect('/dashboard');
+            $_SESSION['auth_version']=(int)$u['auth_version']+1;session_regenerate_id(true);$_SESSION['flash']='Password updated. Other sessions have been invalidated.';redirect($this->home());
         } catch(ValidationException $e) {$_SESSION['errors']=$e->errors;redirect('/account');}
     }
     public function users(): void {

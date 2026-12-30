@@ -156,3 +156,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-xampp.ps1 -P
 ```
 
 Open http://127.0.0.1:5000/finance. The analysis upgrade itself requires no new migration.
+
+## Reviewed finance and accounting workspace
+
+The enhanced accounting command center at `/accounting` adds a controlled double-entry ledger, supplier subledger, budgets, reconciliation and 15 financial working papers. Existing operational billing remains available. Review [finance setup](docs/FINANCE-ACCOUNTING.md), [report papers](docs/FINANCE-REPORT-PAPERS.md) and [data dictionary](docs/FINANCE-DATA-DICTIONARY.md). The explicit `scripts/upgrade-accounting.ps1 -Apply` migration does not run on normal startup. It preserves the earlier finance module and refuses to activate if that module contains journal, period or budget history requiring conversion. The two ledgers cannot be operated simultaneously.
