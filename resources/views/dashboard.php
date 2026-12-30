@@ -20,13 +20,13 @@ $canRegister=Auth::can('patients.write');
         <div class="heading-actions">
             <?php if(Auth::can('reports.operations')||Auth::can('reports.finance')): ?><a class="button" href="/reports?<?=e(http_build_query(['start'=>date('Y-m-d'),'end'=>date('Y-m-d'),'print'=>'1']))?>"><?=icon('print')?><?=e(t('Print daily summary'))?></a><?php endif; ?>
             <?php if (Auth::can('accounting.view')): ?><a class="button" href="/accounting"><?=icon('wallet')?>Finance</a><?php endif; ?>
-            <?php if ($canBook): ?><a class="button" href="/modules/appointments/create"><?=icon('calendar')?><?=e(t('Book appointment'))?></a><?php endif; ?>
+            <?php if ($canBook): ?><a class="button <?=$canRegister||$canAdmit?'':'primary'?>" href="/modules/appointments/create"><?=icon('calendar')?><?=e(t('Book appointment'))?></a><?php endif; ?>
             <?php if ($canAdmit): ?>
                 <a class="button <?=$canRegister?'':'primary'?>" href="/modules/admissions/create"><?=icon('bed')?><?=e(t('Admit patient'))?></a>
             <?php endif; ?>
             <?php if ($canRegister): ?>
                 <a class="button primary" href="/modules/patients/create"><?=icon('plus')?><?=e(t('New patient'))?></a>
-            <?php elseif (!$canAdmit): ?>
+            <?php elseif (!$canAdmit&&!$canBook): ?>
                 <a class="button primary" href="/workspace"><?=icon('grid')?><?=e(t('Module directory'))?></a>
             <?php endif; ?>
         </div>
@@ -36,7 +36,6 @@ $canRegister=Auth::can('patients.write');
         <a href="#attention"><?=icon('alert')?><?=e(t('Needs attention'))?></a>
         <?php if($capacity!==null||$appointments!==null||$surgery!==null): ?><a href="#daily-operations"><?=icon('calendar')?><?=e(t('Daily operations'))?></a><?php endif; ?>
         <a href="#work-queues"><?=icon('file')?><?=e(t('Work queues'))?></a>
-        <?php if(Auth::can('staff.view')): ?><a href="/modules/staff"><?=icon('staff')?><?=e(t('Doctors & staff'))?></a><?php endif; ?>
         <?php if($activity): ?><a href="#patient-activity-chart"><?=icon('chart')?><?=e(t('Patient activity'))?></a><?php endif; ?>
     </nav>
 
