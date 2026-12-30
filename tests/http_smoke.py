@@ -72,7 +72,7 @@ def main() -> int:
 require 'app/bootstrap.php';
 \App\Support\Migrator::run();
 \App\Support\FinanceMigration::run();
-\App\Support\TrashMigration::migrate();
+\App\Support\PatientRegistryMigration::migrate();
 $db=\App\Support\Database::get();
 foreach(['admin','reception','nurse','lab','cashier','manager','doctor'] as $role) {
 $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
@@ -417,7 +417,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             conn.commit()
             move_path=f"/trash/move/suppliers/{trash_supplier}"
             check("Trash is visible only to the administrator",client.request("/trash")[0]==200 and lab.request("/trash")[0]==403 and 'href="/trash"' not in lab.request("/dashboard")[1])
-            check("Catalog detail exposes a reviewed move-to-trash action",move_path in client.request(f"/modules/suppliers/{trash_supplier}")[1] and "/trash/move/patients/" not in client.request("/modules/patients/1")[1])
+            check("Catalog detail exposes a reviewed move-to-trash action",move_path in client.request(f"/modules/suppliers/{trash_supplier}")[1] and "/patients/manage/1" in client.request("/modules/patients/1")[1])
             check("Trash requires CSRF",client.request(move_path,{"confirm":"1","reason":"Synthetic test"})[0]==419)
             move_data={**client.form(move_path),"confirm":"1","reason":"Synthetic HTTP reason"}
             check("Admin can move unused supplier to Trash",client.request(move_path,move_data)[3]=="/trash" and scalar("SELECT COUNT(*) FROM suppliers WHERE id=?",(trash_supplier,))==0)
@@ -427,6 +427,42 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Unauthorized restore denied",lab.request(restore_path,{**lab.form("/dashboard"),"confirm":"1","reason":"Synthetic forbidden"})[0]==403)
             restored=client.request(restore_path,{**client.form(restore_path),"confirm":"1","reason":"Synthetic restoration"})
             check("Restore returns the original record ID and keeps history",restored[3]==f"/modules/suppliers/{trash_supplier}" and scalar("SELECT state FROM record_trash WHERE id=?",(entry_id,))=="restored" and scalar("SELECT record_version FROM suppliers WHERE id=?",(trash_supplier,))==2)
+            # Patient lifecycle checks: all data is fictional and the SQLite DB is temporary.
+            check("Patient management requires administrator permission",client.request("/patients/manage/1")[0]==200 and lab.request("/patients/manage/1")[0]==403 and "/patients/manage/1" not in lab.request("/dashboard")[1])
+            patient_move="/trash/move/patients/1"
+            linked_move=client.request(patient_move,{**client.form(patient_move),"confirm":"1","reason":"Synthetic dependency protection"})
+            check("Patient Trash refuses deletion of linked registration",scalar("SELECT COUNT(*) FROM patients WHERE id=1")==1 and "referenced" in linked_move[1])
+            for mrn,name in [("HTTP-PAT-TRASH","Synthetic unused patient trash"),("HTTP-PAT-ARCH","Synthetic archive patient"),("HTTP-MERGE-A","Synthetic exact duplicate"),("HTTP-MERGE-B","Synthetic exact duplicate")]:
+                conn.execute("INSERT INTO patients(mrn,name,father_name,sex,date_of_birth,birth_date_estimated,province,preferred_language,consent_status,created_at,updated_at) VALUES(?,?,?,'female','1990-01-01','exact','Kabul','Dari','not_recorded',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",(mrn,name,"Synthetic family"))
+            conn.commit()
+            patient_trash=scalar("SELECT id FROM patients WHERE mrn='HTTP-PAT-TRASH'")
+            patient_archive=scalar("SELECT id FROM patients WHERE mrn='HTTP-PAT-ARCH'")
+            merge_source=scalar("SELECT id FROM patients WHERE mrn='HTTP-MERGE-A'")
+            merge_target=scalar("SELECT id FROM patients WHERE mrn='HTTP-MERGE-B'")
+            move_path=f"/trash/move/patients/{patient_trash}"
+            check("Eligible patient has a Move to Trash confirmation page",client.request(move_path)[0]==200 and "HTTP-PAT-TRASH" in client.request(move_path)[1])
+            client.request(move_path,{**client.form(move_path),"confirm":"1","reason":"Synthetic duplicate registration error"})
+            check("Unused patient is moved into recoverable Trash",scalar("SELECT COUNT(*) FROM patients WHERE id=?",(patient_trash,))==0 and "HTTP-PAT-TRASH" in client.request("/trash?module=patients")[1])
+            patient_entry=scalar("SELECT id FROM record_trash WHERE module_key='patients' AND record_id=?",(patient_trash,))
+            restore_path=f"/trash/{patient_entry}/restore"
+            client.request(restore_path,{**client.form(restore_path),"confirm":"1","reason":"Synthetic patient restoration"})
+            check("Restored patient keeps original ID and MRN",scalar("SELECT mrn FROM patients WHERE id=?",(patient_trash,))=="HTTP-PAT-TRASH" and scalar("SELECT record_version FROM patients WHERE id=?",(patient_trash,))==2)
+            management=f"/patients/manage/{patient_archive}"
+            check("Archive POST requires CSRF",client.request(management+"/archive",{"confirm":"1","reason":"Synthetic archive"})[0]==419)
+            client.request(management+"/archive",{**client.form(management),"confirm":"1","reason":"Synthetic archive"})
+            check("Archived patients remain readable and appear in dedicated register",client.request(f"/modules/patients/{patient_archive}")[0]==200 and "HTTP-PAT-ARCH" in client.request("/modules/patients?registry=archived")[1] and "HTTP-PAT-ARCH" not in client.request("/modules/patients?q=HTTP-PAT-ARCH")[1])
+            check("Archived patient cannot open new linked-care form",client.request(f"/modules/vitals/create?patient_id={patient_archive}")[0]==422)
+            client.request(management+"/reactivate",{**client.form(management),"confirm":"1","reason":"Synthetic reactivation"})
+            check("Patient reactivation restores the active registry",scalar("SELECT COUNT(*) FROM patient_registry_states WHERE patient_id=?",(patient_archive,))==0 and "HTTP-PAT-ARCH" in client.request("/modules/patients?q=HTTP-PAT-ARCH")[1])
+            merge_path=f"/patients/manage/{merge_source}?target={merge_target}"
+            check("Duplicate review displays both original MRNs",all(m in client.request(merge_path)[1] for m in ("HTTP-MERGE-A","HTTP-MERGE-B")))
+            merge_form={**client.form(merge_path),"_target_version":"1","target_id":str(merge_target),"confirm":"1","reason":"Verified synthetic duplicate","current_password":new_secret}
+            client.request(f"/patients/manage/{merge_source}/merge",merge_form)
+            check("Reviewed merge keeps original registration and links to retained identity",scalar("SELECT COUNT(*) FROM patients WHERE id IN (?,?)",(merge_source,merge_target))==2 and scalar("SELECT COUNT(*) FROM patient_registry_states WHERE patient_id=? AND merged_into_id=? AND state='merged'",(merge_source,merge_target))==1)
+            check("Merged duplicate profile links to retained patient",f'href="/modules/patients/{merge_target}"' in client.request(f"/modules/patients/{merge_source}")[1])
+            undo_path=f"/patients/manage/{merge_source}"
+            client.request(undo_path+"/unmerge",{**client.form(undo_path),"confirm":"1","reason":"Synthetic merge undo","current_password":new_secret})
+            check("Administrator can undo unused duplicate merge",scalar("SELECT COUNT(*) FROM patient_registry_states WHERE patient_id=?",(merge_source,))==0)
             run_browser_checks(base,client.jar,check)
             locale=client.request("/locale",{**client.form("/dashboard"),"locale":"ps"})
             check("Pashto switches document to RTL", 'dir="rtl"' in locale[1] and 'lang="ps"' in locale[1])
