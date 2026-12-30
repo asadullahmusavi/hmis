@@ -28,6 +28,8 @@ final class HospitalService {
             $submission=$this->db->one('SELECT * FROM form_submissions WHERE request_key=?',[$requestKey]);
             if($submission) {
                 if((int)$submission['user_id']!==Auth::id() || $submission['module']!==$key) throw new ValidationException(['Invalid form request.']);
+                // A replay must not claim that an archived catalog record is still active.
+                if(isset(TrashService::MODULES[$key])&&!$this->db->value('SELECT id FROM `'.$m['table'].'` WHERE id=?',[(int)$submission['record_id']]))throw new ValidationException(['This record was removed from the active catalog. Contact the administrator or open Trash.']);
                 return (int)$submission['record_id'];
             }
             $old=null;
