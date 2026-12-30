@@ -14,6 +14,11 @@ $quickActions=[
  ['staff.write','staff.view','/modules/staff/create','Add staff','staff'],
  ['users.manage','users.manage','/printing/settings','Print settings','print'],
 ];
+if(Auth::can('hr.view')&&\App\Support\HrMigrator::ready()){
+    $quickActions[]=['hr.attendance.view','hr.view','/hr/attendance','Attendance','calendar'];
+    $quickActions[]=['hr.contracts.view','hr.view','/hr/contracts','Contracts & salaries','file'];
+    $quickActions[]=['hr.payroll.view','hr.view','/hr/payroll','Payroll','wallet'];
+}
 if(Auth::can('accounting.view')&&AccountingMigrator::ready()){
     $quickActions[]=['accounting.view','accounting.view','/accounting/reports','Financial reports','chart'];
     $quickActions[]=['accounting.view','accounting.view','/accounting/review','Approval inbox','shield'];
@@ -26,7 +31,7 @@ if(Auth::can('audit.view')||Auth::can('accounting.audit')){
 ?>
 <dialog id="workspace-command" class="workspace-command no-print" data-workspace-command aria-labelledby="workspace-command-title" data-module-label="<?=e(t('Modules'))?>" data-results-label="<?=e(t('Matching destinations'))?>">
     <header class="workspace-command-header">
-        <div><h2 id="workspace-command-title"><?=e(t('Find a page or action'))?></h2><p><?=e(t('Search authorized pages, not patient records.'))?></p></div>
+        <div class="command-title-group"><span class="command-title-icon" aria-hidden="true"><?=icon('search')?></span><div><h2 id="workspace-command-title"><?=e(t('Find a page or action'))?></h2><p><?=e(t('Search authorized pages, not patient records.'))?></p></div></div>
         <button type="button" class="icon-button" data-workspace-close aria-label="<?=e(t('Close'))?>">×</button>
     </header>
     <div class="workspace-command-search">

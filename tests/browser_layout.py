@@ -104,7 +104,7 @@ def run_browser_checks(base, cookies, check):
             };
         """)
         check("Browser desktop: Fluent light rail, cyan controls, white cards, CMYK metrics and compact geometry",
-              bool(desktop and desktop["rail"]=="rgb(245, 246, 248)" and desktop["railText"]=="rgb(0, 103, 134)" and desktop["cyan"]=="rgb(0, 103, 134)" and desktop["primaryText"]=="rgb(255, 255, 255)" and desktop["controlRadius"]=="4px" and desktop["panelRadius"]=="8px" and desktop["hero"]=="none" and desktop["heroBackground"]=="rgba(0, 0, 0, 0)" and desktop["canvas"]=="rgb(243, 245, 247)" and desktop["cardBackground"]=="rgb(255, 255, 255)" and desktop["theme"] and desktop["metricAccent"]=="rgb(0, 174, 239)" and set(desktop["categoryAccents"])=={"rgb(0, 174, 239)","rgb(236, 0, 140)","rgb(255, 242, 0)","rgb(35, 31, 32)"} and desktop["cards"]==4 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
+              bool(desktop and desktop["rail"]=="rgb(245, 246, 248)" and desktop["railText"]=="rgb(0, 103, 134)" and desktop["cyan"]=="rgb(0, 103, 134)" and desktop["primaryText"]=="rgb(255, 255, 255)" and desktop["controlRadius"]=="9px" and desktop["panelRadius"]=="8px" and desktop["hero"]=="none" and desktop["heroBackground"]=="rgba(0, 0, 0, 0)" and desktop["canvas"]=="rgb(243, 245, 247)" and desktop["cardBackground"]=="rgb(255, 255, 255)" and desktop["theme"] and desktop["metricAccent"]=="rgb(0, 174, 239)" and set(desktop["categoryAccents"])=={"rgb(0, 174, 239)","rgb(236, 0, 140)","rgb(255, 242, 0)","rgb(35, 31, 32)"} and desktop["cards"]==4 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
         check("2028 command launcher searches authorized destinations and restores focus", bool(execute("""
             const launch=document.querySelector('[data-workspace-launch]');
             const dialog=document.querySelector('[data-workspace-command]');
@@ -156,6 +156,41 @@ def run_browser_checks(base, cookies, check):
                 event.getBoundingClientRect().width>0;
         """)))
 
+        navigate("/modules/beds")
+        check("Refined bed directory: status cards, action hierarchy, warning and single search focus", bool(execute("""
+            const cards=[...document.querySelectorAll('.status-summary-card')];
+            const search=document.querySelector('.global-search');
+            const input=search.querySelector('input[name=q]');
+            input.focus();
+            const selected=cards.find(c=>c.getAttribute('aria-current')==='true');
+            const banner=document.querySelector('.demo-message');
+            return cards.length>=2 && !!selected && !!document.querySelector('.bed-directory-notice') &&
+                getComputedStyle(selected).borderTopLeftRadius==='12px' &&
+                getComputedStyle(selected.querySelector('.status-card-selected')).display!=='none' &&
+                getComputedStyle(input).outlineStyle==='none' && getComputedStyle(input).borderTopWidth==='0px' &&
+                getComputedStyle(search).boxShadow!=='none' &&
+                !!banner && banner.getBoundingClientRect().height>0 &&
+                banner.textContent.includes('Not validated for live clinical use') &&
+                document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+        check("Refined command palette: one search boundary and keyboard-accessible language menu", bool(execute("""
+            const menu=document.querySelector('[data-language-menu]');
+            menu.querySelector('summary').click();
+            const opened=menu.open&&menu.querySelectorAll('button[name=locale]').length===3;
+            document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+            const closed=!menu.open;
+            document.querySelector('[data-workspace-launch]').click();
+            const dialog=document.querySelector('[data-workspace-command]');
+            const input=dialog.querySelector('[data-workspace-query]');
+            const wrapper=input.parentElement;
+            const focused=dialog.open&&document.activeElement===input&&getComputedStyle(input).outlineStyle==='none'&&getComputedStyle(wrapper).boxShadow!=='none';
+            dialog.querySelector('[data-workspace-close]').click();
+            return opened&&closed&&focused&&!dialog.open;
+        """)))
+        navigate("/modules/beds?status=available")
+        check("Refined status selection still filters server records", bool(execute("""
+            return document.querySelector('.status-summary-card[data-status=available]')?.getAttribute('aria-current')==='true';
+        """)))
         navigate("/bed-board")
         check("Browser bed board fits desktop and retains actual draggable cards", bool(execute("""
             return !!document.querySelector('[data-bed-drag]') &&
@@ -239,6 +274,16 @@ def run_browser_checks(base, cookies, check):
             return scaled&&blocked&&!button.disabled;
         """)))
         viewport(390, 844)
+        navigate("/modules/beds")
+        check("Refined mobile: search remains available, safety text visible and cards fit", bool(execute("""
+            const mobile=document.querySelector('.mobile-patient-search');
+            const desktop=document.querySelector('.global-search');
+            const cards=document.querySelector('.module-status-summary');
+            return !!mobile&&getComputedStyle(mobile).display==='flex'&&getComputedStyle(desktop).display==='none'&&
+                getComputedStyle(cards).gridTemplateColumns.split(' ').length===2&&
+                document.querySelector('.demo-message').getBoundingClientRect().height>0&&
+                document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         for path, selector, label in [
             ("/modules/staff", ".clinical-staff-card", "staff cards"),
             ("/modules/labs", ".clinical-diagnostic-table", "diagnostics table"),

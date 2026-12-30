@@ -301,6 +301,8 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
                 check("Theme contrast "+foreground+" / "+background,ratio>=threshold,f"{ratio:.2f}:1")
             for route in ["/dashboard","/modules/patients","/modules/invoices","/bed-board","/accounting"]:
                 check("Fluent light stylesheet: "+route, '/assets/fluent-light.css?v=1' in client.request(route)[1] and '/assets/workspace-2030.css' not in client.request(route)[1])
+            bed_page=client.request("/modules/beds")[1]
+            check("Refined workspace styles and bed directory semantics", '/assets/workspace-refinement.css?v=1' in bed_page and 'class="status-card-label"' in bed_page and 'class="demo-message"' in bed_page and 'data-language-menu' in bed_page and 'Physical bed status' in bed_page)
             check("2030 print shortcut from invoice list", bool(re.search(r'/printing/document/invoice/[1-9][0-9]*', client.request("/modules/invoices")[1])))
             check("2030 print shortcut from patient cards", bool(re.search(r'/printing/document/patient/[1-9][0-9]*', client.request("/modules/patients?view=cards")[1])))
             check("2030 print shortcut from dashboard", "/reports?" in client.request("/dashboard")[1] and "Print daily summary" in client.request("/dashboard")[1])

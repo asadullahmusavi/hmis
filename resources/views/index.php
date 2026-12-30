@@ -26,7 +26,7 @@ foreach(['department_id'=>'Department','priority'=>'Priority','day'=>'Order date
     $filterChips[$filterKey]=t($filterLabel).': '.($filterKey==='department_id'?$filterValue:t(ucwords(str_replace('_',' ',$filterValue))));
 }
 $printKind=match($key){'invoices'=>'invoice','payments'=>'receipt','prescriptions'=>'prescription','labs'=>'lab','radiology'=>'imaging','admissions'=>'admission','patients'=>'patient','vitals'=>'vitals','encounters'=>'encounter',default=>null};
-$createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appointment','admissions'=>'Admit patient','staff'=>'Add staff','labs'=>'New lab order','radiology'=>'New imaging order',default=>'Create record'};
+$createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appointment','admissions'=>'Admit patient','staff'=>'Add staff','beds'=>'Create bed','labs'=>'New lab order','radiology'=>'New imaging order',default=>'Create record'};
 ?>
 <section class="page-heading module-heading">
     <div class="module-heading-main">
@@ -50,19 +50,29 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
 
 <?php if($key==='blood'): ?><div class="notice warning">Inventory tracking only. Availability is not a crossmatch, compatibility decision, or authorization to transfuse.</div><?php endif; ?>
 <?php if($key==='stock'): ?><div class="notice info">Only unexpired stock is eligible for dispensing. Receipts are append-only; batch balances change through recorded dispensing.</div><?php endif; ?>
-<?php if($key==='beds'): ?><div class="notice info"><?=e(t('Directory statuses describe physical beds. Open the bed board for actual occupancy.'))?></div><?php endif; ?>
+<?php if($key==='beds'): ?><div class="notice info bed-directory-notice"><?=icon('bed')?><div><strong><?=e(t('Physical bed status'))?></strong><p><?=e(t('Directory statuses describe physical beds. Open the bed board for actual occupancy.'))?></p></div></div><?php endif; ?>
 
 <?php if($staffOverview!==null): require ROOT.'/resources/views/clinical/staff-summary.php';endif; ?>
 <?php if($diagnostics!==null): require ROOT.'/resources/views/clinical/diagnostics-summary.php';endif; ?>
 
 <?php if($statuses): ?>
     <nav class="module-status-summary" aria-label="<?=e(t('Filter by status'))?>">
-        <a class="status-summary-card <?=$status===''?'selected':''?>" href="<?=e($link(['status'=>'']))?>" <?=$status===''?'aria-current="true"':''?>>
-            <span><?=e(t('All statuses'))?></span><strong class="numeric"><?=number_format(array_sum($statusCounts))?></strong>
+        <a class="status-summary-card <?=$status===''?'selected':''?>" data-status="all" href="<?=e($link(['status'=>'']))?>" <?=$status===''?'aria-current="true"':''?>>
+            <span class="status-card-top"><span class="status-card-dot" aria-hidden="true"><?=icon('grid')?></span><span class="status-card-label"><?=e(t('All statuses'))?></span><?=icon('check','status-card-selected icon')?></span>
+            <strong class="numeric"><?=number_format(array_sum($statusCounts))?></strong>
         </a>
-        <?php foreach($statusCounts as $s=>$amount): ?>
-            <a class="status-summary-card <?=$status===$s?'selected':''?>" href="<?=e($link(['status'=>$s]))?>" <?=$status===$s?'aria-current="true"':''?>>
-                <?=badge($s)?><strong class="numeric"><?=number_format($amount)?></strong>
+        <?php foreach($statusCounts as $s=>$amount):
+            // Use the same status meanings as the shared badge helper.
+            $tone=match($s){
+                'active','completed','available','paid','released','verified','signed','approved','received','discharged'=>'green',
+                'cancelled','critical','expired','void','quarantined','out_of_service'=>'red',
+                'pending','scheduled','ordered','collected','draft','low','in_progress','occupied'=>'amber',
+                default=>'blue'
+            };
+        ?>
+            <a class="status-summary-card <?=$status===$s?'selected':''?>" data-status="<?=e($s)?>" data-tone="<?=e($tone)?>" href="<?=e($link(['status'=>$s]))?>" <?=$status===$s?'aria-current="true"':''?>>
+                <span class="status-card-top"><span class="status-card-dot" aria-hidden="true"></span><span class="status-card-label"><?=e(t(ucwords(str_replace('_',' ',$s))))?></span><?=icon('check','status-card-selected icon')?></span>
+                <strong class="numeric"><?=number_format($amount)?></strong>
             </a>
         <?php endforeach; ?>
     </nav>
