@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3489be73ad414a8100f30d18538a970c03dbd6b8
+          ref: bc38d40dcdb918137bfae7b6e6fcc9a06619f92f
           persist-credentials: false
       - name: Parse all scripts with Windows PowerShell 5.1
         shell: powershell
