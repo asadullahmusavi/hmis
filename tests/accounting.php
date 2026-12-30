@@ -219,6 +219,25 @@ try {
             same($trash->listing('restored','medicines',(string)$medicine,1)['rows'][0]['reason'],'Native synthetic trash');
         }finally{actor('accountant');}
     });
+    test('Patient registry lifecycle is safe on the native database driver',function()use($db,$stamp){
+        actor('admin');
+        try{
+            \App\Support\PatientRegistryMigration::migrate();\App\Support\PatientRegistryMigration::migrate();
+            $registry=new \App\Services\PatientRegistry();$trash=new \App\Services\TrashService();
+            $identity=['name'=>'Synthetic registry native','sex'=>'female','date_of_birth'=>'1990-01-01','birth_date_estimated'=>'exact','father_name'=>'Synthetic family','province'=>'Kabul','preferred_language'=>'Dari','consent_status'=>'not_recorded',...$stamp];
+            $id=$db->insert('patients',['mrn'=>'NATIVE-PAT-REG',...$identity]);
+            $input=['_version'=>'1','confirm'=>'1','reason'=>'Synthetic native archive'];
+            same($registry->change($id,'archive',$input),$id);
+            same(\App\Services\PatientRegistry::state($id)['state'],'archived');
+            rejects(fn()=>$trash->move('patients',$id,array_replace($input,['_version'=>'2'])),'archived');
+            same($registry->change($id,'reactivate',array_replace($input,['_version'=>'2'])),$id);
+            $entry=$trash->move('patients',$id,array_replace($input,['_version'=>'3']));
+            same((int)$db->value('SELECT COUNT(*) FROM patients WHERE id=?',[$id]),0);
+            same($trash->restore($entry,['confirm'=>'1','reason'=>'Synthetic native restore'])['id'],$id);
+            same($db->value('SELECT mrn FROM patients WHERE id=?',[$id]),'NATIVE-PAT-REG');
+            same((int)$db->value('SELECT record_version FROM patients WHERE id=?',[$id]),4);
+        }finally{actor('accountant');}
+    });
     $reverse=$ledger->reverse($adjustment,token(['journal_date'=>$next,'evidence'=>'Subsequent-period reversal']));post($reverse);
     test('Reversal retains original and offsets in new period',function()use($ledger,$adjustment,$reverse,$end,$today,$reports,$start){same($ledger->journal($adjustment)['status'],'posted');same((int)$ledger->journal($reverse)['reversal_of'],$adjustment);same($ledger->balance(account('4000'),$end),-10000);same($ledger->balance(account('4000'),$today),0);same(metric($reports->trialBalance($start,$today),'Difference'),0);});
     test('All posted vouchers balance',fn()=>same((int)$db->value("SELECT COUNT(*) FROM (SELECT j.id FROM accounting_journals j JOIN accounting_journal_lines l ON l.journal_id=j.id WHERE j.status='posted' GROUP BY j.id HAVING SUM(l.debit_minor)<>SUM(l.credit_minor)) invalid"),0));
