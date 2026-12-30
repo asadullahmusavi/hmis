@@ -176,9 +176,11 @@ final class HospitalController {
         $patient=$this->service->get('patients',$id);
         $range=$_GET['days']??'30';
         $days=is_string($range)&&in_array($range,['7','30','90'],true)?(int)$range:30;
-        $health=(new ClinicalWorkspace())->health($id,$days);
+        $clinical=new ClinicalWorkspace();
+        $health=$clinical->health($id,$days);
+        $patientOverview=$clinical->patient($id);
         Audit::log('health_view','patients',$id);
-        View::render('clinical/health',compact('patient','health')+['title'=>'Patient health overview','active'=>'patients']);
+        View::render('clinical/health',compact('patient','health','patientOverview')+['title'=>'Patient health overview','active'=>'patients']);
     }
     public function action(string $key,int $id,string $action): void {
         try {$this->service->action($key,$id,$action,$_POST);$_SESSION['flash']='Workflow updated successfully.';}

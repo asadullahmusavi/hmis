@@ -99,12 +99,25 @@ def run_browser_checks(base, cookies, check):
                 canvas:getComputedStyle(document.body).backgroundColor,
                 cardBackground:getComputedStyle(document.querySelector('.command-metric')).backgroundColor,
                 categoryAccents:[...document.querySelectorAll('.command-metric')].map(el=>getComputedStyle(el).borderTopColor),
-                theme:[...document.styleSheets].some(s=>s.href&&s.href.includes('/assets/imperial-fluent.css')),
+                theme:[...document.styleSheets].some(s=>s.href&&s.href.includes('/assets/clinical-glass.css')),
                 metricAccent:getComputedStyle(document.querySelector('.command-metric[data-metric-kind="capacity"]')).borderTopColor
             };
         """)
-        check("Browser desktop: Imperial Fluent light rail, cyan controls, light signature header, CMYK metrics and layered geometry",
-              bool(desktop and desktop["rail"]=="rgb(238, 242, 249)" and desktop["railText"]=="rgb(0, 103, 134)" and desktop["cyan"]=="rgb(0, 103, 134)" and desktop["primaryText"]=="rgb(255, 255, 255)" and desktop["controlRadius"]=="9px" and desktop["panelRadius"]=="16px" and "linear-gradient" in desktop["hero"] and desktop["heroBackground"]=="rgb(255, 255, 255)" and desktop["canvas"]=="rgb(242, 245, 250)" and desktop["cardBackground"]=="rgb(255, 255, 255)" and desktop["theme"] and desktop["metricAccent"]=="rgb(0, 174, 239)" and set(desktop["categoryAccents"])=={"rgb(0, 174, 239)","rgb(236, 0, 140)","rgb(255, 242, 0)","rgb(35, 31, 32)"} and desktop["cards"]==4 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
+        check("Browser desktop: Clinical Glass compact rail, blue controls, clinical workspace and CMYK metrics",
+              bool(desktop and desktop["rail"]=="rgb(237, 244, 249)" and desktop["railText"]=="rgb(255, 255, 255)" and desktop["cyan"]=="rgb(32, 72, 206)" and desktop["primaryText"]=="rgb(255, 255, 255)" and desktop["controlRadius"]=="9px" and desktop["panelRadius"]=="16px" and "linear-gradient" in desktop["hero"] and desktop["heroBackground"]=="rgb(255, 255, 255)" and desktop["canvas"]=="rgb(234, 243, 250)" and desktop["cardBackground"]=="rgb(255, 255, 255)" and desktop["theme"] and desktop["metricAccent"]=="rgb(0, 174, 239)" and set(desktop["categoryAccents"])=={"rgb(0, 174, 239)","rgb(236, 0, 140)","rgb(255, 242, 0)","rgb(35, 31, 32)"} and desktop["cards"]==2 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
+        check("Reference dashboard: three columns, local anatomy art and reversible navigation rail",bool(execute("""
+            const stage=document.querySelector('.care-dashboard-stage');
+            const image=stage?.querySelector('.care-anatomy-art img');
+            const toggle=document.querySelector('[data-care-rail-toggle]');
+            if(!stage||!image||!toggle)return false;
+            const initial=document.body.dataset.careRail==='compact' && getComputedStyle(stage).gridTemplateColumns.split(' ').length===3;
+            const art=image.complete&&image.naturalWidth>0;
+            const disclaimer=stage.querySelector('.care-art-note')?.textContent.includes('Not patient imaging');
+            toggle.click();
+            const expanded=document.body.dataset.careRail==='expanded'&&toggle.getAttribute('aria-pressed')==='false';
+            toggle.click();
+            return initial&&art&&disclaimer&&expanded&&document.body.dataset.careRail==='compact'&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         check("Task navigation groups and dashboard jump links", bool(execute("""
             const groups=[...document.querySelectorAll('#module-navigation [data-nav-section]')].filter(g=>!g.hidden);
             const jumps=[...document.querySelectorAll('.command-center .workspace-jump-nav a')];

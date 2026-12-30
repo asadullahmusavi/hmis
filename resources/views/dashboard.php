@@ -64,6 +64,7 @@ $canRegister=Auth::can('patients.write');
         </section>
     <?php endif; ?>
 
+    <div class="care-stage-frame"><div class="care-stage care-dashboard-stage">
     <section class="command-summary" id="hospital-summary" aria-labelledby="summary-heading">
         <div class="workspace-section-heading"><h2 id="summary-heading"><?=e(t('Hospital summary'))?></h2><span><?=e(t('Recorded hospital activity'))?></span></div>
         <div class="command-metrics">
@@ -97,6 +98,8 @@ $canRegister=Auth::can('patients.write');
         <?php endforeach; ?>
         </div>
     </section>
+    <?php require ROOT.'/resources/views/partials/care-dashboard-stage.php'; ?>
+    </div></div>
 
     <?php if ($capacity!==null || $appointments!==null || $surgery!==null): ?>
     <section class="command-operations-section" id="daily-operations" aria-labelledby="operations-heading">
