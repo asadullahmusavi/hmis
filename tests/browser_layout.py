@@ -173,22 +173,36 @@ def run_browser_checks(base, cookies, check):
         """)))
 
         navigate("/modules/beds")
-        check("Refined bed directory: status cards, action hierarchy, warning and single search focus", bool(execute("""
+        bed_directory = execute("""
             const cards=[...document.querySelectorAll('.status-summary-card')];
             const search=document.querySelector('.global-search');
-            const input=search.querySelector('input[name=q]');
-            input.focus();
+            const input=search?.querySelector('input[name=q]');
+            input?.focus();
             const selected=cards.find(c=>c.getAttribute('aria-current')==='true');
+            const marker=selected?.querySelector('.status-card-selected');
             const banner=document.querySelector('.demo-message');
-            return cards.length>=2 && !!selected && !!document.querySelector('.bed-directory-notice') &&
-                getComputedStyle(selected).borderTopLeftRadius==='12px' &&
-                getComputedStyle(selected.querySelector('.status-card-selected')).display!=='none' &&
-                getComputedStyle(input).outlineStyle==='none' && getComputedStyle(input).borderTopWidth==='0px' &&
-                getComputedStyle(search).boxShadow!=='none' &&
-                !!banner && banner.getBoundingClientRect().height>0 &&
-                banner.textContent.includes('Not validated for live clinical use') &&
-                document.documentElement.scrollWidth<=innerWidth+2;
-        """)))
+            return {
+                count:cards.length,
+                selected:!!selected,
+                notice:!!document.querySelector('.bed-directory-notice'),
+                radius:selected?getComputedStyle(selected).borderTopLeftRadius:null,
+                marker:marker?getComputedStyle(marker).display:null,
+                focused:document.activeElement===input,
+                outline:input?getComputedStyle(input).outlineStyle:null,
+                border:input?getComputedStyle(input).borderTopWidth:null,
+                shadow:search?getComputedStyle(search).boxShadow:null,
+                banner:!!banner&&banner.getBoundingClientRect().height>0,
+                disclaimer:!!banner&&banner.textContent.includes('Not validated for live clinical use'),
+                fits:document.documentElement.scrollWidth<=innerWidth+2
+            };
+        """)
+        check("Refined bed directory: status cards, action hierarchy, warning and single search focus",
+              bool(bed_directory and bed_directory["count"]>=2 and bed_directory["selected"] and
+                   bed_directory["notice"] and bed_directory["radius"]=="12px" and
+                   bed_directory["marker"] not in (None,"none") and bed_directory["focused"] and
+                   bed_directory["outline"]=="none" and bed_directory["border"]=="0px" and
+                   bed_directory["shadow"] not in (None,"none") and bed_directory["banner"] and
+                   bed_directory["disclaimer"] and bed_directory["fits"]), str(bed_directory))
         check("Refined command palette: one search boundary and keyboard-accessible language menu", bool(execute("""
             const menu=document.querySelector('[data-language-menu]');
             menu.querySelector('summary').click();

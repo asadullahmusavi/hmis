@@ -116,6 +116,15 @@
     .hmis-shell :is(.global-search,.search-input,.workspace-command-search) input:not([type=hidden]):is(:focus,:focus-visible) {
         border:0; outline:none; box-shadow:none;
     }
+    /* The title-bar search has its own sizing selector. Keep its single
+       focus ring authoritative rather than restoring the resting shadow. */
+    .hmis-shell .topbar .global-search:focus-within {
+        border-color:var(--refine-accent); outline:none;
+        box-shadow:0 0 0 2px var(--refine-accent);
+    }
+    .hmis-shell .topbar .global-search input:not([type=hidden]):is(:focus,:focus-visible) {
+        border:0; outline:none; box-shadow:none;
+    }
     .hmis-shell :is(.global-search,.search-input,.workspace-command-search) input::placeholder {
         color:var(--refine-muted); opacity:1;
     }
