@@ -12,6 +12,7 @@ $link=static function(array $changes=[]) use($parameters): string {
 // Clear search and list filters without leaving the selected patient's scope.
 $clearParameters=['view'=>$view];
 if(isset($sectionFilters['patient_id']))$clearParameters['patient_id']=$sectionFilters['patient_id'];
+if(isset($sectionFilters['registry']))$clearParameters['registry']=$sectionFilters['registry'];
 $clearHref='/modules/'.$key.'?'.http_build_query($clearParameters);
 $filterChips=[];
 if($q!=='')$filterChips['q']=t('Search records');
@@ -49,6 +50,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
     </div>
 </section>
 
+<?php if($key==='patients'&&\App\Services\PatientRegistry::ready()): ?><nav class="view-switch" aria-label="Patient registry status"><?php foreach(['active'=>'Active patients','archived'=>'Archived patients','merged'=>'Merged duplicates','all'=>'All registrations'] as $state=>$label): ?><a href="<?=e($link(['registry'=>$state==='active'?'':$state]))?>" <?=($sectionFilters['registry']??'active')===$state?'aria-current="true"':''?>><?=e(t($label))?></a><?php endforeach; ?></nav><?php endif; ?>
 <?php if($key==='blood'): ?><div class="notice warning">Inventory tracking only. Availability is not a crossmatch, compatibility decision, or authorization to transfuse.</div><?php endif; ?>
 <?php if($key==='stock'): ?><div class="notice info">Only unexpired stock is eligible for dispensing. Receipts are append-only; batch balances change through recorded dispensing.</div><?php endif; ?>
 <?php if($key==='beds'): ?><div class="notice info bed-directory-notice"><?=icon('bed')?><div><strong><?=e(t('Physical bed status'))?></strong><p><?=e(t('Directory statuses describe physical beds. Open the bed board for actual occupancy.'))?></p></div></div><?php endif; ?>
@@ -93,7 +95,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
     <?php if($filterChips): ?><div class="hci-filter-summary"><div class="workspace-filter-chips"><span><?=icon('search')?><?=e(t('Filters are applied'))?></span><?php foreach($filterChips as $filterKey=>$caption): ?><a class="workspace-filter-chip" href="<?=e($link([$filterKey=>$filterKey==='sort'?'default':'']))?>" aria-label="<?=e(t('Remove filter').' — '.$caption)?>"><span><?=e($caption)?></span><span aria-hidden="true" class="chip-remove">×</span></a><?php endforeach; ?></div><a class="text-link" href="<?=e($clearHref)?>"><?=e(t('Clear filters'))?></a></div><?php endif; ?>
     <div class="list-toolbar">
         <form class="search-form" method="get" role="search">
-            <input type="hidden" name="view" value="<?=e($view)?>">
+            <input type="hidden" name="view" value="<?=e($view)?>"><?php if(isset($sectionFilters['registry'])): ?><input type="hidden" name="registry" value="<?=e($sectionFilters['registry'])?>"><?php endif; ?>
             <?php if(isset($sectionFilters['patient_id'])): ?><input type="hidden" name="patient_id" value="<?=e($sectionFilters['patient_id'])?>"><?php endif; ?>
             <div class="filter-field">
                 <label for="list-search"><?=e(t('Search records'))?></label>
@@ -155,7 +157,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                             <?php foreach($m['columns'] as $j=>$column): ?>
                                 <td class="<?=str_ends_with($column,'_minor')?'money-cell numeric':($column==='status'?'status-cell':'')?>">
                                     <?php if($j===0): ?><a class="table-link" href="/modules/<?=e($key)?>/<?=$row['id']?>"><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></a>
-                                    <?php else: ?><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?><?php endif; ?>
+                                    <?php else: ?><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?><?php endif; ?><?php if($key==='patients'&&$j===0&&($row['registry_state']??'active')!=='active'): ?> <?=badge($row['registry_state'])?><?php endif; ?>
                                 </td>
                             <?php endforeach; ?>
                             <td><div class="record-actions"><a class="table-action" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('chevron')?></a><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div></td>
@@ -175,7 +177,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                             <span class="eyebrow"><?=e(View::label($firstColumn))?></span>
                             <h3><a class="table-link" href="/modules/<?=e($key)?>/<?=$row['id']?>"><?=View::display($firstColumn,$row[$firstColumn]??null,$m['fields'][$firstColumn]??null)?></a></h3>
                         </div>
-                        <?php if(in_array('status',$m['columns'],true)&&isset($row['status'])): ?><?=badge($row['status'])?><?php endif; ?>
+                        <?php if($key==='patients'&&($row['registry_state']??'active')!=='active'): ?><?=badge($row['registry_state'])?><?php endif; ?><?php if(in_array('status',$m['columns'],true)&&isset($row['status'])): ?><?=badge($row['status'])?><?php endif; ?>
                     </header>
                     <dl>
                         <?php foreach($m['columns'] as $column): if($column===$firstColumn||$column==='status') continue; ?>
