@@ -24,12 +24,13 @@ final class HospitalService {
             $this->db->one('SELECT id FROM users WHERE id=?'.$this->db->lock(),[Auth::id()]);
             // Serialize all patient identity writes before any snapshot read,
             // so a second registration cannot silently miss a concurrent match.
-            if($key==='patients'||(isset($m['fields']['patient_id'])&&PatientRegistry::ready())) PatientRegistry::lockGate();
+            if($key==='patients'||isset($m['fields']['patient_id'])) PatientRegistry::lockGate();
             $submission=$this->db->one('SELECT * FROM form_submissions WHERE request_key=?',[$requestKey]);
             if($submission) {
                 if((int)$submission['user_id']!==Auth::id() || $submission['module']!==$key) throw new ValidationException(['Invalid form request.']);
                 // A replay must not claim that an archived catalog record is still active.
                 if(isset(TrashService::MODULES[$key])&&!$this->db->value('SELECT id FROM `'.$m['table'].'` WHERE id=?',[(int)$submission['record_id']]))throw new ValidationException(['This record was removed from the active catalog. Contact the administrator or open Trash.']);
+                if($key==='patients'&&PatientRegistry::state((int)$submission['record_id'],true))throw new ValidationException(['This registration is archived or merged. Open the patient profile.']);
                 return (int)$submission['record_id'];
             }
             $old=null;
