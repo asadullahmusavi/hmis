@@ -40,6 +40,14 @@ test('Exact currency conversion avoids floating-point storage',fn()=>equal(Valid
 test('Currency rejects negative, exponent, and excessive precision',function(){foreach(['-1','1e3','2.001','NaN']as$v)rejects(fn()=>Validator::minor($v));});
 test('Calendar validation rejects impossible dates',fn()=>rejects(fn()=>Validator::date('2026-02-30')));
 test('Unicode patient names round-trip',fn()=>equal($db->value('SELECT name FROM patients WHERE id=?',[$p1]),$patientData['name']));
+test('Unicode list previews and full detail values are readable',function(){
+    $text=str_repeat('سلام',50).' FINAL';
+    $preview=\App\Support\View::display('address',$text);
+    check(preg_match('//u',$preview)===1,'Preview is invalid UTF-8');
+    equal($preview,str_repeat('سلام',39).'س…');
+    equal(\App\Support\View::display('address',$text,null,true),e($text));
+    equal(\App\Support\View::display('address','<b>test</b>',null,true),e('<b>test</b>'));
+});
 test('Identity number is encrypted at rest',function()use($db,$p1){$stored=$db->value('SELECT national_id FROM patients WHERE id=?',[$p1]);check($stored!=='FAKE-TEST-ID');equal(Security::decrypt($stored),'FAKE-TEST-ID');});
 test('Tampered encrypted identity does not decrypt',function(){ $v=Security::encrypt('sample');$raw=base64_decode($v);$raw[30]=chr(ord($raw[30])^1);equal(Security::decrypt(base64_encode($raw)),'[unavailable]');});
 test('Registration accepts unknown DOB and optional phone',function()use($patientData,$db){$id=saveRecord('patients',[...$patientData,'name'=>'Unknown birth date','date_of_birth'=>'','birth_date_estimated'=>'unknown','national_id'=>'']);equal($db->value('SELECT date_of_birth FROM patients WHERE id=?',[$id]),null);});
