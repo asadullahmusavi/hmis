@@ -58,7 +58,7 @@
                         const article=el('article',undefined,'intake-candidate'),details=el('div');
                         const title=el('strong',person.name);title.dir='auto';
                         const dob=person.date_of_birth||panel.dataset.notRecorded;
-                        details.append(title,el('p',person.mrn+' · '+dob+(person.birth_date_estimated==='estimated'&&person.date_of_birth?' ('+panel.dataset.estimated+')':'')+' · '+person.sex),el('small',[person.father_name,person.province,person.phone_match?panel.dataset.phoneMatch:''].filter(Boolean).join(' · ')));
+                        details.append(title,el('p',person.mrn+' · '+dob+(person.birth_date_estimated==='estimated'&&person.date_of_birth?' ('+panel.dataset.estimated+')':'')+' · '+person.sex),el('small',[person.father_name,person.province,person.phone_match?panel.dataset.phoneMatch:'',person.registry_state&&person.registry_state!=='active'?person.registry_state:''].filter(Boolean).join(' · ')));
                         const link=el('a',panel.dataset.open,'button compact');
                         link.href='/modules/patients/'+Number(person.id);
                         article.append(details,link);results.append(article);
