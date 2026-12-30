@@ -97,3 +97,29 @@ optional browser checks verify the actual primary gradient, dashboard accent, an
 existing responsive interactions. These tests do not establish full WCAG compliance
 or clinical production readiness. Print media, RTL support, role boundaries,
 existing form validation, transaction logic and database schema are preserved.
+
+## Shared HCI refinement
+
+The HCI layer follows consistent navigation, visible system status, recognition
+rather than recall, error prevention, recovery and keyboard access. It is
+loaded by both shells after the existing CMYK and accounting styles.
+
+- Section links in grouped record forms and clear controls in module searches.
+- Filter-result feedback, named pagination and scrollable keyboard-accessible
+  table regions; no hidden data columns or new client-side patient searches.
+- Server error-summary focus, native field-validation feedback, labeled
+  dynamic invoice inputs, row limits, live totals, and submission feedback.
+- Unsaved POST form edits are tracked only in page memory; the native browser
+  warning is used on navigation, and submitting another form requires explicit
+  discard confirmation. Browsers can suppress unload warnings; this is not
+  autosave or recovery. No patient values are placed in persistent storage.
+- One guarded POST submission path preserves named submitter payloads.
+  Server validation, permissions, request keys and transaction logic remain.
+- Readable mobile input sizes, larger coarse-pointer targets, keyboard focus
+  and wrap behavior with unchanged print styles and the glossy CMYK palette.
+  Existing translations are retained; newly introduced shell messages have
+  Dari and Pashto variants. Complete localization remains outstanding.
+
+HTTP and optional browser tests cover theme loading and selected interactions.
+Neither these tests nor the new styles constitute a full WCAG or clinical
+usability certification; test actual workflows with representative hospital staff.

@@ -138,6 +138,29 @@ def run_browser_checks(base, cookies, check):
             const list=document.querySelector('.ward-board-list .bed-card');
             return !!list&&getComputedStyle(list).display==='grid'&&document.documentElement.scrollWidth<=innerWidth+2;
         """)))
+        navigate("/workspace")
+        check("Browser module search clears and restores permitted results",bool(execute("""
+            const input=document.querySelector('#directory-query');
+            const clear=input.closest('.search-input').querySelector('[data-clear-search]');
+            input.value='no-such-module-xyz'; input.dispatchEvent(new Event('input',{bubbles:true}));
+            const filtered=!clear.hidden && !document.querySelector('[data-directory-empty]').hidden;
+            clear.click();
+            return filtered && clear.hidden && input.value==='' && document.querySelector('[data-directory-empty]').hidden;
+        """)))
+        navigate("/modules/patients/create")
+        check("Browser form: section jumps, inline validation and reversible unsaved state",bool(execute("""
+            const form=document.querySelector('.record-form');
+            const field=form.querySelector('#field-name');
+            if(!field||!form.querySelector('.form-section-nav a'))return false;
+            const original=field.value;
+            field.value=''; field.checkValidity();
+            const invalid=field.getAttribute('aria-invalid')==='true' && !!form.querySelector('[data-hci-field-error]');
+            field.value='Synthetic HCI check'; field.dispatchEvent(new Event('input',{bubbles:true}));
+            const changed=form.hasAttribute('data-hci-dirty') && !form.querySelector('.hci-unsaved').hidden &&
+                !field.hasAttribute('aria-invalid');
+            field.value=original; field.dispatchEvent(new Event('input',{bubbles:true}));
+            return invalid&&changed&&!form.hasAttribute('data-hci-dirty');
+        """)))
         viewport(390, 844)
         navigate("/bed-board")
         check("Browser mobile: bed map fits the viewport", bool(execute("""

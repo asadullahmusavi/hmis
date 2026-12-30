@@ -55,6 +55,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
         </nav>
     </div>
 
+    <?php if($filtered||$sort!=='default'): ?><div class="hci-filter-summary"><span><?=icon('search')?><?=e(t('Filters are applied'))?> · <strong class="numeric"><?=number_format($count)?></strong> <?=e(t('Records'))?></span><a class="text-link" href="/modules/<?=e($key)?>?view=<?=e($view)?>"><?=e(t('Clear filters'))?></a></div><?php endif; ?>
     <div class="list-toolbar">
         <form class="search-form" method="get" role="search">
             <input type="hidden" name="view" value="<?=e($view)?>">
@@ -145,11 +146,11 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
             <?php elseif(Auth::can($key.'.write')): ?><a class="button primary" href="/modules/<?=e($key)?>/create"><?=icon('plus')?><?=e(t('Create record'))?></a><?php endif; ?>
         </div>
     <?php endif; ?>
-    <div class="pagination">
+    <nav class="pagination" aria-label="<?=e(t('Record pages'))?>">
         <span><?=e(t('Records'))?> <b class="numeric" dir="ltr"><?=$first?>–<?=$last?></b> / <?=number_format($count)?> · <?=e(t('Page'))?> <?=$page?> / <?=$lastPage?></span>
         <div>
             <?php if($page>1): ?><a class="button compact" href="<?=e($link(['page'=>$page-1]))?>"><?=e(t('Previous'))?></a><?php endif; ?>
             <?php if($page<$lastPage): ?><a class="button compact" href="<?=e($link(['page'=>$page+1]))?>"><?=e(t('Next'))?></a><?php endif; ?>
         </div>
-    </div>
+    </nav>
 </section>

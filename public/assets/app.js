@@ -74,6 +74,8 @@
     });
   }
   document.querySelectorAll('[data-password-toggle]').forEach(button => {
+    button.setAttribute('aria-controls', button.dataset.passwordToggle);
+    button.setAttribute('aria-pressed', 'false');
     button.addEventListener('click', () => {
       const input = document.getElementById(button.dataset.passwordToggle);
       if (!input) return;
@@ -128,10 +130,26 @@
   });
   const lines = document.getElementById('invoice-lines');
   const preview = document.getElementById('invoice-preview');
-  const renumber = () => lines?.querySelectorAll('.invoice-line').forEach((line, index) => {
-    line.querySelector('[data-service]').name = `items[${index}][service_id]`;
-    line.querySelector('[data-quantity]').name = `items[${index}][quantity]`;
-  });
+  const renumber = () => {
+    const rows = [...(lines?.querySelectorAll('.invoice-line') || [])];
+    rows.forEach((line, index) => {
+      const service = line.querySelector('[data-service]');
+      const quantity = line.querySelector('[data-quantity]');
+      service.name = `items[${index}][service_id]`;
+      quantity.name = `items[${index}][quantity]`;
+      service.id = 'invoice-service-' + index;
+      quantity.id = 'invoice-quantity-' + index;
+      service.closest('.field')?.querySelector('label')?.setAttribute('for', service.id);
+      quantity.closest('.field')?.querySelector('label')?.setAttribute('for', quantity.id);
+      const remove = line.querySelector('[data-remove-line]');
+      remove.disabled = rows.length <= 1;
+      remove.setAttribute('aria-label', 'Remove invoice line ' + (index + 1));
+    });
+    const add = document.querySelector('[data-add-line]');
+    if (add) add.disabled = rows.length >= 20;
+    const count = document.querySelector('[data-invoice-line-count]');
+    if (count) count.textContent = rows.length + ' / 20';
+  };
   const updatePreview = () => {
     if (!lines || !preview) return;
     let total = 0;
@@ -148,6 +166,10 @@
     if (!lines || lines.children.length >= 20) return;
     const line = lines.firstElementChild?.cloneNode(true);
     if (!line) return;
+    // A duplicated row must not inherit the previous row's validation state.
+    line.querySelectorAll('[data-hci-field-error]').forEach(el => el.remove());
+    line.querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
+    line.querySelectorAll('[aria-describedby]').forEach(el => el.removeAttribute('aria-describedby'));
     line.querySelector('[data-service]').value = '';
     line.querySelector('[data-quantity]').value = '1';
     lines.append(line); renumber(); updatePreview();
@@ -164,11 +186,6 @@
   });
   lines?.addEventListener('input', updatePreview);
   document.getElementById('discount')?.addEventListener('input', updatePreview);
+  renumber();
   updatePreview();
-  // Native validation runs first. Disable only after a valid submit to prevent double clicks.
-  document.querySelectorAll('form').forEach(form => form.addEventListener('submit', () => {
-    const button = form.querySelector('[data-save-button]');
-    if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
-  }));
-  window.addEventListener('pageshow', () => document.querySelectorAll('[data-save-button]').forEach(button => { button.disabled = false; button.removeAttribute('aria-busy'); }));
 })();

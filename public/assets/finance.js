@@ -43,7 +43,10 @@
                 const label = row.querySelector('[data-line-number]');
                 if (label) label.textContent = String(index + 1);
                 const button = row.querySelector(remove);
-                if (button) button.disabled = elements.length <= min;
+                if (button) {
+                    button.disabled = elements.length <= min;
+                    button.setAttribute('aria-label', 'Remove line ' + (index + 1));
+                }
             });
             if (add) add.disabled = elements.length >= max;
             if (changed) changed(elements);

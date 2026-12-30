@@ -10,9 +10,18 @@
     <div><strong><?=e(t('Required fields'))?></strong><span data-form-progress-label aria-live="polite"></span></div>
     <progress value="0" max="1" data-form-progress-bar aria-label="<?=e(t('Required fields'))?>"></progress>
 </div>
-<?php foreach($fieldGroups as $groupName=>$fields): ?>
-<section class="form-block" aria-label="<?=e(t($groupName))?>">
-<h3><?=e(t($groupName))?></h3>
+<?php if(count($fieldGroups)>1||$key==='invoices'): ?>
+<nav class="form-section-nav" aria-label="<?=e(t('Form sections'))?>">
+    <strong><?=e(t('Form sections'))?></strong>
+    <div><?php $sectionIndex=0; foreach($fieldGroups as $groupName=>$fields): ?>
+        <a href="#form-section-<?=++$sectionIndex?>"><?=e(t($groupName))?></a>
+    <?php endforeach; ?>
+    <?php if($key==='invoices'): ?><a href="#invoice-editor"><?=e(t('Invoice lines'))?></a><?php endif; ?></div>
+</nav>
+<?php endif; ?>
+<?php $sectionIndex=0; foreach($fieldGroups as $groupName=>$fields): ++$sectionIndex; ?>
+<section class="form-block" id="form-section-<?=$sectionIndex?>" aria-labelledby="form-title-<?=$sectionIndex?>">
+<h3 id="form-title-<?=$sectionIndex?>"><?=e(t($groupName))?></h3>
 <div class="form-grid">
 <?php foreach($fields as $name=>$field):
 $type=$field['type'];$value=$old[$name]??($row[$name]??($field['default']??''));
@@ -36,8 +45,8 @@ $required=$field['required']; ?>
 </section>
 <?php endforeach; ?>
 <?php if($key==='invoices'): ?>
-<div class="invoice-editor"><div class="section-title"><h2>Invoice lines</h2><button type="button" class="button compact" data-add-line><?=icon('plus')?>Add line</button></div><p class="muted">Prices come from the service catalog. Server calculations determine the saved total.</p>
-<div id="invoice-lines"><?php $lines=$old['items']??[['service_id'=>'','quantity'=>1]];foreach($lines as $i=>$line): ?><div class="invoice-line"><div class="field"><label>Service</label><select name="items[<?=$i?>][service_id]" required data-service><option value="">Choose a service</option><?php foreach($catalog as $s): ?><option value="<?=$s['id']?>" data-price="<?=$s['price_minor']?>" <?=(int)($line['service_id']??0)===(int)$s['id']?'selected':''?>><?=e($s['name'].' · '.money($s['price_minor']))?></option><?php endforeach; ?></select></div><div class="field"><label>Quantity</label><input type="number" min="1" max="10000" name="items[<?=$i?>][quantity]" value="<?=e($line['quantity']??1)?>" required data-quantity></div><button type="button" class="icon-button remove-line" data-remove-line aria-label="Remove line">×</button></div><?php endforeach; ?></div>
-<?php if(Auth::user()['role']==='admin'): ?><div class="field discount-field"><label for="discount">Authorized discount (AFN)</label><input type="number" min="0" step="0.01" value="<?=e($old['discount']??'0')?>" name="discount" id="discount"></div><?php endif; ?><div class="invoice-preview">Estimated total <strong id="invoice-preview" class="numeric">0.00 AFN</strong></div></div>
+<div class="invoice-editor" id="invoice-editor"><div class="section-title"><h2><?=e(t('Invoice lines'))?></h2><button type="button" class="button compact" data-add-line><?=icon('plus')?>Add line</button></div><p class="muted">Prices come from the service catalog. Server calculations determine the saved total.</p>
+<p class="muted small invoice-line-help" id="invoice-line-help">1–20 lines per invoice. <span data-invoice-line-count role="status"></span></p><div id="invoice-lines" aria-describedby="invoice-line-help"><?php $lines=$old['items']??[['service_id'=>'','quantity'=>1]];foreach($lines as $i=>$line): ?><div class="invoice-line"><div class="field"><label for="invoice-service-<?=$i?>">Service</label><select id="invoice-service-<?=$i?>" name="items[<?=$i?>][service_id]" required data-service><option value="">Choose a service</option><?php foreach($catalog as $s): ?><option value="<?=$s['id']?>" data-price="<?=$s['price_minor']?>" <?=(int)($line['service_id']??0)===(int)$s['id']?'selected':''?>><?=e($s['name'].' · '.money($s['price_minor']))?></option><?php endforeach; ?></select></div><div class="field"><label for="invoice-quantity-<?=$i?>">Quantity</label><input id="invoice-quantity-<?=$i?>" type="number" min="1" max="10000" name="items[<?=$i?>][quantity]" value="<?=e($line['quantity']??1)?>" required data-quantity></div><button type="button" class="icon-button remove-line" data-remove-line aria-label="Remove invoice line <?=$i+1?>">×</button></div><?php endforeach; ?></div>
+<?php if(Auth::user()['role']==='admin'): ?><div class="field discount-field"><label for="discount">Authorized discount (AFN)</label><input type="number" min="0" step="0.01" value="<?=e($old['discount']??'0')?>" name="discount" id="discount"></div><?php endif; ?><div class="invoice-preview">Estimated total <strong id="invoice-preview" class="numeric" aria-live="polite" aria-atomic="true">0.00 AFN</strong></div></div>
 <?php endif; ?>
 <div class="form-footer"><p><?=icon('shield')?>Your changes are recorded in the audit trail.</p><div><a class="button" href="/modules/<?=e($key)?><?=$id?'/'.$id:''?>"><?=e(t('Cancel'))?></a><button type="submit" class="button primary" data-save-button><?=icon('check')?><?=e(t('Save record'))?></button></div></div></form>

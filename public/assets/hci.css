@@ -1,0 +1,86 @@
+/*
+ * HCI refinements across clinical, operational and finance screens.
+ * Screen-only; preserve paper/print layouts and existing responsive geometry.
+ */
+@media screen {
+    :root { --hci-focus: #006786; --hci-error: #a10043; }
+    .main :is(.form-block,#invoice-editor) { scroll-margin-block-start: 85px; }
+    .main, .finance-workspace, .panel, .heading-actions, .field { min-width: 0; }
+    .page-heading > div:first-child, .finance-page-heading > div, .module-heading-main > div,
+    .command-heading > div:first-child, .panel-heading > div:first-child { min-width: 0; }
+    .page-heading h1, .finance-page-heading h1, .command-heading h1,
+    .panel-heading h2, .record-details dd, .module-record-card dd { overflow-wrap: anywhere; }
+    .skip-link { color: var(--ink); border: 2px solid var(--hci-focus); border-radius: 8px; }
+    .global-search-submit { width: 28px; height: 32px; min-width: 28px; min-height: 32px;
+        padding: 2px; border: 1px solid var(--control-line); color: var(--link-ink); font-size: 16px; }
+    .global-search input { min-width: 0; flex: 1 1 auto; }
+    .hci-clear-search { flex-shrink: 0; width: 28px; height: 32px;
+        min-width: 28px; min-height: 32px; font-size: 19px; color: var(--muted); }
+    .form-section-nav { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px;
+        margin: 14px 20px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+        background: #f5fafc; color: var(--ink); font-size: 12px; }
+    .form-section-nav > div { display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
+    .form-section-nav a { display: inline-flex; align-items: center; color: var(--link-ink); text-decoration: underline;
+        text-underline-offset: 3px; padding: 5px 0; overflow-wrap: anywhere; }
+    .form-section-nav a:hover { color: var(--primary-hover); }
+    .form-block:target, #invoice-editor:target { border-block-start-color: var(--hci-focus); }
+    .hci-filter-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 6px 12px; padding: 9px 17px; background: var(--info-bg); color: var(--link-ink);
+        font-size: 12px; border-bottom: 1px solid var(--border); }
+    .hci-filter-summary > span { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .hci-filter-summary .icon { width: 14px; height: 14px; }
+    .hci-error-summary:focus { outline: 3px solid var(--hci-error); outline-offset: 2px; }
+    .hci-field-error { display: block; color: var(--hci-error); font-size: 12px; line-height: 1.5; }
+    :is(input,select,textarea)[aria-invalid=true] { border-color: var(--hci-error); }
+    .hci-unsaved { margin: 8px 12px; padding: 8px 10px; border-inline-start: 3px solid var(--warning-ink);
+        background: var(--warning-bg); color: var(--warning-ink); font-size: 12px; border-radius: 4px; }
+    .hci-submit-status { display: inline-block; color: var(--muted); font-size: 12px; padding-inline: 5px; }
+    form[aria-busy=true] [aria-disabled=true] { cursor: progress; opacity: .75; }
+    .table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+    .table-scroll:focus-visible { outline: 3px solid var(--hci-focus); outline-offset: -3px; }
+    .table-scroll.hci-overflow { scrollbar-width: auto; scrollbar-color: #748696 #edf3f6; }
+    .table-scroll table { table-layout: auto; }
+    .table-scroll td { min-width: 0; overflow-wrap: anywhere; }
+    .table-scroll td :is(a,span,strong,small) { max-width: 100%; }
+    .table-scroll td :is(input,select,textarea) { max-width: 100%; min-width: 5rem; }
+    .table-scroll :is(th,td) { vertical-align: middle; }
+    .table-scroll th { color: var(--ink); }
+    .table-scroll tbody tr:focus-within { background: var(--info-bg); }
+    .table-scroll .money-cell { white-space: nowrap; overflow-wrap: normal; }
+    .invoice-line-help { margin-bottom: 9px; }
+    .password-wrap > button { min-height: 36px; min-width: 44px; }
+    .button, .button.compact, .finance-workspace .button { white-space: normal; text-align: center; }
+    .button:disabled, .icon-button:disabled { opacity: .62; cursor: not-allowed; }
+    .field input:not([type=checkbox]):not([type=radio]), .field select, .field textarea { font-size: 14px; }
+    .field small, .field label, .record-code { overflow-wrap: anywhere; }
+    .badge { line-height: 1.4; }
+    .table-action, .small-link, .view-switch a, .schedule-tabs button { min-height: 32px; }
+    .nav-item:focus-visible, .navigation summary:focus-visible { outline-offset: -2px; }
+    .pagination { flex-wrap: wrap; }
+    .pagination > div { flex-wrap: wrap; }
+    html[dir=rtl] .form-section-nav { text-align: start; }
+}
+@media screen and (max-width: 760px) {
+    .form-section-nav { margin-inline: 14px; }
+    .form-section-nav > div { width: 100%; }
+    .form-section-nav a { padding-block: 9px; }
+    .heading-actions, .finance-page-header .heading-actions { gap: 8px; }
+    .heading-actions .button { min-height: 44px; max-width: 100%; }
+    .field input:not([type=checkbox]):not([type=radio]), .field select, .field textarea { font-size: 16px; }
+    .pagination > div .button { min-height: 40px; }
+    .hci-filter-summary { padding-inline: 12px; }
+    .hci-submit-status { flex-basis: 100%; }
+}
+@media screen and (pointer: coarse) {
+    .nav-item, .nav-group summary, .password-wrap > button, .hci-clear-search,
+    .global-search-submit, .form-section-nav a, .finance-tabs a, .transfer-summary,
+    .button, .button.compact, .finance-workspace .button,
+    .capacity-workspace .bed-card-actions .button, .capacity-workspace .bed-card-actions .text-link,
+    .small-link, .table-action, .view-switch a, .schedule-tabs button { min-height: 44px; }
+    .hci-clear-search, .global-search-submit { min-width: 44px; }
+    input[type=checkbox], input[type=radio] { min-width: 18px; min-height: 18px; }
+}
+@media screen and (forced-colors: active) {
+    .hci-error-summary:focus, .table-scroll:focus-visible { outline-color: Highlight; }
+    .hci-unsaved { border: 1px solid CanvasText; }
+}

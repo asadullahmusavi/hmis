@@ -31,7 +31,7 @@
 <div class="panel directory-toolbar" data-directory-search hidden>
     <div class="field">
         <label for="directory-query"><?=e(t('Find a module'))?></label>
-        <div class="search-input"><?=icon('search')?><input type="search" id="directory-query" autocomplete="off" placeholder="<?=e(t('Find a module'))?>"></div>
+        <div class="search-input"><?=icon('search')?><input type="search" id="directory-query" autocomplete="off" placeholder="<?=e(t('Find a module'))?>"><button type="button" class="icon-button hci-clear-search" data-clear-search aria-label="<?=e(t('Clear search'))?>" hidden>×</button></div>
     </div>
     <span class="muted" aria-live="polite" data-directory-count></span>
 </div>

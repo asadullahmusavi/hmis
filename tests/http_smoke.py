@@ -257,10 +257,18 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
                 light,dark = sorted([luminance(tokens.get(foreground,foreground)),luminance(tokens.get(background,background))],reverse=True)
                 ratio=(light+0.05)/(dark+0.05)
                 check("Theme contrast "+foreground+" / "+background,ratio>=threshold,f"{ratio:.2f}:1")
-            for asset in ["workspace.css","cmyk.css","workspace.js","bed-board.js"]:
+            # All module routes share the HCI shell; no JavaScript is required for form submission.
+            for route in ["/dashboard","/workspace","/modules/patients","/modules/patients/create","/bed-board","/accounting","/reports","/users","/audit","/account"]:
+                status_code, markup, _, _ = client.request(route)
+                check("Shared HCI shell: "+route,status_code==200 and '/assets/hci.css?v=1' in markup and '/assets/hci.js?v=1' in markup)
+            patient_form=client.request("/modules/patients/create")[1]
+            check("Patient form has accessible section navigation",'href="#form-section-1"' in patient_form and 'id="form-section-1"' in patient_form and 'aria-labelledby="form-title-1"' in patient_form)
+            invoice_form=client.request("/modules/invoices/create")[1]
+            check("Invoice line inputs have associated labels",'for="invoice-service-0"' in invoice_form and 'id="invoice-service-0"' in invoice_form and 'for="invoice-quantity-0"' in invoice_form)
+            for asset in ["workspace.css","cmyk.css","hci.css","hci.js","workspace.js","bed-board.js"]:
                 check("Stage 3 local asset is served: "+asset, client.request("/assets/"+asset)[0]==200)
             if shutil.which("node"):
-                for asset in ["workspace.js","bed-board.js"]:
+                for asset in ["workspace.js","bed-board.js","hci.js","app.js","finance.js"]:
                     result=subprocess.run(["node","--check",str(ROOT/"public"/"assets"/asset)],capture_output=True,text=True)
                     check("Stage 3 JavaScript syntax: "+asset,result.returncode==0,result.stderr)
             # Put a real appointment and surgery in the isolated fixture.

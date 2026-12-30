@@ -18,7 +18,7 @@
         <form method="post" action="/login" class="stack-form">
             <?=csrf()?>
             <div class="field"><label for="email"><?=e(t('Email address'))?></label><input id="email" type="email" name="email" autocomplete="username" required maxlength="190" autofocus placeholder="you@hospital.example"></div>
-            <div class="field"><label for="password"><?=e(t('Password'))?></label><div class="password-wrap"><input id="password" type="password" name="password" autocomplete="current-password" required maxlength="1024"><button type="button" data-password-toggle="password" aria-label="Show password">Show</button></div></div>
+            <div class="field"><label for="password"><?=e(t('Password'))?></label><div class="password-wrap"><input id="password" type="password" name="password" autocomplete="current-password" required maxlength="1024"><button type="button" data-password-toggle="password" aria-label="Show password" aria-pressed="false">Show</button></div></div>
             <button class="button primary full" type="submit"><?=e(t('Sign in'))?><?=icon('arrow')?></button>
         </form>
         <div class="login-help"><?=icon('shield')?><p>Your session expires after 30 minutes of inactivity. Contact your local administrator for account access.</p></div>
