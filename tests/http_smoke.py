@@ -277,7 +277,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             # Both shells load the theme locally; verify the contrast of its source palette.
             for route in ["/dashboard","/modules/patients","/bed-board","/accounting"]:
                 check("Shared CMYK theme on "+route, '/assets/cmyk.css?v=1' in client.request(route)[1])
-            theme_source = "\n".join((ROOT/"public"/"assets"/asset).read_text(encoding="utf-8") for asset in ("workspace.css","cmyk.css","fluent-light.css"))
+            theme_source = "\n".join((ROOT/"public"/"assets"/asset).read_text(encoding="utf-8") for asset in ("workspace.css","cmyk.css","fluent-light.css","imperial-fluent.css"))
             tokens = dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;", theme_source))
             def luminance(value):
                 channels = [int(value[i:i+2], 16)/255 for i in (1,3,5)]
@@ -295,12 +295,14 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
                 ("--fluent-cyan","--fluent-cyan-soft",4.5),("--fluent-magenta","--fluent-magenta-soft",4.5),
                 ("--fluent-yellow","--fluent-yellow-soft",4.5),("--fluent-key","--fluent-key-soft",4.5),
                 ("--fluent-control","#ffffff",3.0),
+                ("#ffffff","--imperial-accent",4.5),("#ffffff","--imperial-navy",4.5),
+                ("--imperial-muted","--imperial-rail",4.5),("--imperial-control","#ffffff",3.0),
             ]:
                 light,dark = sorted([luminance(tokens.get(foreground,foreground)),luminance(tokens.get(background,background))],reverse=True)
                 ratio=(light+0.05)/(dark+0.05)
                 check("Theme contrast "+foreground+" / "+background,ratio>=threshold,f"{ratio:.2f}:1")
             for route in ["/dashboard","/modules/patients","/modules/invoices","/bed-board","/accounting"]:
-                check("Fluent light stylesheet: "+route, '/assets/fluent-light.css?v=1' in client.request(route)[1] and '/assets/workspace-2030.css' not in client.request(route)[1])
+                check("Imperial Fluent final stylesheet: "+route, '/assets/imperial-fluent.css?v=1' in client.request(route)[1] and '/assets/workspace-2030.css' not in client.request(route)[1])
             bed_page=client.request("/modules/beds")[1]
             check("Refined workspace styles and bed directory semantics", '/assets/workspace-refinement.css?v=1' in bed_page and 'class="status-card-label"' in bed_page and 'class="demo-message"' in bed_page and 'data-language-menu' in bed_page and 'Physical bed status' in bed_page)
             check("2030 print shortcut from invoice list", bool(re.search(r'/printing/document/invoice/[1-9][0-9]*', client.request("/modules/invoices")[1])))
@@ -314,7 +316,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Patient form has accessible section navigation",'href="#form-section-1"' in patient_form and 'id="form-section-1"' in patient_form and 'aria-labelledby="form-title-1"' in patient_form)
             invoice_form=client.request("/modules/invoices/create")[1]
             check("Invoice line inputs have associated labels",'for="invoice-service-0"' in invoice_form and 'id="invoice-service-0"' in invoice_form and 'for="invoice-quantity-0"' in invoice_form)
-            for asset in ["workspace.css","cmyk.css","hci.css","hci.js","workspace.js","bed-board.js","intake.css","intake.js"]:
+            for asset in ["workspace.css","cmyk.css","hci.css","hci.js","workspace.js","bed-board.js","intake.css","intake.js","imperial-fluent.css"]:
                 check("Stage 3 local asset is served: "+asset, client.request("/assets/"+asset)[0]==200)
             if shutil.which("node"):
                 for asset in ["workspace.js","bed-board.js","hci.js","app.js","finance.js","intake.js"]:

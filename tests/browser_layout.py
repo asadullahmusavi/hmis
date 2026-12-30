@@ -99,12 +99,12 @@ def run_browser_checks(base, cookies, check):
                 canvas:getComputedStyle(document.body).backgroundColor,
                 cardBackground:getComputedStyle(document.querySelector('.command-metric')).backgroundColor,
                 categoryAccents:[...document.querySelectorAll('.command-metric')].map(el=>getComputedStyle(el).borderTopColor),
-                theme:[...document.styleSheets].some(s=>s.href&&s.href.includes('/assets/fluent-light.css')),
+                theme:[...document.styleSheets].some(s=>s.href&&s.href.includes('/assets/imperial-fluent.css')),
                 metricAccent:getComputedStyle(document.querySelector('.command-metric[data-metric-kind="capacity"]')).borderTopColor
             };
         """)
-        check("Browser desktop: Fluent light rail, cyan controls, white cards, CMYK metrics and compact geometry",
-              bool(desktop and desktop["rail"]=="rgb(245, 246, 248)" and desktop["railText"]=="rgb(0, 103, 134)" and desktop["cyan"]=="rgb(0, 103, 134)" and desktop["primaryText"]=="rgb(255, 255, 255)" and desktop["controlRadius"]=="9px" and desktop["panelRadius"]=="8px" and desktop["hero"]=="none" and desktop["heroBackground"]=="rgba(0, 0, 0, 0)" and desktop["canvas"]=="rgb(243, 245, 247)" and desktop["cardBackground"]=="rgb(255, 255, 255)" and desktop["theme"] and desktop["metricAccent"]=="rgb(0, 174, 239)" and set(desktop["categoryAccents"])=={"rgb(0, 174, 239)","rgb(236, 0, 140)","rgb(255, 242, 0)","rgb(35, 31, 32)"} and desktop["cards"]==4 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
+        check("Browser desktop: Imperial Fluent rail, blue controls, signature header, white cards, CMYK metrics and responsive geometry",
+              bool(desktop and desktop["rail"]=="rgb(238, 242, 249)" and desktop["railText"]=="rgb(7, 94, 181)" and desktop["cyan"]=="rgb(7, 94, 181)" and desktop["primaryText"]=="rgb(255, 255, 255)" and desktop["controlRadius"]=="9px" and desktop["panelRadius"]=="16px" and "linear-gradient" in desktop["hero"] and desktop["heroBackground"]=="rgb(20, 45, 82)" and desktop["canvas"]=="rgb(242, 245, 250)" and desktop["cardBackground"]=="rgb(255, 255, 255)" and desktop["theme"] and desktop["metricAccent"]=="rgb(0, 174, 239)" and set(desktop["categoryAccents"])=={"rgb(0, 174, 239)","rgb(236, 0, 140)","rgb(255, 242, 0)","rgb(35, 31, 32)"} and desktop["cards"]==4 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
         check("2028 command launcher searches authorized destinations and restores focus", bool(execute("""
             const launch=document.querySelector('[data-workspace-launch]');
             const dialog=document.querySelector('[data-workspace-command]');
