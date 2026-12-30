@@ -12,7 +12,10 @@ final class PatientRegistry {
     public static function canManage():bool{return Auth::can('trash.manage')&&Auth::can('patients.write')&&self::ready();}
     /** Lock the registration gate before snapshot reads, also used by patient-linked saves. */
     public static function lockGate():void{
-        $db=Database::get();$db->one('SELECT version FROM schema_migrations WHERE version=?'.$db->lock(),['001_initial']);
+        $db=Database::get();
+        // Match the ordinary save lock order: actor first, registration gate second.
+        if(Auth::id())$db->one('SELECT id FROM users WHERE id=?'.$db->lock(),[Auth::id()]);
+        $db->one('SELECT version FROM schema_migrations WHERE version=?'.$db->lock(),['001_initial']);
     }
     public static function state(int $id,bool $lock=false):?array {
         if(!self::ready())return null;
