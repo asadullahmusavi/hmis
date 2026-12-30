@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 /** Isolated accounting suite. Never connects to the configured hospital database. */
 if(PHP_SAPI!=='cli') exit;
+ob_start(); // Keep HTTP status assertions valid while printing CLI test results.
 $mysql=getenv('HMIS_FINANCE_TEST_MYSQL')==='1';
 $file=null;
 putenv('APP_ENV=testing');putenv('DEMO_MODE=false');putenv('APP_KEY='.base64_encode(random_bytes(32)));
@@ -153,7 +154,49 @@ try {
     }
     test('CSV spreadsheet formula protection',function(){foreach(['=1+1',' +123','-2','@SUM(A1)',"\ttext"]as$v)same(AccountingCsv::safeText($v),"'".$v);same(AccountingCsv::safeText('Ordinary text'),'Ordinary text');same(Input::minorText(-1234),'-12.34');});
     actor('accountant');$unfinished=$ledger->createManual(manual($docDay,[line('1000','1','','operating'),line('4000','','1')]));
-    test('Close blocks drafts then locks period',function()use($ledger,$period,$unfinished,$docDay){actor('finance_controller');rejects(fn()=>$ledger->closePeriod($period,['confirm'=>'1','close_note'=>'Reviewed']),'draft journals');$ledger->void($unfinished,review());$ledger->closePeriod($period,['confirm'=>'1','close_note'=>'Synthetic checklist']);same($ledger->period($period)['status'],'closed');actor('accountant');rejects(fn()=>$ledger->createManual(manual($docDay,[line('1000','1','','operating'),line('4000','','1')])),'closed');});
+    test('Approval inbox filters ownership and literal search',function()use($ledger,$unfinished,$docDay,$end){
+        $work=new \App\Services\AccountingWorkbench($ledger);
+        actor('accountant');same($work->inbox(['scope'=>'mine','type'=>'journal'])['count'],1);
+        actor('finance_controller');$inbox=$work->inbox(['scope'=>'others']);same($inbox['count'],1);same((int)$inbox['rows'][0]['id'],$unfinished);
+        same($work->inbox(['scope'=>'all','q'=>'%'])['count'],0);
+        same($ledger->listJournals('draft',$docDay,$end,1,'Synthetic')['count'],1);
+        same($ledger->listJournals('draft',$docDay,$end,1,'%')['count'],0);
+        actor('accountant');
+    });
+    test('Six-month trend includes zeros and reconciles real result',function()use($ledger,$end){
+        $trend=(new \App\Services\AccountingWorkbench($ledger))->trends($end);same(count($trend),6);
+        $last=$trend[substr($end,0,7)];same($last['income']-$last['expense'],14000);same($last['cash'],104000);
+        same(array_values($trend)[0]['count'],0);
+    });
+    test('Close blocks unresolved drafts and missing closing cash reconciliation',function()use($ledger,$period,$unfinished){
+        actor('finance_controller');rejects(fn()=>$ledger->closePeriod($period,['confirm'=>'1','close_note'=>'Reviewed']),'draft journals');
+        $ledger->void($unfinished,review());
+        rejects(fn()=>$ledger->closePeriod($period,['confirm'=>'1','close_note'=>'Reviewed']),'1000');
+        same($ledger->period($period)['status'],'open');actor('accountant');
+    });
+    test('Later offsetting postings invalidate an approved reconciliation, including same-second events',function()use($ledger,$controls,$period,$docDay,$end){
+        $a=$ledger->createManual(manual($docDay,[line('1010','1','','operating'),line('4000','','1')]));post($a);
+        $b=$ledger->createManual(manual($docDay,[line('1010','','1','operating'),line('4000','1')]));post($b);
+        same($ledger->balance(account('1010'),$end),90000);
+        $review=(new \App\Services\AccountingCloseReview($ledger))->inspect($period);
+        $bank=array_values(array_filter($review['cash'],fn($r)=>$r['code']==='1010'))[0];same($bank['ok'],false);
+    });
+    foreach(['1000','1010']as$cashCode){
+        $closing=$controls->prepareReconciliation(token(['account_id'=>(string)account($cashCode),'as_of'=>$end,
+            'statement'=>Input::minorText($ledger->balance(account($cashCode),$end)),'statement_reference'=>'CLOSE-'.$cashCode,
+            'note'=>'Synthetic closing reconciliation','items'=>[]]));
+        actor('finance_controller');$controls->reviewReconciliation($closing,true,['confirm'=>'1']);actor('accountant');
+    }
+    test('Shared close checklist passes and final close locks period',function()use($ledger,$period,$docDay){
+        actor('finance_controller');$review=(new \App\Services\AccountingCloseReview($ledger))->inspect($period);same($review['ready'],true);
+        $ledger->closePeriod($period,['confirm'=>'1','close_note'=>'Synthetic evidence-based close']);same($ledger->period($period)['status'],'closed');
+        actor('accountant');rejects(fn()=>$ledger->createManual(manual($docDay,[line('1000','1','','operating'),line('4000','','1')])),'closed');
+    });
+    test('Custom-role migration is additive and repeatable on the tested database driver',function()use($db){
+        $usersBefore=(int)$db->value('SELECT COUNT(*) FROM users');
+        \App\Support\AccessRoles::migrate();\App\Support\AccessRoles::migrate();
+        same(\App\Support\AccessRoles::ready(),true);same((int)$db->value('SELECT COUNT(*) FROM users'),$usersBefore);
+    });
     $reverse=$ledger->reverse($adjustment,token(['journal_date'=>$next,'evidence'=>'Subsequent-period reversal']));post($reverse);
     test('Reversal retains original and offsets in new period',function()use($ledger,$adjustment,$reverse,$end,$today,$reports,$start){same($ledger->journal($adjustment)['status'],'posted');same((int)$ledger->journal($reverse)['reversal_of'],$adjustment);same($ledger->balance(account('4000'),$end),-10000);same($ledger->balance(account('4000'),$today),0);same(metric($reports->trialBalance($start,$today),'Difference'),0);});
     test('All posted vouchers balance',fn()=>same((int)$db->value("SELECT COUNT(*) FROM (SELECT j.id FROM accounting_journals j JOIN accounting_journal_lines l ON l.journal_id=j.id WHERE j.status='posted' GROUP BY j.id HAVING SUM(l.debit_minor)<>SUM(l.credit_minor)) invalid"),0));

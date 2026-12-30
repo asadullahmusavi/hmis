@@ -18,3 +18,5 @@ __pycache__/
 *.pyc
 
 !/database/schema.sqlite.sql
+
+!/database/migrations/*.sqlite.sql

@@ -142,40 +142,7 @@ final class AccountingLedger
             $period=$this->period($id,true);
             Input::confirm($input,'Confirm the close checklist.');
             $note=Input::text($input,'close_note',4000);
-            if ($period['ends_on']>=date('Y-m-d')) throw new ValidationException(['Close only a completed accounting period, after its last calendar day.']);
-            if ($this->db->value("SELECT id FROM accounting_periods WHERE ends_on<? AND status='open'",[$period['starts_on']])) {
-                throw new ValidationException(['Close earlier accounting periods first.']);
-            }
-            if ($this->db->value("SELECT id FROM accounting_journals WHERE period_id=? AND status='draft'",[$id])) {
-                throw new ValidationException(['Resolve all draft journals in this period first.']);
-            }
-            if ($this->db->value("SELECT id FROM accounting_budget_versions WHERE period_id=? AND status='draft'",[$id])) {
-                throw new ValidationException(['Resolve all draft budget revisions first.']);
-            }
-            $source=new AccountingSources($this);
-            $summary=$source->coverage($period['starts_on'],$period['ends_on']);
-            foreach ($summary as $row) {
-                if ($row['unposted_count']>0||$row['mismatch_count']>0) {
-                    throw new ValidationException(['Unposted or mismatched source documents remain in this period. Review and reconcile them before closing.']);
-                }
-            }
-            if ($this->db->value("SELECT id FROM accounting_reconciliations WHERE as_of>=? AND as_of<=? AND status='draft'",[$period['starts_on'],$period['ends_on']])) {
-                throw new ValidationException(['Resolve all draft reconciliation papers for this period first.']);
-            }
-            // Check each voucher, not just the net of two offsetting errors.
-            $bad=$this->db->value(
-                "SELECT j.id FROM accounting_journals j LEFT JOIN accounting_journal_lines l ON l.journal_id=j.id
-                 WHERE j.period_id=? AND j.status='posted' GROUP BY j.id
-                 HAVING COUNT(l.id)<2 OR COALESCE(SUM(l.debit_minor),0)<>COALESCE(SUM(l.credit_minor),0)
-                    OR COALESCE(SUM(l.debit_minor),0)=0 LIMIT 1",[$id]
-            );
-            if ($bad) throw new ValidationException(['A posted voucher fails the individual balance check.']);
-            $unbalanced=(int)$this->db->value(
-                "SELECT COALESCE(SUM(l.debit_minor-l.credit_minor),0)
-                 FROM accounting_journal_lines l JOIN accounting_journals j ON j.id=l.journal_id
-                 WHERE j.period_id=? AND j.status='posted'",[$id]
-            );
-            if ($unbalanced!==0) throw new ValidationException(['The period ledger is not balanced.']);
+            (new AccountingCloseReview($this))->assertReady($id);
             $this->db->update('accounting_periods',$id,[
                 'status'=>'closed','closed_by'=>Auth::id(),'closed_at'=>now(),'close_note'=>$note
             ]);
@@ -219,12 +186,17 @@ final class AccountingLedger
         );
     }
 
-    public function listJournals(string $status,string $from,string $through,int $page): array
+    public function listJournals(string $status,string $from,string $through,int $page,string $query=''): array
     {
         $this->requireReady();
         [$from,$through]=Input::range($from,$through);
         $where="j.journal_date>=? AND j.journal_date<=?";
         $params=[$from,$through];
+        $query=Input::text(['q'=>$query],'q',100,false)??'';
+        if($query!==''){
+            $where.=" AND (j.number LIKE ? ESCAPE '!' OR j.reference LIKE ? ESCAPE '!' OR j.description LIKE ? ESCAPE '!')";
+            $like='%'.str_replace(['!','%','_'],['!!','!%','!_'],$query).'%';array_push($params,$like,$like,$like);
+        }
         if ($status!=='') {
             $where.=" AND j.status=?";
             $params[]=Input::choice($status,['draft','posted','void'],'journal status');

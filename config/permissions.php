@@ -155,8 +155,8 @@ return array (
     26 => 'accounting.export',
   ),
   'accountant' => ['dashboard.view','accounting.view','accounting.prepare','accounting.export'],
-  'finance_controller' => ['dashboard.view','accounting.view','accounting.prepare','accounting.post','accounting.admin','accounting.close','accounting.export'],
-  'financial_auditor' => ['dashboard.view','accounting.view','accounting.export'],
+  'finance_controller' => ['dashboard.view','accounting.view','accounting.prepare','accounting.post','accounting.admin','accounting.close','accounting.export','accounting.audit'],
+  'financial_auditor' => ['dashboard.view','accounting.view','accounting.export','accounting.audit'],
   'blood_bank' => 
   array (
     0 => 'dashboard.view',

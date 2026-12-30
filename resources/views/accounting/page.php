@@ -2,7 +2,7 @@
 use App\Support\{Auth,AccountingView as FV,AccountingInput as FI,Security};
 
 $financePages=[
-    'setup','dashboard','accounts','periods','journals','journal-form','journal',
+    'setup','dashboard','review','close','accounts','periods','journals','journal-form','journal',
     'sources','source','payables','payable-form','payable','reports','report','budgets','reconciliations','reconciliation-form','reconciliation','notes'
 ];
 if (!in_array($financePage,$financePages,true)) throw new LogicException('Unknown finance template.');
@@ -17,6 +17,8 @@ $oldValue=static fn(string $key,string $default='')=>FV::old($old,$key,$default)
 $requestKey=$oldValue('_request_key',Security::requestKey());
 $nav=[
     ['dashboard','/accounting','Overview','grid',['dashboard']],
+    ['review','/accounting/review','Approval inbox','check',['review']],
+    ['close','/accounting/close','Close readiness','shield',['close']],
     ['journals','/accounting/journals','Journals','file',['journals','journal','journal-form']],
     ['sources','/accounting/sources','Source documents','wallet',['sources','source']],
     ['payables','/accounting/payables','Payables','wallet',['payables','payable','payable-form']],
@@ -34,7 +36,7 @@ $nav=[
         <div class="finance-page-heading"><span class="finance-page-icon"><?=icon('wallet')?></span><div><span class="finance-eyebrow">FINANCE & ACCOUNTING</span><h1><?=e($title)?></h1><p>AFN · Kabul accounting dates · Reviewed ledger records</p></div></div>
         <?php if($financePage!=='setup'): ?>
             <div class="heading-actions">
-                <a class="button" href="/accounting/reports"><?=icon('chart')?>Reports</a>
+                <?php if(Auth::can('accounting.audit')): ?><a class="button" href="/audit">Activity log</a><?php endif; ?><a class="button" href="/accounting/reports"><?=icon('chart')?>Reports</a>
                 <?php if($canPrepare): ?><a class="button primary" href="/accounting/journals/create"><?=icon('plus')?>New journal</a><?php endif; ?>
             </div>
         <?php endif; ?>

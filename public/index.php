@@ -21,9 +21,7 @@ try {
     if($method==='POST' && $path==='/bed-board/transfer') {(new BedBoardController())->transfer();exit;}
     if($method==='GET' && $path==='/account') {(new AccountController())->account();exit;}
     if($method==='POST' && $path==='/account/password') {(new AccountController())->updatePassword();exit;}
-    if($method==='GET' && $path==='/users') {(new AccountController())->users();exit;}
-    if($method==='POST' && $path==='/users') {(new AccountController())->createUser();exit;}
-    if($method==='POST' && preg_match('#^/users/(\d+)/toggle$#',$path,$matches)) {(new AccountController())->toggle((int)$matches[1]);exit;}
+    if($path==='/users'||str_starts_with($path,'/users/')||$path==='/roles') {(new \App\Controllers\AccessController())->dispatch($method,$path);exit;}
     if($method==='GET' && $path==='/references') {(new HospitalController())->references();exit;}
     if($path==='/accounting'||str_starts_with($path,'/accounting/')) {(new \App\Controllers\AccountingController())->dispatch($method,$path);exit;}
     if($path==='/finance'||str_starts_with($path,'/finance/')) {
@@ -35,7 +33,7 @@ try {
         (new \App\Controllers\FinanceController())->handle($method,$path);exit;
     }
     if($method==='GET' && $path==='/reports') {(new HospitalController())->reports();exit;}
-    if($method==='GET' && $path==='/audit') {(new HospitalController())->audit();exit;}
+    if($method==='GET' && $path==='/audit') {(new \App\Controllers\ActivityController())->index();exit;}
     if(preg_match('#^/modules/([a-z_]+)(?:/(create|\d+))?(?:/(edit|[a-z_]+))?$#',$path,$matches)) {
         $key=$matches[1];$part=$matches[2]??null;$action=$matches[3]??null;$controller=new HospitalController();
         if($method==='GET' && !$part) $controller->index($key);

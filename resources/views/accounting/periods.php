@@ -7,22 +7,8 @@
                 <article class="finance-period">
                     <div class="finance-period-top"><span class="icon-tile soft"><?=icon('calendar')?></span><div><h3><?=e($period['label'])?></h3><p><?=e($period['starts_on'])?> through <?=e($period['ends_on'])?></p></div><?=FV::state($period['status'])?></div>
                     <?php if($period['status']==='closed'): ?><div class="finance-closed-note"><strong>Closed <?=e($period['closed_at'])?></strong><p><?=nl2br(e($period['close_note']))?></p></div>
-                    <?php elseif($canClose): ?>
-                        <details class="finance-disclosure"><summary>Review period-close checklist <?=icon('chevron')?></summary>
-                            <form method="post" action="/accounting/periods/<?=$period['id']?>/close" class="stack-form finance-close-form">
-                                <?=csrf()?>
-                                <div class="finance-checklist">
-                                    <p><?=icon('check')?> Review opening balances and source coverage.</p>
-                                    <p><?=icon('check')?> Complete cash, receivable and inventory reconciliation.</p>
-                                    <p><?=icon('check')?> Review accruals, prepayments, impairment and depreciation.</p>
-                                    <p><?=icon('check')?> Resolve draft vouchers and budget revisions.</p>
-                                    <p><?=icon('check')?> Review financial statements and disclosure notes.</p>
-                                </div>
-                                <div class="field"><label>Close review and supporting evidence<textarea name="close_note" required maxlength="4000" rows="4"><?=e($oldValue('close_note'))?></textarea></label></div>
-                                <label class="checkbox-label"><input type="checkbox" name="confirm" value="1" required><span>I completed the checklist and understand that this ledger period cannot be reopened in this release.</span></label>
-                                <button class="button danger-outline" type="submit" data-confirm="Close this accounting period?"><?=icon('shield')?>Close period</button>
-                            </form>
-                        </details>
+                    <?php else: ?>
+                        <a class="button" href="/accounting/close?period_id=<?=$period['id']?>"><?=icon('shield')?>Review live close checks</a>
                     <?php endif; ?>
                 </article>
             <?php endforeach; ?>

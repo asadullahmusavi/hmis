@@ -37,7 +37,7 @@ final class SqliteStatement {
                 if($v===null) $r=$f->sqlite3_bind_null($s,$i+1);
                 elseif(is_int($v)||is_bool($v)) $r=$f->sqlite3_bind_int64($s,$i+1,(int)$v);
                 elseif(is_float($v)) $r=$f->sqlite3_bind_double($s,$i+1,$v);
-                else $r=$f->sqlite3_bind_text($s,$i+1,(string)$v,-1,FFI::cast('void*',-1));
+                else $r=$f->sqlite3_bind_text($s,$i+1,(string)$v,-1,$f->cast('void*',-1));
                 if($r!==0) throw new \RuntimeException('SQLite binding failed.');
             }
             $this->rows=[];

@@ -160,3 +160,22 @@ Open http://127.0.0.1:5000/finance. The analysis upgrade itself requires no new 
 ## Reviewed finance and accounting workspace
 
 The enhanced accounting command center at `/accounting` adds a controlled double-entry ledger, supplier subledger, budgets, reconciliation and 15 financial working papers. Existing operational billing remains available. Review [finance setup](docs/FINANCE-ACCOUNTING.md), [report papers](docs/FINANCE-REPORT-PAPERS.md) and [data dictionary](docs/FINANCE-DATA-DICTIONARY.md). The explicit `scripts/upgrade-accounting.ps1 -Apply` migration does not run on normal startup. It preserves the earlier finance module and refuses to activate if that module contains journal, period or budget history requiring conversion. The two ledgers cannot be operated simultaneously.
+
+### Finance controls and access-management upgrade
+
+The `/accounting` workspace now includes an approval inbox, six-month trends, journal
+search and a transactionally enforced close-readiness checklist. User administration
+adds versioned role/status edits, session revocation, protected built-in roles,
+optional custom permission profiles and a searchable, role-scoped activity log.
+See [Finance and access upgrade](docs/FINANCE-ACCESS-UPGRADE.md) for the optional
+additive migration, test boundaries and secure administrator recovery.
+
+After updating `main` and backing up the database, start the existing local installation
+on port 5000 with the new helper. Passwords are prompted securely, never hardcoded:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\update-local.ps1 -ApplyAccess -ResetAdminPassword -Port 5000
+```
+
+This does not activate or convert the older finance ledger automatically. No production
+records or administrator passwords are changed merely by pulling this source code.

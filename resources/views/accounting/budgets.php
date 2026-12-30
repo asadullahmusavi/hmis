@@ -3,7 +3,7 @@
     <section class="panel finance-panel">
         <header class="finance-panel-heading"><div><h2>Budget revisions</h2><p>Latest independently approved revision is used for actual comparison.</p></div><a class="button compact" href="/accounting/reports/budget">Budget vs actual</a></header>
         <div class="table-scroll"><table class="finance-table"><thead><tr><th scope="col">Period / account</th><th scope="col" class="money-cell">Budget AFN</th><th scope="col">Preparer / reviewer</th><th scope="col">Status</th><th scope="col">Review</th></tr></thead><tbody>
-        <?php foreach($budgets as $budget): ?><tr>
+        <?php foreach($budgets as $budget): ?><tr id="budget-<?=$budget['id']?>">
             <td><strong><?=e($budget['period_label'])?></strong><small class="cell-sub"><?=e($budget['code'].' · '.$budget['account_name'])?></small><small class="cell-sub"><?=e($budget['note'])?></small></td>
             <td class="money-cell numeric"><?=e($fmt($budget['amount_minor']))?></td>
             <td><?=e($budget['prepared_name'])?><small class="cell-sub"><?=e($budget['approved_name']??'Not approved')?></small></td><td><?=FV::state($budget['status'])?></td>

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Controllers;
 
-use App\Services\{AccountingLedger,AccountingSources,AccountingControls,AccountingReports,AccountingPayables};
+use App\Services\{AccountingLedger,AccountingSources,AccountingControls,AccountingReports,AccountingPayables,AccountingCloseReview,AccountingWorkbench};
 use App\Support\{Auth,Audit,AccountingCsv,AccountingInput as Input,AccountingMigrator,ValidationException,View};
 
 /** Explicit finance routes; existing HMIS works before the optional migration. */
@@ -75,9 +75,18 @@ final class AccountingController
             case '/accounting':
                 [$start,$end]=$this->dates();
                 if($end>date('Y-m-d'))throw new ValidationException(['Select a reporting date not in the future.']);
-                $summary=$this->read(fn()=>$this->reports->dashboard($start,$end));
-                $this->render('dashboard','Finance command center',compact('summary','start','end'));
+                $bundle=$this->read(fn()=>['summary'=>$this->reports->dashboard($start,$end),'trend'=>(new AccountingWorkbench($this->ledger))->trends($end)]);
+                $summary=$bundle['summary'];$trend=$bundle['trend'];
+                $this->render('dashboard','Finance command center',compact('summary','trend','start','end'));
                 return;
+            case '/accounting/review':
+                $queue=$this->read(fn()=>(new AccountingWorkbench($this->ledger))->inbox($_GET));
+                $this->render('review','Approval inbox',$queue);return;
+            case '/accounting/close':
+                $periods=$this->ledger->periods();
+                $selected=Input::optionalId($_GET['period_id']??($periods[0]['id']??null),'Period');
+                $review=$selected?$this->read(fn()=>(new AccountingCloseReview($this->ledger))->inspect($selected)):null;
+                $this->render('close','Period close readiness',compact('periods','selected','review'));return;
             case '/accounting/accounts':
                 $accounts=$this->ledger->accounts();
                 $this->render('accounts','Chart of accounts',compact('accounts'));
@@ -88,8 +97,9 @@ final class AccountingController
                 return;
             case '/accounting/journals':
                 [$start,$end]=$this->dates(true);$status=$this->value('status');
-                $result=$this->ledger->listJournals($status,$start,$end,Input::page($_GET['page']??null));
-                $this->render('journals','Journal vouchers',$result+compact('start','end','status'));
+                $q=Input::text($_GET,'q',100,false)??'';
+                $result=$this->ledger->listJournals($status,$start,$end,Input::page($_GET['page']??null),$q);
+                $this->render('journals','Journal vouchers',$result+compact('start','end','status','q'));
                 return;
             case '/accounting/journals/create':
                 Auth::require('accounting.prepare');

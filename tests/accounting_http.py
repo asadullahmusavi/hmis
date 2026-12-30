@@ -82,7 +82,7 @@ $db->insert('suppliers',['name'=>'Synthetic supplier','status'=>'active','create
                 check("Auditor denied preparation",auditor.request("/accounting/journals/create")[0]==403)
                 check("Accountant denied patient register",preparer.request("/modules/patients")[0]==403)
                 today=datetime.now(ZoneInfo("Asia/Kabul")).strftime("%Y-%m-%d");start=today[:7]+"-01"
-                for route in ["/accounting","/accounting/accounts","/accounting/periods","/accounting/journals","/accounting/journals/create",
+                for route in ["/accounting","/accounting/review","/accounting/close","/accounting/accounts","/accounting/periods","/accounting/journals","/accounting/journals/create",
                     "/accounting/sources","/accounting/payables","/accounting/payables/create","/accounting/budgets",
                     "/accounting/reconciliations","/accounting/reconciliations/create","/accounting/notes","/accounting/reports"]:
                     code,html,_,_=admin.request(route)
@@ -121,7 +121,8 @@ $db->insert('suppliers',['name'=>'Synthetic supplier','status'=>'active','create
                       "confirm":"1","allocations[0][account_id]":ids["5000"],"allocations[0][amount]":"25.00"}
                 result=preparer.request("/accounting/payables",bill)
                 check("Supplier bill creates linked draft",bool(re.fullmatch(r"/accounting/payables/\d+",result[3])))
-                if not re.fullmatch(r"/accounting/payables/\d+",result[3]):raise RuntimeError("Bill not created.")
+                if not re.fullmatch(r"/accounting/payables/\d+",result[3]):
+                    print(result[1][-8000:]);log.flush();print(logfile.read_text(errors="replace")[-12000:]);raise RuntimeError("Bill not created.")
                 bill_id=int(result[3].rsplit("/",1)[1])
                 with sqlite3.connect(file) as conn:
                     bill_journal=conn.execute("SELECT journal_id FROM accounting_supplier_bills WHERE id=?",(bill_id,)).fetchone()[0]
