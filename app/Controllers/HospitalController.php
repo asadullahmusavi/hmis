@@ -27,6 +27,13 @@ final class HospitalController {
         $staffOverview=$key==='staff'?$clinical->staff():null;
         $diagnostics=null;
         $sectionFilters=[];
+        if($key==='patients'&&\App\Services\PatientRegistry::ready()){
+            $registry=$_GET['registry']??'active';
+            if(!in_array($registry,['active','archived','merged','all'],true))$registry='active';
+            if($registry!=='active')$sectionFilters['registry']=$registry;
+            if($registry==='active')$where[]='id NOT IN (SELECT patient_id FROM patient_registry_states)';
+            elseif($registry!=='all'){$where[]='id IN (SELECT patient_id FROM patient_registry_states WHERE state=?)';$params[]=$registry;}
+        }
         $positiveId=static fn($v)=>is_string($v)&&ctype_digit($v)&&strlen($v)<=18&&(int)$v>0?(int)$v:null;
         $patientFilter=null;
         if(isset($m['fields']['patient_id'])&&isset($_GET['patient_id'])){
@@ -113,6 +120,9 @@ final class HospitalController {
             default=>$todayOnly?'starts_at ASC, id ASC':'id DESC',
         };
         $rows=$this->db->all('SELECT * FROM '.$table.$sqlWhere.' ORDER BY '.$order.' LIMIT 20 OFFSET '.(($page-1)*20),$params);
+        if($key==='patients'&&\App\Services\PatientRegistry::ready()){
+            foreach($rows as &$patientRow)$patientRow['registry_state']=\App\Services\PatientRegistry::state((int)$patientRow['id'])['state']??'active';unset($patientRow);
+        }
         // Join display identities only within the already-authorized diagnostic
         // module. No unrelated patient or clinician registry is exposed.
         if($diagnostics!==null&&$rows){
