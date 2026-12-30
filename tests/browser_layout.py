@@ -90,15 +90,21 @@ def run_browser_checks(base, cookies, check):
                 cards:getComputedStyle(metrics).gridTemplateColumns.split(' ').length,
                 panels:getComputedStyle(ops).gridTemplateColumns.split(' ').length,
                 fits:document.documentElement.scrollWidth<=innerWidth+2,
-                teal:getComputedStyle(document.querySelector('.command-heading .primary')).backgroundColor,
+                cyan:getComputedStyle(document.querySelector('.command-heading .primary')).backgroundColor,
+                controlRadius:getComputedStyle(document.querySelector('.command-heading .primary')).borderTopLeftRadius,
+                panelRadius:getComputedStyle(document.querySelector('.command-metric')).borderTopLeftRadius,
                 primaryText:getComputedStyle(document.querySelector('.command-heading .primary')).color,
                 hero:getComputedStyle(document.querySelector('.command-heading')).backgroundImage,
-                theme:[...document.styleSheets].some(s=>s.href&&s.href.includes('/assets/workspace-2030.css')),
+                heroBackground:getComputedStyle(document.querySelector('.command-heading')).backgroundColor,
+                canvas:getComputedStyle(document.body).backgroundColor,
+                cardBackground:getComputedStyle(document.querySelector('.command-metric')).backgroundColor,
+                categoryAccents:[...document.querySelectorAll('.command-metric')].map(el=>getComputedStyle(el).borderTopColor),
+                theme:[...document.styleSheets].some(s=>s.href&&s.href.includes('/assets/fluent-light.css')),
                 metricAccent:getComputedStyle(document.querySelector('.command-metric[data-metric-kind="capacity"]')).borderTopColor
             };
         """)
-        check("Browser desktop: 2030 navy navigation, readable teal actions, four metrics and three panels",
-              bool(desktop and desktop["rail"]=="rgb(12, 32, 48)" and desktop["railText"]=="rgb(255, 255, 255)" and desktop["teal"]=="rgb(0, 111, 120)" and desktop["primaryText"]=="rgb(255, 255, 255)" and "linear-gradient" in desktop["hero"] and desktop["theme"] and desktop["metricAccent"]=="rgb(22, 131, 138)" and desktop["cards"]==4 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
+        check("Browser desktop: Fluent light rail, cyan controls, white cards, CMYK metrics and compact geometry",
+              bool(desktop and desktop["rail"]=="rgb(245, 246, 248)" and desktop["railText"]=="rgb(0, 103, 134)" and desktop["cyan"]=="rgb(0, 103, 134)" and desktop["primaryText"]=="rgb(255, 255, 255)" and desktop["controlRadius"]=="4px" and desktop["panelRadius"]=="8px" and desktop["hero"]=="none" and desktop["heroBackground"]=="rgba(0, 0, 0, 0)" and desktop["canvas"]=="rgb(243, 245, 247)" and desktop["cardBackground"]=="rgb(255, 255, 255)" and desktop["theme"] and desktop["metricAccent"]=="rgb(0, 174, 239)" and set(desktop["categoryAccents"])=={"rgb(0, 174, 239)","rgb(236, 0, 140)","rgb(255, 242, 0)","rgb(35, 31, 32)"} and desktop["cards"]==4 and desktop["panels"]==3 and desktop["fits"]), str(desktop))
         check("2028 command launcher searches authorized destinations and restores focus", bool(execute("""
             const launch=document.querySelector('[data-workspace-launch]');
             const dialog=document.querySelector('[data-workspace-command]');

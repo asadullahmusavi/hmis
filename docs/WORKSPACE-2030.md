@@ -1,10 +1,9 @@
 # Sehat HMIS — Workspace 2030
 
-The new screen layer uses a high-contrast navy navigation rail, a calm teal
-action palette, generous page headers, consistent card geometry, clearer table
-headers and responsive record actions. It retains all existing workflows,
-permissions, localized direction, form validation and print styles. This is a
-design direction, not a claim of compliance with any future UI standard.
+The original 2030 navy/teal visual layer has been superseded by the
+[Windows 11 Fluent-inspired light CMYK workspace](FLUENT-LIGHT.md).
+The printing and fictional finance functionality documented below remains
+available and unchanged.
 
 ## Printing
 
