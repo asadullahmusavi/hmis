@@ -183,10 +183,13 @@ test('Trash migration is additive and repeatable',function()use($db){
     check(\App\Support\TrashMigration::ready());
     equal($db->value('SELECT COUNT(*) FROM patients'),$before);
 });
-test('Trash denies clinical records and non-admin actions',function()use($p1,$supplier){
+test('Trash denies linked patients, clinical records and non-admin actions',function()use($p1,$supplier){
     $trash=new \App\Services\TrashService();
     $input=['_version'=>'1','confirm'=>'1','reason'=>'Synthetic test'];
-    rejects(fn()=>$trash->move('patients',$p1,$input),'protected');
+    \App\Support\PatientRegistryMigration::migrate();
+    $row=\App\Support\Database::get()->one('SELECT record_version FROM patients WHERE id=?',[$p1]);
+    rejects(fn()=>$trash->move('patients',$p1,array_replace($input,['_version'=>(string)$row['record_version']])),'referenced');
+    rejects(fn()=>$trash->move('encounters',1,$input),'protected');
     actor('manager');rejects(fn()=>$trash->move('suppliers',$supplier,$input),'permission');actor('admin');
 });
 test('Trash respects foreign keys even when a dependent table uses cascading deletes',function()use($db){
@@ -235,6 +238,76 @@ test('Trash protects the recovery period and requires password and explicit conf
     equal($db->value('SELECT snapshot_cipher FROM record_trash WHERE id=?',[$entry]),null);
     equal((int)$db->value("SELECT COUNT(*) FROM audit_logs WHERE entity='suppliers' AND entity_id=? AND action IN ('trash_move','trash_purge')",[$id]),2);
     rejects(fn()=>$trash->restore($entry,['confirm'=>'1','reason'=>'Invalid restoration']),'resolved');
+});
+
+/* Patient registry decisions on fictional isolated records. */
+test('Patient registry migration is additive and repeatable',function()use($db){
+    $before=(int)$db->value('SELECT COUNT(*) FROM patients');
+    \App\Support\PatientRegistryMigration::migrate();\App\Support\PatientRegistryMigration::migrate();
+    equal((int)$db->value('SELECT COUNT(*) FROM patients'),$before);
+});
+test('Unused patient registration can move to Trash and restore original MRN and identity',function()use($db){
+    $id=$db->insert('patients',['mrn'=>'PAT-TRASH-TEST','name'=>'Synthetic unused patient','sex'=>'female','province'=>'Kabul','preferred_language'=>'Dari','consent_status'=>'not_recorded','created_at'=>now(),'updated_at'=>now()]);
+    $trash=new \App\Services\TrashService();
+    $entry=$trash->move('patients',$id,['_version'=>'1','confirm'=>'1','reason'=>'Erroneous synthetic registration']);
+    equal((int)$db->value('SELECT COUNT(*) FROM patients WHERE id=?',[$id]),0);
+    equal($trash->listing('trashed','patients',(string)$id,1)['rows'][0]['mrn'],'PAT-TRASH-TEST');
+    equal($trash->restore($entry,['confirm'=>'1','reason'=>'Restore synthetic registration'])['id'],$id);
+    equal($db->value('SELECT mrn FROM patients WHERE id=?',[$id]),'PAT-TRASH-TEST');
+    equal((int)$db->value('SELECT record_version FROM patients WHERE id=?',[$id]),2);
+});
+test('Patient purge additionally requires retention review',function()use($db,$testPassword){
+    $id=$db->insert('patients',['mrn'=>'PAT-PURGE-TEST','name'=>'Synthetic unused purge patient','sex'=>'female','province'=>'Kabul','preferred_language'=>'Dari','consent_status'=>'not_recorded','created_at'=>now(),'updated_at'=>now()]);
+    $trash=new \App\Services\TrashService();
+    $entry=$trash->move('patients',$id,['_version'=>'1','confirm'=>'1','reason'=>'Erroneous synthetic registration']);
+    $db->update('record_trash',$entry,['retain_until'=>'2000-01-01 00:00:00']);
+    $input=['confirm'=>'1','reason'=>'Synthetic retention test','confirmation'=>'DELETE','current_password'=>$testPassword];
+    rejects(fn()=>$trash->purge($entry,$input),'retention');
+    $trash->purge($entry,$input+['retention_review'=>'1']);
+    equal($db->value('SELECT state FROM record_trash WHERE id=?',[$entry]),'purged');
+});
+test('Archive preserves history, excludes new care and is reversible',function()use($db,$service){
+    $id=$db->insert('patients',['mrn'=>'PAT-ARCHIVE-TEST','name'=>'Synthetic archive patient','sex'=>'female','province'=>'Kabul','preferred_language'=>'Dari','consent_status'=>'not_recorded','created_at'=>now(),'updated_at'=>now()]);
+    $vital=$db->insert('vitals',['patient_id'=>$id,'recorded_at'=>now(),'pulse_bpm'=>72,'created_at'=>now(),'updated_at'=>now()]);
+    $registry=new \App\Services\PatientRegistry();
+    $input=['_version'=>'1','confirm'=>'1','reason'=>'Inactive synthetic registration'];
+    actor('doctor');rejects(fn()=>$registry->change($id,'archive',$input),'permission');actor('admin');
+    equal($registry->change($id,'archive',$input),$id);
+    equal(\App\Services\PatientRegistry::state($id)['state'],'archived');
+    equal((int)$db->value('SELECT patient_id FROM vitals WHERE id=?',[$vital]),$id);
+    equal($service->get('patients',$id)['mrn'],'PAT-ARCHIVE-TEST');
+    check(!in_array($id,array_map('intval',array_column($service->options('vitals','patient_id','PAT-ARCHIVE-TEST',$id),'id')),true));
+    check(!in_array($id,array_map('intval',array_column($service->options('admissions','patient_id','PAT-ARCHIVE-TEST',$id),'id')),true));
+    rejects(fn()=>$db->transaction(fn()=>\App\Services\PatientRegistry::assertActive($id)),'archived');
+    rejects(fn()=>(new \App\Services\TrashService())->move('patients',$id,array_replace($input,['_version'=>'2'])),'archived');
+    equal($registry->change($id,'reactivate',array_replace($input,['_version'=>'2'])), $id);
+    equal(\App\Services\PatientRegistry::state($id),null);
+    equal((int)$db->value('SELECT COUNT(*) FROM patient_registry_events WHERE patient_id=?',[$id]),2);
+});
+test('Patient archive refuses unfinished care',function()use($db,$users,$department){
+    $id=$db->insert('patients',['mrn'=>'PAT-ACTIVE-TEST','name'=>'Synthetic active care patient','sex'=>'female','province'=>'Kabul','preferred_language'=>'Dari','consent_status'=>'not_recorded','created_at'=>now(),'updated_at'=>now()]);
+    $db->insert('appointments',['patient_id'=>$id,'doctor_id'=>$users['doctor'],'department_id'=>$department,'starts_at'=>now(),'ends_at'=>date('Y-m-d H:i:s',time()+1800),'duration_minutes'=>30,'status'=>'scheduled','created_at'=>now(),'updated_at'=>now()]);
+    rejects(fn()=>(new \App\Services\PatientRegistry())->change($id,'archive',['_version'=>'1','confirm'=>'1','reason'=>'Synthetic test']),'unfinished');
+    equal(\App\Services\PatientRegistry::state($id),null);
+});
+test('Merge preserves both identities, refuses identity conflicts and linked sources, and supports undo',function()use($db,$testPassword){
+    $identity=['name'=>'Synthetic duplicate identity','father_name'=>'Synthetic family','sex'=>'female','date_of_birth'=>'1990-01-01','birth_date_estimated'=>'exact','province'=>'Kabul','preferred_language'=>'Dari','consent_status'=>'not_recorded','created_at'=>now(),'updated_at'=>now()];
+    $a=$db->insert('patients',['mrn'=>'PAT-MERGE-A',...$identity]);$b=$db->insert('patients',['mrn'=>'PAT-MERGE-B',...$identity]);
+    $c=$db->insert('patients',['mrn'=>'PAT-MERGE-C',...array_replace($identity,['date_of_birth'=>'1991-01-01'])]);
+    $registry=new \App\Services\PatientRegistry();
+    $input=['_version'=>'1','_target_version'=>'1','target_id'=>(string)$b,'confirm'=>'1','reason'=>'Verified synthetic duplicate','current_password'=>$testPassword];
+    rejects(fn()=>$registry->change($a,'merge',array_replace($input,['target_id'=>(string)$c])),'birth');
+    $linked=$db->insert('patients',['mrn'=>'PAT-MERGE-LINKED',...$identity]);
+    $db->insert('vitals',['patient_id'=>$linked,'recorded_at'=>now(),'pulse_bpm'=>70,'created_at'=>now(),'updated_at'=>now()]);
+    rejects(fn()=>$registry->change($linked,'merge',$input),'referenced');
+    equal($registry->change($a,'merge',$input),$b);
+    equal(\App\Services\PatientRegistry::state($a)['state'],'merged');
+    equal((int)\App\Services\PatientRegistry::state($a)['merged_into_id'],$b);
+    equal($db->value('SELECT mrn FROM patients WHERE id=?',[$a]),'PAT-MERGE-A');
+    equal($db->value('SELECT mrn FROM patients WHERE id=?',[$b]),'PAT-MERGE-B');
+    rejects(fn()=>(new \App\Services\TrashService())->move('patients',$b,['_version'=>'2','confirm'=>'1','reason'=>'Target protected']),'referenced');
+    equal($registry->change($a,'unmerge',array_replace($input,['_version'=>'2'])),$a);
+    equal(\App\Services\PatientRegistry::state($a),null);
 });
 
 /* Finance analytics: fixtures use the same isolated database and normal ledger APIs. */
