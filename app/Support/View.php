@@ -3,13 +3,40 @@ declare(strict_types=1);
 namespace App\Support;
 final class View {
     public static function render(string $template,array $data=[]): void {
-        extract($data,EXTR_SKIP);
-        $user=Auth::user();$modules=require ROOT.'/config/modules.php';$active=$data['active']??'';
-        $title=$data['title']??'Overview';
-        $errors=$_SESSION['errors']??[];$old=$_SESSION['old']??[];$flash=$_SESSION['flash']??null;
+        // Page templates and their partials may use ordinary local variables
+        // such as $modules, $title, $user and $groups. None of these assignments
+        // may mutate the independently rendered application shell.
+        $shared=[
+            'user'=>Auth::user(),
+            'modules'=>require ROOT.'/config/modules.php',
+            'active'=>$data['active']??'',
+            'title'=>$data['title']??'Overview',
+            'errors'=>$_SESSION['errors']??[],
+            'old'=>$_SESSION['old']??[],
+            'flash'=>$_SESSION['flash']??null,
+        ];
         unset($_SESSION['errors'],$_SESSION['old'],$_SESSION['flash']);
-        ob_start();require ROOT.'/resources/views/'.$template.'.php';$content=ob_get_clean();
-        require ROOT.'/resources/views/'.($user?'layout':'guest').'.php';
+
+        $content=self::capture(ROOT.'/resources/views/'.$template.'.php',array_replace($data,$shared));
+        // The layout receives only shell variables, not arbitrary page locals.
+        echo self::capture(
+            ROOT.'/resources/views/'.($shared['user']?'layout':'guest').'.php',
+            $shared+['content'=>$content]
+        );
+    }
+
+    private static function capture(string $__templatePath,array $__viewData): string {
+        $bufferLevel=ob_get_level();
+        ob_start();
+        try {
+            extract($__viewData,EXTR_SKIP);
+            require $__templatePath;
+            return (string)ob_get_clean();
+        } finally {
+            // Discard an unfinished render if a template throws, leaving the
+            // request's normal error handler free to render a clean page.
+            while(ob_get_level()>$bufferLevel) ob_end_clean();
+        }
     }
     public static function label(string $key): string {
         $map=['mrn'=>'Patient ID','patient_id'=>'Patient','doctor_id'=>'Clinician','department_id'=>'Department','bed_id'=>'Bed','ward_id'=>'Ward','medicine_id'=>'Medicine','supplier_id'=>'Supplier','invoice_id'=>'Invoice','encounter_id'=>'Encounter','date_of_birth'=>'Date of birth','created_at'=>'Recorded','starts_at'=>'Appointment','quantity_available'=>'Available units','unit_cost_minor'=>'Unit cost','total_minor'=>'Total','paid_minor'=>'Paid','price_minor'=>'Price','amount_minor'=>'Amount','record_version'=>'Record version'];

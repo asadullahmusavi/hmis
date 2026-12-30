@@ -83,7 +83,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]
         base = f"http://127.0.0.1:{port}"
         log = open(Path(temp) / "server.log", "wb")
-        server = subprocess.Popen([php, "-d", "ffi.enable=true", "-S", f"127.0.0.1:{port}", "-t", "public", "public/router.php"], cwd=ROOT, env=env, stdout=log, stderr=log)
+        server = subprocess.Popen([php, "-d", "ffi.enable=true", "-d", "display_errors=1", "-d", "log_errors=1", "-d", "error_reporting=-1", "-S", f"127.0.0.1:{port}", "-t", "public", "public/router.php"], cwd=ROOT, env=env, stdout=log, stderr=log)
         conn = None
         try:
             client = Client(base)
@@ -190,6 +190,21 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             lab=Client(base); lab.login("lab@example.test",secret)
             check("Laboratory role cannot open bed board directly", lab.request("/bed-board")[0]==403)
             check("Lab dashboard has its role workspace but no bed-board link", "Laboratory workspace" in lab.request("/dashboard")[1] and 'href="/bed-board"' not in lab.request("/dashboard")[1])
+            # Page locals must not overwrite the module registry used by the
+            # sidebar. Compare the actual navigation, not the page's own cards.
+            def sidebar_links(body):
+                navigation = re.search(r'<nav\b[^>]*id="module-navigation"[^>]*>(.*?)</nav>',body,re.S)
+                return set(re.findall(r'href="(/modules/[a-z_]+)"',navigation.group(1))) if navigation else set()
+
+            for actor, name in [(client,"admin"),(lab,"lab"),(manager,"manager"),(nurse,"nurse"),(reception,"reception")]:
+                dashboard_code, dashboard_body, _, _ = actor.request("/dashboard")
+                directory_code, directory_body, _, _ = actor.request("/workspace")
+                before, after = sidebar_links(dashboard_body), sidebar_links(directory_body)
+                check("Directory preserves complete authorized sidebar: "+name,
+                      dashboard_code==200 and directory_code==200 and bool(before) and before==after)
+                check("Directory has no leaked PHP warnings: "+name,
+                      "Undefined array key" not in directory_body and "Warning</b>" not in directory_body and "D:\\hmis" not in directory_body)
+            check("Admin sidebar contains all 27 registered modules",len(sidebar_links(client.request("/workspace")[1]))==27)
             check("Module directory excludes unauthorized modules", lab.request("/workspace")[0]==200 and 'href="/modules/labs"' in lab.request("/workspace")[1] and 'href="/modules/patients"' not in lab.request("/workspace")[1])
             check("Known zero-count queue filters remain active", 'value="resulted" selected' in lab.request("/modules/labs?status=resulted")[1])
             code, html, _, _ = client.request("/modules/admissions/create?bed_id=2")
@@ -251,7 +266,10 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Pashto switches document to RTL", 'dir="rtl"' in locale[1] and 'lang="ps"' in locale[1])
             token=client.form("/dashboard");out=client.request("/logout",token)
             check("Logout removes access to patient records", out[3]=="/login" and client.request("/modules/patients/1")[3]=="/login")
-            check("No request generated an internal server error", " 500 " not in (Path(temp)/"server.log").read_text(errors="replace"))
+            server_log=(Path(temp)/"server.log").read_text(errors="replace")
+            check("No request generated an internal server error", " 500 " not in server_log)
+            check("No PHP warnings, notices or deprecations in HTTP suite",
+                  not re.search(r"PHP (?:Warning|Notice|Deprecated|Fatal error):",server_log))
         finally:
             if conn is not None: conn.close()
             server.terminate()

@@ -37,21 +37,21 @@
 </div>
 
 <div data-module-directory>
-    <?php foreach ($groups as $group=>$modules): ?>
+    <?php foreach ($groups as $group=>$directoryModules): ?>
         <section class="directory-section" data-directory-group>
             <div class="section-title">
-                <h2><?=e(t($group))?></h2><span class="muted"><?=count($modules)?> <?=e(t('Modules'))?></span>
+                <h2><?=e(t($group))?></h2><span class="muted"><?=count($directoryModules)?> <?=e(t('Modules'))?></span>
             </div>
             <div class="directory-grid">
-                <?php foreach ($modules as $key=>$module): ?>
+                <?php foreach ($directoryModules as $key=>$directoryModule): ?>
                     <article class="panel directory-card" data-directory-item>
-                        <span class="icon-tile soft"><?=icon($module['icon'])?></span>
-                        <h3><?=e(t($module['title']))?></h3>
-                        <p><?=e(t($module['description']))?></p>
+                        <span class="icon-tile soft"><?=icon($directoryModule['icon'])?></span>
+                        <h3><?=e(t($directoryModule['title']))?></h3>
+                        <p><?=e(t($directoryModule['description']))?></p>
                         <div class="directory-card-actions">
                             <a class="button" href="/modules/<?=e($key)?>"><?=e(t('Open module'))?><?=icon('arrow')?></a>
-                            <?php if ($module['canCreate']): ?>
-                                <a class="button" href="/modules/<?=e($key)?>/create" aria-label="<?=e(t('Create record').' · '.t($module['title']))?>"><?=icon('plus')?><?=e(t('Create record'))?></a>
+                            <?php if ($directoryModule['canCreate']): ?>
+                                <a class="button" href="/modules/<?=e($key)?>/create" aria-label="<?=e(t('Create record').' · '.t($directoryModule['title']))?>"><?=icon('plus')?><?=e(t('Create record'))?></a>
                             <?php else: ?>
                                 <span class="directory-access"><?=icon('shield')?><?=e(t('Read access'))?></span>
                             <?php endif; ?>
