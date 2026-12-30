@@ -303,8 +303,13 @@
     .hmis-shell .main .command-center .workspace-jump-nav {position:static;display:flex;flex-wrap:wrap;gap:4px;padding:5px;overflow:visible}
     .hmis-shell .main .command-center .workspace-jump-nav a {min-height:40px;white-space:normal}
     .hmis-shell .main .command-center .command-metrics {grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px}
-    .hmis-shell .main .command-center .command-operational,.hmis-shell .main .command-center .command-secondary {grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start}
-    .hmis-shell .main .command-center .command-operational>.schedule-panel {grid-column:auto}
+    .hmis-shell .main .command-center .command-operational,.hmis-shell .main .command-center .command-secondary {grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+    .hmis-shell .main .command-center .command-operational>.schedule-panel {grid-column:1/-1}
+    @container (min-width:680px) {
+        .hmis-shell .main .command-center .command-operational,.hmis-shell .main .command-center .command-secondary {grid-template-columns:repeat(2,minmax(0,1fr))}
+        .hmis-shell .main .command-center :is(.command-operational,.command-secondary)>:only-child {grid-column:1/-1}
+        .hmis-shell .main .command-center .command-operational:has(>.schedule-panel):has(>:nth-child(2):last-child)>:not(.schedule-panel) {grid-column:1/-1}
+    }
     .hmis-shell .main .command-center :is(.command-panel,.command-metric,.attention-strip) {min-width:0;max-width:100%;background:#fff}
     .hmis-shell .main .command-center .command-panel-heading {min-height:52px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
     .hmis-shell .main .command-center .command-panel-heading h2 {min-width:0;overflow-wrap:anywhere}
@@ -312,7 +317,26 @@
     .hmis-shell .main .command-center :is(.command-queue-row,.task-row) {min-height:52px}
     .hmis-shell .main .staff-department-section {margin-block:16px;min-width:0}
     .hmis-shell .sidebar .navigation {overscroll-behavior:contain;scroll-behavior:auto;overflow-anchor:none}
+    /* Consistent focus, readable content and safe wrapping across record pages. */
+    .hmis-shell .main :is([id].form-block,[id].command-summary,[id].attention-strip,[id].command-operations-section,[id].command-panel,#clinical-record-list,#patient-record-details) {scroll-margin-block-start:88px}
+    .hmis-shell .main :is(.record-details dd,.result-body,.module-record-card dd,.clinical-filter-context,.field small) {overflow-wrap:anywhere;word-break:normal}
+    .hmis-shell .main :is(.page-heading,.records-panel-heading,.panel-heading,.form-footer,.finance-form-footer,.list-toolbar,.record-actions,.record-card-actions) {min-width:0;flex-wrap:wrap}
+    .hmis-shell .main :is(.field,.filter-field,.reference-control,.form-workbench-body,.workflow-column) {min-width:0;max-width:100%}
+    .hmis-shell .main :is(.field,.filter-field) :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {max-width:100%}
+    .hmis-shell .main .table-scroll {max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+    .hmis-shell .main .table-scroll :is(td,th) {vertical-align:middle;overflow-wrap:anywhere}
+    .hmis-shell .main .table-scroll :is(.money-cell,.record-code) {white-space:nowrap;overflow-wrap:normal}
+    .hmis-shell .main .table-scroll .record-actions {min-width:max-content}
+    .hmis-shell .main .table-scroll .record-actions .button {white-space:nowrap}
+    .hmis-shell .main :is(.button,.table-action,.small-link,.view-switch a,.schedule-tabs button):focus-visible,
+    .hmis-shell .sidebar :is(a,summary,button):focus-visible {outline:2px solid var(--ios-blue);outline-offset:2px}
+    .hmis-shell .sidebar .nav-item:focus-visible {outline-offset:-2px}
+    .hmis-shell .main :is(.form-block,.workflow-panel) :is(input,select,textarea)[aria-invalid=true] {border-color:#a10043}
     @media(max-width:760px) {
+        .hmis-shell .main :is(.field,.filter-field) :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {font-size:16px}
+        .hmis-shell .main :is(.heading-actions,.form-footer,.record-card-actions) .button {min-height:44px}
+        .hmis-shell .main .table-scroll .record-actions {min-width:120px}
+        .hmis-shell .main .table-scroll .record-actions .button {white-space:normal}
         .hmis-shell .main .command-center {gap:16px}
         .hmis-shell .main .command-heading .heading-actions {justify-content:flex-start;width:100%}
         .hmis-shell .main .command-heading .heading-actions .button {min-height:44px;white-space:normal}
