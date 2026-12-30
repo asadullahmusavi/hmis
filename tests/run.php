@@ -175,6 +175,66 @@ test('Disabled accounts cannot authenticate',function()use($db,$users,$testPassw
 test('Valid credentials authenticate with a regenerated session',function()use($testPassword){check(Auth::attempt('admin@example.test',$testPassword));equal(Auth::user()['role'],'admin');});
 test('Repeated failed sign-ins are rate-limited',function(){$_SERVER['REMOTE_ADDR']='198.51.100.24';for($i=0;$i<8;$i++)check(!Auth::attempt('missing@example.test','wrong'));rejects(fn()=>Auth::attempt('missing@example.test','wrong'),'too many');$_SERVER['REMOTE_ADDR']='127.0.0.1';});
 
+/* Catalog trash: all mutations below are on the isolated test database. */
+actor('admin');
+test('Trash migration is additive and repeatable',function()use($db){
+    $before=$db->value('SELECT COUNT(*) FROM patients');
+    \App\Support\TrashMigration::migrate();\App\Support\TrashMigration::migrate();
+    check(\App\Support\TrashMigration::ready());
+    equal($db->value('SELECT COUNT(*) FROM patients'),$before);
+});
+test('Trash denies clinical records and non-admin actions',function()use($p1,$supplier){
+    $trash=new \App\Services\TrashService();
+    $input=['_version'=>'1','confirm'=>'1','reason'=>'Synthetic test'];
+    rejects(fn()=>$trash->move('patients',$p1,$input),'protected');
+    actor('manager');rejects(fn()=>$trash->move('suppliers',$supplier,$input),'permission');actor('admin');
+});
+test('Trash respects foreign keys even when a dependent table uses cascading deletes',function()use($db){
+    $id=saveRecord('medicines',['name'=>'Synthetic unused catalog test','strength'=>'test','dosage_form'=>'other','unit'=>'unit','reorder_level'=>'1','status'=>'active']);
+    $db->raw('CREATE TABLE trash_test_reference (id INTEGER PRIMARY KEY, medicine_id INTEGER NOT NULL REFERENCES medicines(id) ON DELETE CASCADE)');
+    $db->insert('trash_test_reference',['medicine_id'=>$id]);
+    $trash=new \App\Services\TrashService();
+    rejects(fn()=>$trash->move('medicines',$id,['_version'=>'1','confirm'=>'1','reason'=>'Synthetic dependency check']),'referenced');
+    equal((int)$db->value('SELECT COUNT(*) FROM medicines WHERE id=?',[$id]),1);
+    equal((int)$db->value('SELECT COUNT(*) FROM trash_test_reference WHERE medicine_id=?',[$id]),1);
+    $db->raw('DROP TABLE trash_test_reference');
+});
+test('Trash moves, encrypts, restores the original ID and prevents stale retries',function()use($db){
+    $id=saveRecord('suppliers',['name'=>'Synthetic private catalog trash test','contact_person'=>'','phone'=>'','address'=>'','status'=>'active']);
+    $trash=new \App\Services\TrashService();$input=['_version'=>'1','confirm'=>'1','reason'=>'Synthetic correction'];
+    rejects(fn()=>$trash->move('suppliers',$id,array_replace($input,['_version'=>'0'])),'changed');
+    rejects(fn()=>$trash->move('suppliers',$id,array_replace($input,['confirm'=>'0'])),'confirm');
+    $entry=$trash->move('suppliers',$id,$input);
+    equal((int)$db->value('SELECT COUNT(*) FROM suppliers WHERE id=?',[$id]),0);
+    check(!str_contains($db->value('SELECT snapshot_cipher FROM record_trash WHERE id=?',[$entry]),'Synthetic private'));
+    equal($trash->listing('trashed','suppliers',(string)$id,1)['rows'][0]['label'],'Synthetic private catalog trash test');
+    rejects(fn()=>$trash->move('suppliers',$id,$input),'already');
+    $restored=$trash->restore($entry,['confirm'=>'1','reason'=>'Synthetic restoration']);
+    equal($restored['id'],$id);
+    equal((int)$db->value('SELECT record_version FROM suppliers WHERE id=?',[$id]),2);
+    equal($db->value('SELECT name FROM suppliers WHERE id=?',[$id]),'Synthetic private catalog trash test');
+    equal($db->value('SELECT state FROM record_trash WHERE id=?',[$entry]),'restored');
+    equal($db->value('SELECT snapshot_cipher FROM record_trash WHERE id=?',[$entry]),null);
+    rejects(fn()=>$trash->restore($entry,['confirm'=>'1','reason'=>'Duplicate']),'resolved');
+    rejects(fn()=>$trash->move('suppliers',$id,$input),'changed');
+});
+test('Trash protects the recovery period and requires password and explicit confirmation',function()use($db,$testPassword){
+    $id=saveRecord('suppliers',['name'=>'Synthetic permanent trash test','contact_person'=>'','phone'=>'','address'=>'','status'=>'active']);
+    $trash=new \App\Services\TrashService();
+    $entry=$trash->move('suppliers',$id,['_version'=>'1','confirm'=>'1','reason'=>'Synthetic deletion']);
+    $input=['confirm'=>'1','reason'=>'Synthetic purge','confirmation'=>'DELETE','current_password'=>$testPassword];
+    rejects(fn()=>$trash->purge($entry,array_replace($input,['confirmation'=>'no'])),'type DELETE');
+    rejects(fn()=>$trash->purge($entry,$input),'period');
+    $db->update('record_trash',$entry,['retain_until'=>'2000-01-01 00:00:00']);
+    rejects(fn()=>$trash->purge($entry,array_replace($input,['current_password'=>'wrong'])),'password');
+    equal($db->value('SELECT state FROM record_trash WHERE id=?',[$entry]),'trashed');
+    $trash->purge($entry,$input);
+    equal($db->value('SELECT state FROM record_trash WHERE id=?',[$entry]),'purged');
+    equal($db->value('SELECT snapshot_cipher FROM record_trash WHERE id=?',[$entry]),null);
+    equal((int)$db->value("SELECT COUNT(*) FROM audit_logs WHERE entity='suppliers' AND entity_id=? AND action IN ('trash_move','trash_purge')",[$id]),2);
+    rejects(fn()=>$trash->restore($entry,['confirm'=>'1','reason'=>'Invalid restoration']),'resolved');
+});
+
 /* Finance analytics: fixtures use the same isolated database and normal ledger APIs. */
 \App\Support\FinanceMigration::run();
 $fl=new \App\Services\FinanceLedger();
