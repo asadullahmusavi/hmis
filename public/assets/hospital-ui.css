@@ -5,11 +5,11 @@
  */
 :root {
     color-scheme:light;
-    --ink:#192d35;--muted:#4c626b;--canvas:#f4f7f8;--surface:#ffffff;
-    --white:#ffffff;--subtle:#f1f5f6;--border:#d7e2e6;--control-line:#70858d;
-    --primary:#12656a;--primary-hover:#0b4e52;--primary-light:#e0f1ef;
-    --link-ink:#105c62;--focus:#12656a;--hover:#edf5f5;
-    --header:#ffffff;--header-ink:#192d35;--header-muted:#4c626b;
+    --ink:#172b36;--muted:#52616e;--canvas:#f3f6f7;--surface:#ffffff;
+    --white:#ffffff;--subtle:#eef3f5;--border:#d4dfe4;--control-line:#667b87;
+    --primary:#075f65;--primary-hover:#06484e;--primary-light:#e5f3f1;
+    --link-ink:#07575e;--focus:#0b6586;--hover:#eaf3f3;
+    --header:#ffffff;--header-ink:#172b36;--header-muted:#52616e;
     --success-ink:#146443;--success-bg:#e6f4ec;
     --warning-ink:#765000;--warning-bg:#fff3d8;
     --danger-ink:#a1273f;--danger-bg:#fcecf0;
@@ -623,4 +623,52 @@
         .hospital-shell .main .command-metric,.hospital-shell .main .clinical-vitals-grid .clinical-vital{border:1px solid CanvasText}
         .hospital-shell .main .workspace-jump-nav a{border:1px solid ButtonText}
     }
+}
+
+/* Shared interaction refinement. Status is conveyed by words as well as tone. */
+@media screen {
+ .hospital-shell .main .status-summary-card[data-tone=green]{--state-dot:var(--success-ink);--state-tint:var(--success-bg)}
+ .hospital-shell .main .status-summary-card[data-tone=amber]{--state-dot:var(--warning-ink);--state-tint:var(--warning-bg)}
+ .hospital-shell .main .status-summary-card[data-tone=red]{--state-dot:var(--danger-ink);--state-tint:var(--danger-bg)}
+ .hospital-shell .main .status-summary-card[data-tone=blue]{--state-dot:var(--info-ink);--state-tint:var(--info-bg)}
+ .hospital-shell .main .badge{border-radius:6px;padding:4px 8px;font-weight:600}
+ .hospital-shell .main .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 6px;margin-inline-end:5px}
+ .hospital-shell .main .records-panel .list-toolbar .search-form{align-items:end;gap:10px 12px}
+ .hospital-shell .main .search-form .filter-field{min-width:100px}
+ .hospital-shell .main .search-form .billing-date-filter{flex:0 1 145px}
+ .hospital-shell .main .search-form .billing-date-filter input{width:100%;min-height:40px;border:1px solid var(--control-line);border-radius:var(--control-radius);background:var(--surface);color:var(--ink)}
+ .hospital-shell .main .search-form .page-size-field{flex:0 1 106px}
+ .hospital-shell .main .record-actions{gap:6px}
+ .hospital-shell .main .record-actions .collect-action,.hospital-shell .main .record-card-actions .collect-action{background:var(--primary-light);color:var(--link-ink);border-color:var(--primary)}
+ .hospital-shell .main .record-actions .collect-action:hover,.hospital-shell .main .record-card-actions .collect-action:hover{background:var(--hover)}
+ .hospital-shell .main .register-pagination{padding:12px 18px}
+ .hospital-shell .main .billing-summary>div:last-child strong{color:var(--primary)}
+ .hospital-shell .main .invoice-line{grid-template-columns:minmax(0,1fr) 88px minmax(105px,.42fr) 36px;gap:10px;padding:10px 0;border-block-end:1px solid var(--border);margin-bottom:4px;align-items:end}
+ .hospital-shell .main .invoice-line-amount{display:grid;gap:6px;min-width:0}
+ .hospital-shell .main .invoice-line-amount span{font-size:12px;color:var(--muted);font-weight:600}
+ .hospital-shell .main .invoice-line-amount output{display:flex;align-items:center;justify-content:flex-end;min-height:40px;padding:7px 9px;background:var(--subtle);border-radius:var(--control-radius);color:var(--ink);font-size:13px;font-weight:650;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+ .hospital-shell .main .invoice-line .remove-line{min-height:40px;width:36px;color:var(--danger-ink)}
+ .hospital-shell .main .invoice-line .remove-line:disabled{opacity:.45;cursor:not-allowed}
+ .hospital-shell .main .payment-context{background:var(--primary-light);gap:10px}
+ .hospital-shell .main .payment-context-actions{display:flex;flex-wrap:wrap;gap:7px}
+ .hospital-shell .main .payment-context .payment-after{grid-column:1/-1;border-block-start:1px solid var(--border);padding-block-start:9px}
+ .hospital-shell .main .payment-context .payment-after strong{font-size:17px}
+ .hospital-shell .main .payment-context p{line-height:1.5}
+ .hospital-shell .main .status-summary-card:focus-visible,.hospital-shell .main .billing-nav a:focus-visible{outline-offset:-3px}
+ .hospital-shell .main :is(.table-scroll,.hr-table){scrollbar-color:#667b87 #e6eef0}
+ .hospital-shell .sidebar .nav-item.active{background:var(--primary-light)}
+ @media(max-width:760px){
+  .hospital-shell .main .invoice-line{grid-template-columns:minmax(0,1fr) 80px 36px;gap:8px}
+  .hospital-shell .main .invoice-line>.field:first-child{grid-column:1/-1}
+  .hospital-shell .main .invoice-line-amount{grid-column:1;grid-row:2}
+  .hospital-shell .main .invoice-line>.field:nth-child(2){grid-column:2;grid-row:2}
+  .hospital-shell .main .invoice-line>.remove-line{grid-column:3;grid-row:2}
+  .hospital-shell .main .search-form .billing-date-filter{flex:1 1 130px}
+  .hospital-shell .main .search-form .page-size-field{flex:1 1 100px}
+  .hospital-shell .main .register-pagination{padding:10px}
+ }
+ @media(forced-colors:active){
+  .hospital-shell .main .badge::before{background:CanvasText}
+  .hospital-shell .main .invoice-line-amount output{border:1px solid CanvasText}
+ }
 }

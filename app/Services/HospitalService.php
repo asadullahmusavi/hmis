@@ -149,12 +149,15 @@ final class HospitalService {
         if(!is_array($lines)||count($lines)<1||count($lines)>20) throw new ValidationException(['Add between 1 and 20 invoice lines.']);
         $items=[];$subtotal=0;
         foreach($lines as $line) {
-            if(!is_array($line)||!ctype_digit((string)($line['service_id']??''))||!ctype_digit((string)($line['quantity']??''))) throw new ValidationException(['Choose valid services and quantities.']);
+            if(!is_array($line)||(!is_string($line['service_id']??null)&&!is_int($line['service_id']??null))||(!is_string($line['quantity']??null)&&!is_int($line['quantity']??null))||!ctype_digit((string)$line['service_id'])||!ctype_digit((string)$line['quantity'])||strlen((string)$line['service_id'])>18||strlen((string)$line['quantity'])>5)throw new ValidationException(['Choose valid services and quantities.']);
             $quantity=(int)$line['quantity'];
             if($quantity<1||$quantity>10000) throw new ValidationException(['Invoice quantities must be between 1 and 10,000.']);
             $service=$this->db->one("SELECT * FROM service_catalog WHERE id=? AND status='active'",[(int)$line['service_id']]);
             if(!$service) throw new ValidationException(['A selected service is unavailable.']);
-            $total=$quantity*(int)$service['price_minor'];$subtotal+=$total;
+            $unit=(int)$service['price_minor'];
+            $limit=\App\Support\AccountingInput::MAX_MINOR;
+            if($unit<0||$unit>intdiv($limit-$subtotal,$quantity))throw new ValidationException(['The invoice exceeds the supported accounting amount limit.']);
+            $total=$quantity*$unit;$subtotal+=$total;
             $items[]=['service_id'=>(int)$service['id'],'description'=>$service['name'],'quantity'=>$quantity,'unit_price_minor'=>(int)$service['price_minor'],'total_minor'=>$total];
         }
         $discount=Validator::minor($input['discount']??'0');

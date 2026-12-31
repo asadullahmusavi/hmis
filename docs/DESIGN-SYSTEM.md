@@ -84,3 +84,19 @@ isolated synthetic-data fixture in a seven-day hmis-ui-review artifact.
 This is intended for designer review, not an assertion of pixel-perfect
 quality or clinical certification. No screenshots are collected from
 production installations.
+
+## Interaction and billing refinement
+
+Module registers support an allowlisted 20/50/100 rows per page. All list
+links preserve applicable filters and patient/invoice scope. Billing date
+filters use issue or receipt dates in Kabul time with an inclusive end day.
+Invoice lists expose collectible balances and direct payment actions;
+void invoices do not imply a collectible balance. A single status-tone
+helper supplies badges and register summary cards. Color never replaces
+status labels. Each invoice line has an estimated total. Selected payable
+invoices can be refreshed without losing a valid selection or entered
+amount; a no-longer-payable selection is removed. Server-side locking,
+source prices, idempotency and permission checks remain authoritative.
+The existing accounting maximum is enforced on new invoice subtotals
+before multiplication; invalid nested invoice inputs restore a bounded
+safe editable form. No new schema or actual database changes.

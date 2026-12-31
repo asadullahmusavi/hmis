@@ -125,6 +125,9 @@
       timer = window.setTimeout(async () => {
         const controller = new AbortController(); activeRequest = controller;
         const query = new URLSearchParams({module: wrapper.dataset.module, field: wrapper.dataset.field, q: search.value});
+        const payable=wrapper.dataset.module==='payments'&&wrapper.dataset.field==='invoice_id';
+        const selectedAtRequest=select.value;
+        if(payable&&selectedAtRequest)query.set('selected',selectedAtRequest);
         status.textContent = copy('searchPending','Searching… Current selection is unchanged.');
         try {
           const intake = wrapper.closest('[data-intake="admissions"]');
@@ -138,7 +141,9 @@
           if (!Array.isArray(options)) throw new Error('Unexpected search result');
           const previous = select.selectedOptions[0];
           const previousValue = select.value;
-          const preserve = previousValue && !options.some(option => String(option.id) === previousValue);
+          const missing=Boolean(previousValue)&&!options.some(option=>String(option.id)===previousValue);
+          const unavailable=payable&&missing&&previousValue===selectedAtRequest;
+          const preserve=missing&&!unavailable;
           select.replaceChildren(new Option(copy('chooseRecord','Select a record'), ''));
           if (preserve && previous) select.add(previous.cloneNode(true));
           options.forEach(option => {
@@ -146,10 +151,10 @@
               if(Number.isSafeInteger(option.remaining_minor)&&option.remaining_minor>=0)item.dataset.remainingMinor=String(option.remaining_minor);
               select.add(item);
           });
-          select.value = previousValue;
-          select.dispatchEvent(new CustomEvent('hmis:reference-updated',{bubbles:true}));
+          select.value = unavailable?'':previousValue;
+          select.dispatchEvent(new CustomEvent('hmis:reference-updated',{bubbles:true,detail:{unavailable}}));
           const result=options.length ? String(options.length)+' '+copy('searchResults','matching records. Select a record below.') : copy('searchEmpty','No matches. Refine your search.');
-          status.textContent = result + (previousValue ? ' '+copy('selectionPreserved','Current selection is unchanged until you select another record.') : '');
+          status.textContent = unavailable?copy('invoiceUnavailable','The selected invoice is no longer payable. Choose another invoice.'):result + (previousValue ? ' '+copy('selectionPreserved','Current selection is unchanged until you select another record.') : '');
         } catch (error) {
           if (error.name !== 'AbortError' && version === sequence) status.textContent = copy('searchFailed','Search failed. Your selection was preserved; try again.');
         } finally {
@@ -162,6 +167,7 @@
   if(paymentContext){
       const invoice=document.getElementById('field-invoice_id'),amount=document.getElementById('field-amount');
       const balance=paymentContext.querySelector('[data-payment-balance]'),full=paymentContext.querySelector('[data-pay-full]'),status=paymentContext.querySelector('[data-payment-status]');
+      const refresh=paymentContext.querySelector('[data-pay-refresh]'),after=paymentContext.querySelector('[data-payment-after]');
       if(invoice&&amount&&balance&&full&&status){
           paymentContext.hidden=false;
           const current=()=>{const raw=invoice.selectedOptions[0]?.dataset.remainingMinor;return raw!==undefined&&/^\d+$/.test(raw)&&Number.isSafeInteger(Number(raw))?Number(raw):null;};
@@ -170,12 +176,20 @@
               const remaining=current();
               balance.textContent=remaining===null?'—':currency(remaining);
               full.disabled=remaining===null||remaining<=0;
+              if(refresh)refresh.disabled=!invoice.value;
               if(remaining===null)amount.removeAttribute('max');else amount.max=(remaining/100).toFixed(2);
               const entered=amount.valueAsNumber;
-              status.textContent=remaining===null?'Choose an unpaid or partially paid invoice.':Number.isFinite(entered)&&Math.round(entered*100)>remaining?'Amount exceeds the displayed balance.':'Balance will be checked again when saving.';
+              const minor=Number.isFinite(entered)?Math.round(entered*100):null;
+              if(after)after.textContent=remaining!==null&&minor!==null&&minor>0&&minor<=remaining&&amount.validity.valid?currency(remaining-minor):'—';
+              status.textContent=remaining===null?paymentContext.dataset.choose:minor!==null&&minor>remaining?paymentContext.dataset.exceeds:paymentContext.dataset.recheck;
           };
           invoice.addEventListener('change',()=>{amount.value='';amount.dispatchEvent(new Event('input',{bubbles:true}));sync();});
-          invoice.addEventListener('hmis:reference-updated',sync);
+          invoice.addEventListener('hmis:reference-updated',event=>{
+              if(event.detail?.unavailable){amount.value='';amount.dispatchEvent(new Event('input',{bubbles:true}));}
+              sync();
+              if(event.detail?.unavailable)status.textContent=paymentContext.dataset.unavailable;
+          });
+          refresh?.addEventListener('click',()=>invoice.closest('[data-reference]')?.querySelector('.reference-search')?.dispatchEvent(new Event('input',{bubbles:true})));
           amount.addEventListener('input',sync);
           full.addEventListener('click',()=>{const remaining=current();if(remaining===null||remaining<=0)return;amount.value=(remaining/100).toFixed(2);amount.dispatchEvent(new Event('input',{bubbles:true}));amount.focus();});
           sync();
@@ -210,7 +224,10 @@
       const service=line.querySelector('[data-service]');
       const unit=Number(service.selectedOptions[0]?.dataset.price);
       const quantity=Number(line.querySelector('[data-quantity]').value);
-      if(!service.value||!Number.isSafeInteger(unit)||unit<0||!Number.isInteger(quantity)||quantity<1||quantity>10000){valid=false;return;}
+      const output=line.querySelector('[data-line-total]');
+      const lineValid=Boolean(service.value)&&Number.isSafeInteger(unit)&&unit>=0&&Number.isInteger(quantity)&&quantity>=1&&quantity<=10000&&Number.isSafeInteger(unit*quantity);
+      if(output)output.textContent=lineValid?(unit*quantity/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' AFN':'—';
+      if(!lineValid){valid=false;return;}
       total+=unit*quantity;
     });
     const raw=document.getElementById('discount')?.value||'0';
@@ -219,9 +236,10 @@
     const subtotal=document.querySelector('[data-invoice-subtotal]'),deduction=document.querySelector('[data-invoice-discount]'),note=document.querySelector('[data-invoice-estimate-note]');
     if(subtotal)subtotal.textContent=valid?currency(total):'—';
     if(deduction)deduction.textContent=Number.isFinite(discount)?currency(discount):'—';
-    const complete=valid&&Number.isSafeInteger(total)&&Number.isFinite(discount)&&discount<=total;
+    const withinLimit=Number.isSafeInteger(total)&&total<=99999999999;
+    const complete=valid&&withinLimit&&Number.isFinite(discount)&&discount<=total;
     preview.textContent=complete?currency(total-discount):'—';
-    if(note)note.textContent=complete?'The saved total is calculated by the server.':valid?'Enter a valid discount not exceeding the subtotal.':'Select every service and a valid quantity to preview the total.';
+    if(note){const labels=note.closest('.invoice-summary-editor')?.dataset||{};note.textContent=complete?labels.estimateValid:valid&&!withinLimit?labels.estimateLimit:valid?labels.estimateDiscount:labels.estimateIncomplete;}
   };
   document.querySelector('[data-add-line]')?.addEventListener('click', () => {
     if (!lines || lines.children.length >= 20) return;

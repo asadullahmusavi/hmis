@@ -28,14 +28,17 @@ function now(): string { return date('Y-m-d H:i:s'); }
 function money(int|string|null $minor): string { return number_format((int)$minor / 100, 2).' AFN'; }
 function t(string $key): string { return \App\Support\I18n::get($key); }
 function csrf(): string { return '<input type="hidden" name="_csrf" value="'.e(\App\Support\Security::token()).'">'; }
-function badge(mixed $value): string {
-    $text = (string)($value ?? ''); $class = match($text) {
+function badge_tone(mixed $value): string {
+    return match((string)($value ?? '')) {
         'active','completed','available','paid','released','verified','signed','approved','received','discharged' => 'green',
         'cancelled','critical','expired','void','quarantined','out_of_service' => 'red',
-        'pending','scheduled','ordered','collected','draft','low','in_progress','occupied' => 'amber',
+        'pending','scheduled','ordered','collected','draft','low','in_progress','occupied','unpaid','partial','urgent','cleaning' => 'amber',
         default => 'blue'
     };
-    return '<span class="badge '.$class.'">'.e(t(ucwords(str_replace('_',' ',$text)))).'</span>';
+}
+function badge(mixed $value): string {
+    $text=(string)($value??'');
+    return '<span class="badge '.badge_tone($text).'">'.e(t(ucwords(str_replace('_',' ',$text)))).'</span>';
 }
 function icon(string $name, string $class = ''): string {
     $paths = require ROOT.'/config/icons.php';

@@ -153,6 +153,16 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             invoice_number=scalar("SELECT number FROM invoices WHERE id=1")
             billing=client.request("/modules/invoices?q="+invoice_number)
             check("Invoice number search and filtered billing totals",billing[0]==200 and invoice_number in billing[1] and 'class="billing-summary"' in billing[1] and "251.50 AFN" in billing[1])
+            today_invoice=scalar("SELECT SUBSTR(created_at,1,10) FROM invoices WHERE id=1")
+            dated=client.request("/modules/invoices?from="+today_invoice+"&through="+today_invoice+"&per_page=50")
+            check("Inclusive billing date range and bounded page-size control",dated[0]==200 and invoice_number in dated[1] and 'name="per_page"' in dated[1] and 'value="50" selected' in dated[1])
+            outside=client.request("/modules/invoices?from=1900-01-01&through=1900-01-02")
+            check("Billing date filters exclude unrelated issue dates",outside[0]==200 and invoice_number not in outside[1])
+            check("Reversed billing date range is rejected",client.request("/modules/invoices?from=2026-12-31&through=2026-01-01")[0]==422)
+            check("Invalid page size falls back to safe default",'value="20" selected' in client.request("/modules/invoices?per_page=999999")[1])
+            check("Invoice list exposes collectible balance and direct collection action",'Outstanding balance' in billing[1] and 'class="button compact collect-action"' in billing[1])
+            malformed=client.request("/modules/invoices",{**client.form("/modules/invoices/create"),"patient_id":"1","items":"malformed","discount":"0"})
+            check("Malformed invoice lines return editable validation form without creating an invoice",malformed[0]==200 and "Add between 1 and 20 invoice lines" in malformed[1] and 'id="invoice-service-0"' in malformed[1] and scalar("SELECT COUNT(*) FROM invoices")==1)
             scoped_payment=client.request("/modules/payments/create?invoice_id=1")
             check("Payment form shows selected invoice and exact outstanding amount",scoped_payment[0]==200 and 'data-remaining-minor="25150"' in scoped_payment[1] and 'data-pay-full' in scoped_payment[1] and 'value="print"' in scoped_payment[1])
             payment={"invoice_id":"1","amount":"100.25","method":"cash","reference":"HTTP synthetic"}
@@ -169,6 +179,9 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             detail=client.request("/modules/invoices/1")
             check("Invoice links to authorized payment history and receipts",detail[0]==200 and 'href="/modules/payments/1"' in detail[1] and 'href="/printing/document/receipt/1"' in detail[1])
             check("Current balance in payment picker comes from server", 'data-remaining-minor="15125"' in client.request("/modules/payments/create?invoice_id=1")[1])
+            refreshed=client.request("/references?module=payments&field=invoice_id&q=no-matching-invoice&selected=1")
+            candidates=json.loads(refreshed[1])
+            check("Payment lookup refresh retains a valid selected invoice outside search results",refreshed[0]==200 and len(candidates)==1 and candidates[0]["id"]==1 and candidates[0]["remaining_minor"]==15125)
             over=client.request("/modules/payments",{**client.form("/modules/payments/create"),**payment,"amount":"1000"})
             check("Overpayment displays an error and preserves the balance", "outstanding balance" in over[1] and scalar("SELECT paid_minor FROM invoices WHERE id=1")==10025)
             # Print preview works before the optional settings migration.
@@ -300,7 +313,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             obsolete=["app.css","workspace.css","hci.css","interface.css","clinical-workspaces.css","workspace-2028.css","workspace-refinement.css","reference-ui.css","appearance.css","theme-preferences.js","reference-ui.js"]
             for route in ["/dashboard","/modules/patients","/modules/invoices","/bed-board","/accounting","/hr","/users","/account","/reports"]:
                 code,markup,_,_=client.request(route)
-                check("Single hospital design system on "+route, code==200 and '/assets/hospital-ui.css?v=3' in markup and '/assets/hospital-layout.css?v=1' in markup and 'class="topbar hospital-header"' in markup and not any('/assets/'+asset in markup for asset in obsolete))
+                check("Single hospital design system on "+route, code==200 and '/assets/hospital-ui.css?v=4' in markup and '/assets/hospital-layout.css?v=1' in markup and 'class="topbar hospital-header"' in markup and not any('/assets/'+asset in markup for asset in obsolete))
             check("Former screen themes are removed from source",all(not (ROOT/"public"/"assets"/asset).exists() for asset in obsolete))
             palette_source=(ROOT/"public"/"assets"/"hospital-ui.css").read_text(encoding="utf-8")
             tokens=dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;",palette_source))
@@ -326,7 +339,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Print shortcut from dashboard", "/reports?" in client.request("/dashboard")[1] and "Print daily summary" in client.request("/dashboard")[1])
             for route in ["/dashboard","/workspace","/modules/patients","/modules/patients/create","/bed-board","/accounting","/reports","/users","/audit","/account"]:
                 status_code,markup,_,_=client.request(route)
-                check("Shared HCI shell: "+route,status_code==200 and '/assets/hospital-ui.css?v=3' in markup and re.search(r'/assets/hci\.js\?v=\d+',markup) is not None and '/assets/interface.js?v=1' in markup and '/assets/workstation.js?v=1' in markup and '/assets/display-preferences.js?v=1' in markup)
+                check("Shared HCI shell: "+route,status_code==200 and '/assets/hospital-ui.css?v=4' in markup and re.search(r'/assets/hci\.js\?v=\d+',markup) is not None and '/assets/interface.js?v=1' in markup and '/assets/workstation.js?v=1' in markup and '/assets/display-preferences.js?v=1' in markup)
             settings=client.request("/account")[1]
             check("Accessibility settings remain but theme customization is removed", 'data-display-settings' in settings and 'data-display-reset' in settings and 'data-theme-selector' not in settings and all('data-display-key="'+key+'"' in settings for key in ["density","text","scroll"]))
             patient_form=client.request("/modules/patients/create")[1]
@@ -396,7 +409,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Manager command center omits unauthorized patient queue", code==200 and 'Ward capacity' in html and 'care-queue-panel' not in html and 'HTTP synthetic' not in html)
             code, html, _, _ = lab.request("/dashboard")
             check("Lab command center uses permitted metrics only", code==200 and 'Laboratory workspace' in html and 'Bed occupancy' not in html and 'care-queue-panel' not in html)
-            check("All modules share the hospital workstation design asset", all('/assets/hospital-ui.css?v=3' in client.request(route)[1] and '/assets/workspace.css' not in client.request(route)[1] for route in ["/modules/patients","/bed-board"]))
+            check("All modules share the hospital workstation design asset", all('/assets/hospital-ui.css?v=4' in client.request(route)[1] and '/assets/workspace.css' not in client.request(route)[1] for route in ["/modules/patients","/bed-board"]))
             # Finance accounting runs only against this temporary SQLite database.
             code, html, _, _=client.request("/finance")
             check("Finance workspace and chart installed",code==200 and 'Chart of accounts' in html)

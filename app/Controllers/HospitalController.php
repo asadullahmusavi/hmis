@@ -17,6 +17,7 @@ final class HospitalController {
         $workspaceConfig=require ROOT.'/config/workspace.php';
         $description=$workspaceConfig['modules'][$key]['description']??'Manage and review records';
         $q=is_string($_GET['q']??null)?trim(substr($_GET['q'],0,150)):'';
+        $pageSize=in_array($_GET['per_page']??null,['20','50','100'],true)?(int)$_GET['per_page']:20;
         $pageRaw=$_GET['page']??'1';
         $page=is_string($pageRaw)&&ctype_digit($pageRaw)?max(1,min(100000,(int)$pageRaw)):1;
         $view=match($_GET['view']??''){'cards'=>'cards','table'=>'table',default=>$key==='staff'?'cards':'table'};
@@ -55,6 +56,13 @@ final class HospitalController {
             if($key==='labs'&&($_GET['flag']??'')==='critical'){$where[]="result_flag='critical'";$sectionFilters['flag']='critical';}
         }
 
+        if(in_array($key,['invoices','payments'],true)){
+            $from=($_GET['from']??'')!==''?\App\Support\AccountingInput::date($_GET['from']):null;
+            $through=($_GET['through']??'')!==''?\App\Support\AccountingInput::date($_GET['through']):null;
+            if($from!==null&&$through!==null&&$from>$through)throw new ValidationException(['The start date must not follow the end date.']);
+            if($from!==null){$where[]='created_at>=?';$params[]=$from;$sectionFilters['from']=$from;}
+            if($through!==null){$where[]='created_at<?';$params[]=(new \DateTimeImmutable($through))->modify('+1 day')->format('Y-m-d');$sectionFilters['through']=$through;}
+        }
         if($key==='payments'&&isset($_GET['invoice_id'])){
             $invoiceFilter=$positiveId($_GET['invoice_id']);
             if($invoiceFilter===null)throw new ValidationException(['Invalid invoice filter.']);
@@ -128,14 +136,20 @@ final class HospitalController {
 
         $sqlWhere=$where?' WHERE '.implode(' AND ',$where):'';
         $count=(int)$this->db->value('SELECT COUNT(*) FROM '.$table.$sqlWhere,$params);
-        $page=min($page,max(1,(int)ceil($count/20)));
+        $page=min($page,max(1,(int)ceil($count/$pageSize)));
         $order=match($sort) {
             'oldest'=>'id ASC',
             'newest'=>'id DESC',
             default=>$todayOnly?'starts_at ASC, id ASC':'id DESC',
         };
-        $rows=$this->db->all('SELECT * FROM '.$table.$sqlWhere.' ORDER BY '.$order.' LIMIT 20 OFFSET '.(($page-1)*20),$params);
-        // Aggregate the same filtered records, not only the current 20-row page.
+        $rows=$this->db->all('SELECT * FROM '.$table.$sqlWhere.' ORDER BY '.$order.' LIMIT '.$pageSize.' OFFSET '.(($page-1)*$pageSize),$params);
+        if($key==='invoices'){
+            // A void invoice has no collectible balance. Do not imply otherwise.
+            $m['columns'][]='balance_minor';
+            foreach($rows as &$invoiceRow)$invoiceRow['balance_minor']=$invoiceRow['status']==='void'?null:(int)$invoiceRow['total_minor']-(int)$invoiceRow['paid_minor'];
+            unset($invoiceRow);
+        }
+        // Aggregate the same filtered records, not only the current page.
         $billingSummary=null;
         if($key==='invoices'){
             $sumWhere=$sqlWhere? $sqlWhere." AND status<>'void'":" WHERE status<>'void'";
@@ -155,7 +169,7 @@ final class HospitalController {
             foreach($rows as &$record){$record['patient_name']=$names[$record['patient_id']]['name']??'Not recorded';$record['patient_mrn']=$names[$record['patient_id']]['mrn']??'';}unset($record);
         }
         Audit::log('list',$table);
-        View::render('index',compact('key','m','q','page','count','rows','statuses','status','statusCounts','todayOnly','view','sort','description','staffOverview','diagnostics','sectionFilters','billingSummary')+['title'=>$m['title'],'active'=>$key]);
+        View::render('index',compact('key','m','q','page','pageSize','count','rows','statuses','status','statusCounts','todayOnly','view','sort','description','staffOverview','diagnostics','sectionFilters','billingSummary')+['title'=>$m['title'],'active'=>$key]);
     }
     public function form(string $key,?int $id=null): void {
         $m=$this->service->module($key);Auth::require($key.'.write');$row=$id?$this->service->get($key,$id):[];
@@ -163,7 +177,7 @@ final class HospitalController {
         if($id && !$this->service->editable($key,$row)) throw new ValidationException(['This record is locked.']);
         $service=$this->service;
         $catalog=$key==='invoices'?$this->db->all("SELECT * FROM service_catalog WHERE status='active' ORDER BY name"):[];
-        $title=$id?'Edit record':match($key){'patients'=>'New patient','admissions'=>'Admit patient',default=>'Create record'};
+        $title=$id?'Edit record':match($key){'patients'=>'New patient','admissions'=>'Admit patient','invoices'=>'Create invoice','payments'=>'Record payment',default=>'Create record'};
         View::render('form',compact('key','m','id','row','service','catalog','title')+['active'=>$key]);
     }
     public function save(string $key,?int $id=null): void {
@@ -183,6 +197,22 @@ final class HospitalController {
                 // Never redisplay malformed arrays or unexpected submission values.
                 $allowed=array_fill_keys([...array_keys($this->service->module($key)['fields']),'_request_key','_version'],true);
                 $_SESSION['old']=array_filter(array_intersect_key($_SESSION['old'],$allowed),'is_string');
+            }
+            if(in_array($key,['invoices','payments'],true)){
+                // Restore only expected scalar fields and bounded invoice rows.
+                // Malformed nested request data must not reach the template.
+                $allowed=array_fill_keys([...array_keys($this->service->module($key)['fields']),'_request_key'],true);
+                $safe=array_filter(array_intersect_key($_POST,$allowed),'is_string');
+                if($key==='invoices'){
+                    if(is_string($_POST['discount']??null))$safe['discount']=$_POST['discount'];
+                    $safe['items']=[];
+                    foreach(array_slice(is_array($_POST['items']??null)?$_POST['items']:[],0,20) as $line){
+                        if(!is_array($line))continue;
+                        $safe['items'][]=['service_id'=>is_string($line['service_id']??null)?$line['service_id']:'','quantity'=>is_string($line['quantity']??null)?$line['quantity']:''];
+                    }
+                    if(!$safe['items'])$safe['items']=[['service_id'=>'','quantity'=>'1']];
+                }
+                $_SESSION['old']=$safe;
             }
             redirect('/modules/'.$key.($id?'/'.$id.'/edit':'/create'));
         }
@@ -227,7 +257,12 @@ final class HospitalController {
     }
     public function references(): void {
         $key=(string)($_GET['module']??'');$field=(string)($_GET['field']??'');$q=is_string($_GET['q']??null)?substr($_GET['q'],0,100):'';
-        $rows=$this->service->options($key,$field,$q);Audit::log('lookup',$key);
+        $selected=null;
+        if($key==='payments'&&$field==='invoice_id'&&isset($_GET['selected'])){
+            Auth::require('payments.write');
+            $selected=\App\Support\AccountingInput::optionalId($_GET['selected'],'Invoice');
+        }
+        $rows=$this->service->options($key,$field,$q,$selected);Audit::log('lookup',$key);
         header('Content-Type: application/json; charset=utf-8');echo json_encode($rows,JSON_THROW_ON_ERROR);
     }
     public function reports(): void {

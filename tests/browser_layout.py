@@ -97,7 +97,7 @@ def run_browser_checks(base, cookies, check):
                 fits:document.documentElement.scrollWidth<=innerWidth+2};
         """)
         check("Desktop hospital workstation: persistent navigation, solid surfaces and consistent design tokens",
-              bool(desktop and desktop["selected"]=="/dashboard" and desktop["rail"] and desktop["header"]=="rgb(255, 255, 255)" and desktop["canvas"]=="rgb(244, 247, 248)" and desktop["primary"]=="rgb(18, 101, 106)" and desktop["surface"]=="rgb(255, 255, 255)" and desktop["radius"]=="12px" and desktop["cards"]==4 and desktop["panels"]==2 and desktop["mainWidth"]>950 and desktop["theme"] and desktop["fits"]),str(desktop))
+              bool(desktop and desktop["selected"]=="/dashboard" and desktop["rail"] and desktop["header"]=="rgb(255, 255, 255)" and desktop["canvas"]=="rgb(243, 246, 247)" and desktop["primary"]=="rgb(7, 95, 101)" and desktop["surface"]=="rgb(255, 255, 255)" and desktop["radius"]=="12px" and desktop["cards"]==4 and desktop["panels"]==2 and desktop["mainWidth"]>950 and desktop["theme"] and desktop["fits"]),str(desktop))
         check("Hospital dashboard has a compact quick-action toolbar",bool(execute("""
             const hero=document.querySelector('.command-heading');
             const zone=hero?.querySelector('.command-action-zone');
@@ -431,15 +431,26 @@ def run_browser_checks(base, cookies, check):
             if(!invoice||!amount||!fill||!Number.isFinite(remaining)||remaining<=0||fill.disabled)return false;
             const initial=amount.value;
             fill.click();
-            return initial===''&&amount.value===(remaining/100).toFixed(2)&&amount.max===(remaining/100).toFixed(2)&&document.activeElement===amount;
+            return initial===''&&amount.value===(remaining/100).toFixed(2)&&amount.max===(remaining/100).toFixed(2)&&document.activeElement===amount&&document.querySelector('[data-payment-after]').textContent==='0.00 AFN';
         """)))
+        check("Cashier: refresh preserves selected invoice and draft amount",bool(post("/execute/async",{"script":"""
+            const done=arguments[arguments.length-1],invoice=document.querySelector('#field-invoice_id'),amount=document.querySelector('#field-amount'),search=invoice?.closest('[data-reference]')?.querySelector('input[type=search]');
+            if(!invoice||!amount||!search){done(false);return;}
+            const selected=invoice.value,entered=amount.value;
+            let finished=false;
+            const finish=value=>{if(!finished){finished=true;done(value);}};
+            invoice.addEventListener('hmis:reference-updated',event=>finish(!event.detail?.unavailable&&invoice.value===selected&&amount.value===entered&&!!invoice.selectedOptions[0]?.dataset.remainingMinor),{once:true});
+            search.value='nonexistent-billing-reference-xyz';
+            document.querySelector('[data-pay-refresh]').click();
+            setTimeout(()=>finish(false),5000);
+        ""","args":[]})))
         navigate("/modules/invoices/create")
         check("Invoice: clear subtotal and valid line estimate",bool(execute("""
             const service=document.querySelector('[data-service]'),qty=document.querySelector('[data-quantity]'),preview=document.querySelector('#invoice-preview'),subtotal=document.querySelector('[data-invoice-subtotal]');
             if(!service||!qty||!preview||!subtotal||service.options.length<2)return false;
             service.selectedIndex=1;qty.value='2';qty.dispatchEvent(new Event('input',{bubbles:true}));
             const expected=(Number(service.selectedOptions[0].dataset.price)*2/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' AFN';
-            return preview.textContent===expected&&subtotal.textContent===expected;
+            return preview.textContent===expected&&subtotal.textContent===expected&&document.querySelector('[data-line-total]').textContent===expected;
         """)))
         navigate("/printing/sample/invoice?p_paper=roll58")
         check("58 mm thermal invoice: stacked item lines fit narrow paper",bool(execute("""

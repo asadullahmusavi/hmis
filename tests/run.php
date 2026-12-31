@@ -133,6 +133,13 @@ $invoiceInput=['patient_id'=>(string)$p1,'items'=>[['service_id'=>(string)$catal
 $invoice=saveRecord('invoices',$invoiceInput);
 test('Invoice total uses authoritative catalog prices',fn()=>equal((int)$db->value('SELECT total_minor FROM invoices WHERE id=?',[$invoice]),25000));
 test('Invoice discount cannot exceed subtotal',fn()=>rejects(fn()=>saveRecord('invoices',[...$invoiceInput,'discount'=>'99999']),'cannot exceed'));
+test('Nested invoice identifiers are rejected without invalid array casts',fn()=>rejects(fn()=>saveRecord('invoices',[...$invoiceInput,'items'=>[['service_id'=>['1'],'quantity'=>'1']]]),'valid services'));
+test('Invoice total is bounded by the accounting subsystem limit',function()use($db,$catalog,$invoiceInput){
+    $old=$db->value('SELECT price_minor FROM service_catalog WHERE id=?',[$catalog]);
+    try{$db->update('service_catalog',$catalog,['price_minor'=>\App\Support\AccountingInput::MAX_MINOR]);rejects(fn()=>saveRecord('invoices',[...$invoiceInput,'discount'=>'0']),'accounting amount limit');}
+    finally{$db->update('service_catalog',$catalog,['price_minor'=>(int)$old]);}
+});
+test('Financial status tones agree with their explicit labels',function(){equal(badge_tone('unpaid'),'amber');equal(badge_tone('partial'),'amber');equal(badge_tone('paid'),'green');equal(badge_tone('void'),'red');});
 actor('cashier');
 test('Cashier cannot authorize a discount',fn()=>rejects(fn()=>saveRecord('invoices',$invoiceInput),'administrator'));
 $payment=['invoice_id'=>(string)$invoice,'amount'=>'50.25','method'=>'cash','reference'=>'Test receipt','_request_key'=>Security::requestKey()];

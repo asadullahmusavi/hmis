@@ -153,15 +153,15 @@ dt{font-size:.8em;color:#444;margin:0 0 1mm}dd{margin:0;font-weight:500}
     .print-preview-body{background:#f2f5f7}
     .print-controls{border-color:#cbd6df;box-shadow:none;padding:16px}
     .print-controls header strong{font-size:20px;color:#182630;letter-spacing:normal}
-    .print-back{color:#105c62}
+    .print-back{color:#07575e}
     .print-options :is(select,input),.print-button,.print-zoom-toolbar,.print-zoom-toolbar select{border-radius:8px}
-    .print-primary{background:#12656a;border-color:#12656a}
-    .print-primary:not(:disabled):hover{background:#0b4e52}
+    .print-primary{background:#075f65;border-color:#075f65}
+    .print-primary:not(:disabled):hover{background:#06484e}
     .print-presets{display:grid;gap:7px;padding-block:12px;border-bottom:1px solid #cbd6df}
     .print-presets>strong{font-size:13px}
     .print-presets>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-    .print-presets a{display:grid;place-items:center;min-height:38px;text-decoration:none;font-size:13px;font-weight:600;color:#105c62;border:1px solid #718493;border-radius:3px;background:#fff}
-    .print-presets a[aria-current=page]{background:#12656a;color:#fff;border-color:#12656a}
+    .print-presets a{display:grid;place-items:center;min-height:38px;text-decoration:none;font-size:13px;font-weight:600;color:#07575e;border:1px solid #718493;border-radius:3px;background:#fff}
+    .print-presets a[aria-current=page]{background:#075f65;color:#fff;border-color:#075f65}
     .print-presets small,.print-help p{font-size:12px;color:#465866;line-height:1.5}
     .print-help{margin-top:12px;border:1px solid #cbd6df;padding:9px}
     .print-help summary{font-size:13px;font-weight:600;cursor:pointer}

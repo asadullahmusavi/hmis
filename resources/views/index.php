@@ -1,16 +1,18 @@
 <?php
 use App\Support\{Auth,View};
 $filtered=$q!==''||$status!==''||$todayOnly||!empty($sectionFilters);
-$lastPage=max(1,(int)ceil($count/20));
-$first=$count?($page-1)*20+1:0;
-$last=min($count,$page*20);
+$lastPage=max(1,(int)ceil($count/$pageSize));
+$first=$count?($page-1)*$pageSize+1:0;
+$last=min($count,$page*$pageSize);
 $pageNumbers=array_values(array_unique([1,...range(max(1,$page-2),min($lastPage,$page+2)),$lastPage]));
 $parameters=['q'=>$q,'status'=>$status,'today'=>$todayOnly?'1':'','view'=>$view,'sort'=>$sort]+$sectionFilters;
+if($pageSize!==20)$parameters['per_page']=(string)$pageSize;
 $link=static function(array $changes=[]) use($parameters): string {
     return '?'.http_build_query(array_filter(array_replace($parameters,$changes),fn($v)=>$v!==''));
 };
 // Clear search and list filters without leaving the selected patient's scope.
 $clearParameters=['view'=>$view];
+if($pageSize!==20)$clearParameters['per_page']=(string)$pageSize;
 if(isset($sectionFilters['patient_id']))$clearParameters['patient_id']=$sectionFilters['patient_id'];
 if(isset($sectionFilters['invoice_id']))$clearParameters['invoice_id']=$sectionFilters['invoice_id'];
 if(isset($sectionFilters['registry']))$clearParameters['registry']=$sectionFilters['registry'];
@@ -20,6 +22,7 @@ if($q!=='')$filterChips['q']=t('Search records');
 if($status!=='')$filterChips['status']=t('Status').': '.t(ucwords(str_replace('_',' ',$status)));
 if($todayOnly)$filterChips['today']=t('Today (Kabul)');
 if($sort!=='default')$filterChips['sort']=t($sort==='newest'?'Newest records':'Oldest records');
+foreach(['from'=>'From date','through'=>'Through date'] as $dateKey=>$dateLabel)if(isset($sectionFilters[$dateKey]))$filterChips[$dateKey]=t($dateLabel).': '.$sectionFilters[$dateKey];
 foreach(['department_id'=>'Department','priority'=>'Priority','day'=>'Order date','flag'=>'Result flag'] as $filterKey=>$filterLabel){
     if(!isset($sectionFilters[$filterKey]))continue;
     $filterValue=$sectionFilters[$filterKey];
@@ -85,12 +88,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
         </a>
         <?php foreach($statusCounts as $s=>$amount):
             // Use the same status meanings as the shared badge helper.
-            $tone=match($s){
-                'active','completed','available','paid','released','verified','signed','approved','received','discharged'=>'green',
-                'cancelled','critical','expired','void','quarantined','out_of_service'=>'red',
-                'pending','scheduled','ordered','collected','draft','low','in_progress','occupied'=>'amber',
-                default=>'blue'
-            };
+            $tone=badge_tone($s);
         ?>
             <a class="status-summary-card <?=$status===$s?'selected':''?>" data-status="<?=e($s)?>" data-tone="<?=e($tone)?>" href="<?=e($link(['status'=>$s]))?>" <?=$status===$s?'aria-current="true"':''?>>
                 <span class="status-card-top"><span class="status-card-dot" aria-hidden="true"></span><span class="status-card-label"><?=e(t(ucwords(str_replace('_',' ',$s))))?></span><?=icon('check','status-card-selected icon')?></span>
@@ -146,6 +144,10 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                     </select>
                 </div>
             <?php endif; ?>
+            <?php if(in_array($key,['invoices','payments'],true)): ?>
+                <div class="filter-field billing-date-filter"><label for="billing-from"><?=e(t('From date'))?></label><input type="date" id="billing-from" name="from" value="<?=e($sectionFilters['from']??'')?>" min="1900-01-01" max="2199-12-31"></div>
+                <div class="filter-field billing-date-filter"><label for="billing-through"><?=e(t('Through date'))?></label><input type="date" id="billing-through" name="through" value="<?=e($sectionFilters['through']??'')?>" min="1900-01-01" max="2199-12-31"></div>
+            <?php endif; ?>
             <div class="filter-field">
                 <label for="sort-filter"><?=e(t('Sort by'))?></label>
                 <select name="sort" id="sort-filter">
@@ -154,6 +156,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                     <option value="oldest" <?=$sort==='oldest'?'selected':''?>><?=e(t('Oldest records'))?></option>
                 </select>
             </div>
+            <div class="filter-field page-size-field"><label for="page-size"><?=e(t('Rows per page'))?></label><select name="per_page" id="page-size"><?php foreach([20,50,100] as $size): ?><option value="<?=$size?>" <?=$pageSize===$size?'selected':''?>><?=$size?></option><?php endforeach; ?></select></div>
             <button class="button primary compact" type="submit"><?=e(t('Apply filters'))?></button>
             <?php if($filterChips): ?><a class="button compact" href="<?=e($clearHref)?>"><?=e(t('Clear'))?></a><?php endif; ?>
         </form>
@@ -180,7 +183,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                                     <?php else: ?><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?><?php endif; ?><?php if($key==='patients'&&$j===0&&($row['registry_state']??'active')!=='active'): ?> <?=badge($row['registry_state'])?><?php endif; ?>
                                 </td>
                             <?php endforeach; ?>
-                            <td><div class="record-actions"><a class="table-action" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('chevron')?></a><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div></td>
+                            <td><div class="record-actions"><a class="table-action" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('chevron')?></a><?php if($key==='invoices'&&Auth::can('payments.write')&&in_array($row['status'],['unpaid','partial'],true)&&$row['balance_minor']>0): ?><a class="button compact collect-action" href="/modules/payments/create?invoice_id=<?=(int)$row['id']?>"><?=icon('wallet')?><?=e(t('Collect payment'))?></a><?php endif; ?><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -204,7 +207,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                             <div><dt><?=e(View::label($column))?></dt><dd><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></dd></div>
                         <?php endforeach; ?>
                     </dl>
-                    <div class="record-card-actions"><a class="button full" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('arrow')?></a><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div>
+                    <div class="record-card-actions"><a class="button full" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('arrow')?></a><?php if($key==='invoices'&&Auth::can('payments.write')&&in_array($row['status'],['unpaid','partial'],true)&&$row['balance_minor']>0): ?><a class="button compact collect-action" href="/modules/payments/create?invoice_id=<?=(int)$row['id']?>"><?=icon('wallet')?><?=e(t('Collect payment'))?></a><?php endif; ?><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div>
                 </article>
             <?php endforeach; ?>
         </div>
@@ -214,7 +217,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
             <h3><?=e(t($filtered?'No matching records':'No records yet'))?></h3>
             <p><?=e(t($filtered?'Try a different search or clear the filter.':'There are no records to display.'))?></p>
             <?php if($filterChips): ?><a class="button" href="<?=e($clearHref)?>"><?=e(t('Clear'))?></a>
-            <?php elseif(Auth::can($key.'.write')): ?><a class="button primary" href="/modules/<?=e($key)?>/create"><?=icon('plus')?><?=e(t('Create record'))?></a><?php endif; ?>
+            <?php elseif(Auth::can($key.'.write')): ?><a class="button primary" href="/modules/<?=e($key)?>/create<?=e(isset($sectionFilters['patient_id'])?'?'.http_build_query(['patient_id'=>$sectionFilters['patient_id']]):(isset($sectionFilters['invoice_id'])?'?'.http_build_query(['invoice_id'=>$sectionFilters['invoice_id']]):''))?>"><?=icon('plus')?><?=e(t($createLabel))?></a><?php endif; ?>
         </div>
     <?php endif; ?>
     <nav class="pagination register-pagination" aria-label="<?=e(t('Record pages'))?>">
