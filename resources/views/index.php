@@ -12,6 +12,7 @@ $link=static function(array $changes=[]) use($parameters): string {
 // Clear search and list filters without leaving the selected patient's scope.
 $clearParameters=['view'=>$view];
 if(isset($sectionFilters['patient_id']))$clearParameters['patient_id']=$sectionFilters['patient_id'];
+if(isset($sectionFilters['invoice_id']))$clearParameters['invoice_id']=$sectionFilters['invoice_id'];
 if(isset($sectionFilters['registry']))$clearParameters['registry']=$sectionFilters['registry'];
 $clearHref='/modules/'.$key.'?'.http_build_query($clearParameters);
 $filterChips=[];
@@ -28,7 +29,7 @@ foreach(['department_id'=>'Department','priority'=>'Priority','day'=>'Order date
     $filterChips[$filterKey]=t($filterLabel).': '.($filterKey==='department_id'?$filterValue:t(ucwords(str_replace('_',' ',$filterValue))));
 }
 $printKind=match($key){'invoices'=>'invoice','payments'=>'receipt','prescriptions'=>'prescription','labs'=>'lab','radiology'=>'imaging','admissions'=>'admission','patients'=>'patient','vitals'=>'vitals','encounters'=>'encounter',default=>null};
-$createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appointment','admissions'=>'Admit patient','staff'=>'Add staff','beds'=>'Create bed','labs'=>'New lab order','radiology'=>'New imaging order',default=>'Create record'};
+$createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appointment','admissions'=>'Admit patient','staff'=>'Add staff','beds'=>'Create bed','labs'=>'New lab order','radiology'=>'New imaging order','invoices'=>'Create invoice','payments'=>'Record payment',default=>'Create record'};
 ?>
 <section class="page-heading module-heading">
     <div class="module-heading-main">
@@ -45,7 +46,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
             <a class="button" href="/bed-board"><?=icon('bed')?><?=e(t('Bed board'))?></a>
         <?php endif; ?>
         <?php if (Auth::can($key.'.write')): ?>
-            <a class="button primary" href="/modules/<?=e($key)?>/create"><?=icon('plus')?><?=e(t($createLabel))?></a>
+            <a class="button primary" href="/modules/<?=e($key)?>/create<?=e(isset($sectionFilters['patient_id'])?'?'.http_build_query(['patient_id'=>$sectionFilters['patient_id']]):(isset($sectionFilters['invoice_id'])?'?'.http_build_query(['invoice_id'=>$sectionFilters['invoice_id']]):''))?>"><?=icon('plus')?><?=e(t($createLabel))?></a>
         <?php endif; ?>
     </div>
 </section>
@@ -60,6 +61,22 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
 <?php endif; ?>
 <?php if($diagnostics!==null): require ROOT.'/resources/views/clinical/diagnostics-summary.php';endif; ?>
 
+<?php if(in_array($key,['invoices','payments'],true)): ?>
+    <nav class="billing-nav" aria-label="<?=e(t('Billing workspace'))?>">
+        <?php if(Auth::can('invoices.view')): ?><a href="/modules/invoices" <?=$key==='invoices'?'aria-current="page"':''?>><?=e(t('Invoices'))?></a><?php endif; ?>
+        <?php if(Auth::can('payments.view')): ?><a href="/modules/payments" <?=$key==='payments'?'aria-current="page"':''?>><?=e(t('Payments'))?></a><?php endif; ?>
+        <?php if(Auth::can('services.view')): ?><a href="/modules/services"><?=e(t('Service catalog'))?></a><?php endif; ?>
+        <?php if(Auth::can('dashboard.view')): ?><a href="/printing"><?=e(t('Printing center'))?></a><?php endif; ?>
+    </nav>
+    <?php if($billingSummary!==null): ?>
+    <section class="billing-summary" aria-label="<?=e(t('Filtered billing totals'))?>">
+        <div><span><?=e(t('Matching documents'))?></span><strong class="numeric"><?=number_format((int)$billingSummary['documents'])?></strong></div>
+        <?php if($key==='invoices'): ?>
+        <?php foreach(['billed'=>'Invoice total','paid'=>'Recorded payments','balance'=>'Outstanding balance'] as $field=>$label): ?><div><span><?=e(t($label))?></span><strong class="numeric" dir="ltr"><?=e(money((int)$billingSummary[$field]))?></strong></div><?php endforeach; ?>
+        <?php else: ?><div><span><?=e(t('Amount received'))?></span><strong class="numeric" dir="ltr"><?=e(money((int)$billingSummary['received']))?></strong></div><?php endif; ?>
+    </section><p class="billing-scope-note"><?=e(t($key==='invoices'?'Totals for all matching non-void invoices, not only this page.':'Totals for all matching payments, not only this page.'))?></p>
+    <?php endif; ?>
+<?php endif; ?>
 <?php if($statuses): ?>
     <nav class="module-status-summary register-status-nav" aria-label="<?=e(t('Filter by status'))?>">
         <a class="status-summary-card <?=$status===''?'selected':''?>" data-status="all" href="<?=e($link(['status'=>'']))?>" <?=$status===''?'aria-current="true"':''?>>
@@ -97,10 +114,11 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
         <form class="search-form" method="get" role="search">
             <input type="hidden" name="view" value="<?=e($view)?>"><?php if(isset($sectionFilters['registry'])): ?><input type="hidden" name="registry" value="<?=e($sectionFilters['registry'])?>"><?php endif; ?>
             <?php if(isset($sectionFilters['patient_id'])): ?><input type="hidden" name="patient_id" value="<?=e($sectionFilters['patient_id'])?>"><?php endif; ?>
+            <?php if(isset($sectionFilters['invoice_id'])): ?><input type="hidden" name="invoice_id" value="<?=e($sectionFilters['invoice_id'])?>"><?php endif; ?>
             <div class="filter-field">
                 <label for="list-search"><?=e(t('Search records'))?></label>
                 <div class="search-input"><?=icon('search')?>
-                    <input id="list-search" name="q" maxlength="150" value="<?=e($q)?>" placeholder="<?=e(t($key==='staff'?'Name, code, job or department':($diagnostics!==null?'Patient, ID or requested test':(isset($m['fields']['patient_id'])?'Patient name or ID':(isset($m['search'])||isset($m['fields']['name'])?'Search records':'Record ID')))))?>">
+                    <input id="list-search" name="q" maxlength="150" value="<?=e($q)?>" placeholder="<?=e(t($key==='invoices'?'Invoice number, patient name or MRN':($key==='payments'?'Receipt, invoice or transaction reference':($key==='staff'?'Name, code, job or department':($diagnostics!==null?'Patient, ID or requested test':(isset($m['fields']['patient_id'])?'Patient name or ID':(isset($m['search'])||isset($m['fields']['name'])?'Search records':'Record ID')))))))?>">
                     <button type="button" class="icon-button hci-clear-search" data-clear-search aria-label="<?=e(t('Clear search'))?>" hidden>×</button>
                 </div>
             </div>
@@ -141,6 +159,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
         </form>
     </div>
 
+    <?php if(isset($sectionFilters['invoice_id'])): ?><p class="clinical-filter-context"><?=e(t('Invoice'))?> #<?=e($sectionFilters['invoice_id'])?> · <a class="text-link" href="/modules/payments"><?=e(t('Clear filters'))?></a></p><?php endif; ?>
     <?php if(isset($sectionFilters['patient_id'])): ?><p class="clinical-filter-context">Showing records for patient #<?=e($sectionFilters['patient_id'])?> only. <a class="text-link" href="/modules/<?=e($key)?>">Clear patient scope</a></p><?php endif; ?>
     <?php if($rows && $view==='table'&&$diagnostics!==null): ?>
         <?php require ROOT.'/resources/views/clinical/diagnostics-table.php'; ?>

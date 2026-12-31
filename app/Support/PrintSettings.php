@@ -19,7 +19,7 @@ final class PrintSettings
         'employee-contract'=>'Employment contract','employee-payslip'=>'Employee payslip',
         'employee-attendance-register'=>'Monthly attendance register','employee-payroll-register'=>'Monthly payroll register',
     ];
-    public const PAPERS=['a3'=>'A3 · 297 × 420 mm','custom'=>'Custom dimensions','a4'=>'A4 · 210 × 297 mm','a5'=>'A5 · 148 × 210 mm','letter'=>'Letter · 216 × 279 mm','legal'=>'Legal · 216 × 356 mm','roll80'=>'80 mm receipt','roll58'=>'58 mm receipt'];
+    public const PAPERS=['a3'=>'A3 · 297 × 420 mm','custom'=>'Custom dimensions','a4'=>'A4 · 210 × 297 mm','a5'=>'A5 · 148 × 210 mm','letter'=>'Letter · 216 × 279 mm','legal'=>'Legal · 216 × 356 mm','roll80'=>'80 mm thermal roll','roll58'=>'58 mm thermal roll'];
     public const FONTS=['system'=>'Segoe UI / Tahoma','arial'=>'Arial','tahoma'=>'Tahoma','serif'=>'Times New Roman'];
     public const MARGINS=[5,10,15,20];
     public static function ready():bool
@@ -76,7 +76,7 @@ final class PrintSettings
     {
         if(!isset(self::TYPES[$kind]))throw new ValidationException(['Unknown document type.']);
         $papers=array_keys(self::PAPERS);
-        if($kind!=='receipt')$papers=array_values(array_diff($papers,['roll80','roll58']));
+        if(!in_array($kind,['invoice','receipt'],true))$papers=array_values(array_diff($papers,['roll80','roll58']));
         $paper=self::choice($v['paper']??null,$papers,'paper size');
         $orientation=self::choice($v['orientation']??null,['portrait','landscape'],'orientation');
         $width_mm=(int)self::choice($v['width_mm']??210,range(70,420),'custom width (mm)');
@@ -88,7 +88,7 @@ final class PrintSettings
         $logo_width=(int)self::choice($v['logo_width']??null,[18,25,32],'logo width');
         $signatures=self::choice($v['signatures']??null,['yes','no'],'signature boxes');
         if(str_starts_with($paper,'roll')){
-            $orientation='portrait';$margin=5;$logo_width=18;
+            $orientation='portrait';$margin=5;$logo_width=18;$tone='mono';
         }
         if($paper==='custom'){
             $orientation='portrait';

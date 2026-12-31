@@ -120,3 +120,49 @@ dt{font-size:.8em;color:#444;margin:0 0 1mm}dd{margin:0;font-weight:500}
 @media print {
     .print-sheet { zoom: 1 !important; }
 }
+
+/* Billing and thermal documents. Retain source data, audit and page breaks. */
+.billing-paper .print-total-emphasis{font-weight:700;border-block-end:1pt solid var(--accent)}
+.billing-paper .print-total-emphasis dt,.billing-paper .print-total-emphasis dd{font-size:1em;font-weight:700;color:#111}
+.thermal-paper{--ink:#111;--accent:#111;--rule:#555;line-height:1.35}
+.thermal-paper .print-letterhead{gap:1.5mm;margin-bottom:2.5mm;padding-bottom:2mm}
+.thermal-paper .print-logo,.thermal-paper .print-logo-placeholder{max-width:18mm;max-height:18mm}
+.thermal-paper .print-hospital h1{font-size:1.15em}
+.thermal-paper .print-document-title{gap:1.5mm;margin-bottom:2mm}
+.thermal-paper .print-document-title h2{font-size:1.12em}
+.thermal-paper .print-status{border-radius:0;padding:.7mm 1mm}
+.thermal-paper .print-metadata{display:block;margin:0 0 2mm}
+.thermal-paper .print-metadata>div{padding:1mm 0;border-bottom:.5pt dashed var(--rule);break-inside:avoid}
+.thermal-paper .print-metadata dt{margin:0 0 .5mm;color:#111}
+.thermal-paper .print-metadata dd{font-weight:600;overflow-wrap:anywhere}
+.thermal-paper .print-totals{max-width:none;margin:3mm 0;border-top:1pt solid #111}
+.thermal-paper .print-totals>div{gap:1.5mm;padding:1.3mm 0}
+.thermal-paper .print-totals dd{flex:0 0 auto;max-width:60%;overflow-wrap:anywhere}
+.thermal-paper .print-notes,.thermal-paper .print-document-footer{font-size:.82em;color:#111;margin-block:2mm}
+.thermal-paper .print-watermark,.thermal-paper .print-warning{color:#111;font-weight:700}
+.thermal-paper .print-signatures{margin:4mm 0 2mm}
+.thermal-item-list{list-style:none;padding:0;margin:0}
+.thermal-item-list li{padding:1.7mm 0;border-bottom:.5pt dashed #555;break-inside:avoid}
+.thermal-item-list strong{display:block;margin-bottom:1mm;font-weight:650;overflow-wrap:anywhere}
+.thermal-item-list dl{margin:0}
+.thermal-item-list dl>div{display:flex;justify-content:space-between;gap:2mm;align-items:baseline}
+.thermal-item-list dt,.thermal-item-list dd{font-size:.86em;color:#111;overflow-wrap:anywhere}
+.thermal-item-list dd{text-align:end;font-variant-numeric:tabular-nums}
+.thermal-item-list .thermal-line-total dt,.thermal-item-list .thermal-line-total dd{font-weight:700}
+@media screen {
+    .print-preview-body{background:#f2f5f7}
+    .print-controls{border-color:#cbd6df;box-shadow:none;padding:16px}
+    .print-controls header strong{font-size:20px;color:#182630;letter-spacing:normal}
+    .print-back{color:#105c62}
+    .print-options :is(select,input),.print-button,.print-zoom-toolbar,.print-zoom-toolbar select{border-radius:8px}
+    .print-primary{background:#12656a;border-color:#12656a}
+    .print-primary:not(:disabled):hover{background:#0b4e52}
+    .print-presets{display:grid;gap:7px;padding-block:12px;border-bottom:1px solid #cbd6df}
+    .print-presets>strong{font-size:13px}
+    .print-presets>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .print-presets a{display:grid;place-items:center;min-height:38px;text-decoration:none;font-size:13px;font-weight:600;color:#105c62;border:1px solid #718493;border-radius:3px;background:#fff}
+    .print-presets a[aria-current=page]{background:#12656a;color:#fff;border-color:#12656a}
+    .print-presets small,.print-help p{font-size:12px;color:#465866;line-height:1.5}
+    .print-help{margin-top:12px;border:1px solid #cbd6df;padding:9px}
+    .print-help summary{font-size:13px;font-weight:600;cursor:pointer}
+}

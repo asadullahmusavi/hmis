@@ -56,3 +56,17 @@ PDFs are not automatically updated. Keep downloaded clinical documents secure.
 All sample documents are prominently marked as samples. Only the actual
 hospital's verified identity should be entered in the letterhead; no fake
 official seal or signature is generated. This remains an evaluation release.
+
+## Billing and thermal printing update
+
+Both invoices and payment receipts support A4, A5, 80 mm and 58 mm presets.
+Use Printing center's fictional samples to verify your actual printer before
+opening source records. Thermal layouts are portrait and monochrome, with
+5 mm margins and a small logo. Narrow invoices show each service as a stacked
+item with its exact quantity, unit price and line total, rather than shrinking
+four columns. Receipts show the amount actually received, not a new payment.
+All source totals, timestamps, status, confidentiality notes and audit controls
+remain in place. Save and print opens a source preview after the existing
+idempotent save, never a second payment. Printer driver settings may override
+200 mm page length; test physical output, margins and paper cutting locally.
+No silent printing, raw hardware communication or automatic PDF retention.

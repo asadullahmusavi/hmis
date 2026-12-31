@@ -57,3 +57,30 @@ realistic tasks. This code does not establish WCAG certification,
 clinical safety, accreditation, parity with FMIC or readiness for live
 patient use. Conduct manual keyboard/screen-reader, clinical task and
 deployment validation before real-world operation.
+
+## Cashier workflow improvements
+
+Invoice and receipt-number searches, filter-scoped totals, payable-only
+invoice lookup, explicit full-balance entry, readable line estimates, linked
+receipt history and save-and-print actions reuse existing authorization and
+server-side invoice/payment validation. Creating from a scoped list retains the
+patient or invoice selection. Preview and actual source totals are distinguished;
+print previews do not change financial amounts. Thermal and paper options are
+in the existing Printing center. No schema or production data changes.
+
+
+## Refined clinical workspace
+
+The single system now uses a light toolbar, soft neutral canvas, muted
+teal actions, restrained 12px panel corners and higher visual separation
+between module navigation, filters and records. The actual schedule is
+the first daily operations panel. Billing destinations are directly
+available in permitted department navigation. Identity and clinical
+status labels remain unchanged, and the original document values remain
+authoritative. The previous appearance presets are not restored.
+
+The browser regression workflow captures real screenshots of the
+isolated synthetic-data fixture in a seven-day hmis-ui-review artifact.
+This is intended for designer review, not an assertion of pixel-perfect
+quality or clinical certification. No screenshots are collected from
+production installations.

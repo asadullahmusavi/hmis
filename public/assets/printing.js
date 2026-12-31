@@ -19,6 +19,10 @@
         status.classList.toggle('print-draft-warning', dirty);
     };
     let applying = false;
+    document.querySelectorAll('[data-print-preset]').forEach(link=>link.addEventListener('click',event=>{
+        if(pending||applying){event.preventDefault();return;}
+        if(dirty&&!window.confirm('Replace unapplied layout changes with this paper preset?'))event.preventDefault();
+    }));
     const applyButton = options?.querySelector('button');
     if (options) {
         options.addEventListener('submit', event => {

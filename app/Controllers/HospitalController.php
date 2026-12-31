@@ -55,9 +55,24 @@ final class HospitalController {
             if($key==='labs'&&($_GET['flag']??'')==='critical'){$where[]="result_flag='critical'";$sectionFilters['flag']='critical';}
         }
 
+        if($key==='payments'&&isset($_GET['invoice_id'])){
+            $invoiceFilter=$positiveId($_GET['invoice_id']);
+            if($invoiceFilter===null)throw new ValidationException(['Invalid invoice filter.']);
+            $where[]='invoice_id=?';$params[]=$invoiceFilter;$sectionFilters['invoice_id']=(string)$invoiceFilter;
+        }
         if($q!=='') {
             $search=$m['search']??[];
-            if($key==='staff') {
+            if($key==='invoices'||$key==='payments'){
+                $pattern='%'.$q.'%';
+                $patientMatch=Auth::can('patients.view');
+                $invoiceMatch='number LIKE ?';$invoiceParams=[$pattern];
+                if($patientMatch){$invoiceMatch.=' OR patient_id IN (SELECT id FROM patients WHERE name LIKE ? OR mrn LIKE ?)';array_push($invoiceParams,$pattern,$pattern);}
+                if($key==='invoices'){$where[]='('.$invoiceMatch.')';array_push($params,...$invoiceParams);}
+                else{
+                    $where[]='(receipt_number LIKE ? OR reference LIKE ? OR invoice_id IN (SELECT id FROM invoices WHERE '.$invoiceMatch.'))';
+                    array_push($params,$pattern,$pattern,...$invoiceParams);
+                }
+            } elseif($key==='staff') {
                 $where[]='(name LIKE ? OR staff_code LIKE ? OR job_title LIKE ? OR department_id IN (SELECT id FROM departments WHERE name LIKE ?))';
                 array_push($params,...array_fill(0,4,'%'.$q.'%'));
             } elseif($diagnostics!==null) {
@@ -120,6 +135,14 @@ final class HospitalController {
             default=>$todayOnly?'starts_at ASC, id ASC':'id DESC',
         };
         $rows=$this->db->all('SELECT * FROM '.$table.$sqlWhere.' ORDER BY '.$order.' LIMIT 20 OFFSET '.(($page-1)*20),$params);
+        // Aggregate the same filtered records, not only the current 20-row page.
+        $billingSummary=null;
+        if($key==='invoices'){
+            $sumWhere=$sqlWhere? $sqlWhere." AND status<>'void'":" WHERE status<>'void'";
+            $billingSummary=$this->db->one('SELECT COUNT(*) AS documents,COALESCE(SUM(total_minor),0) AS billed,COALESCE(SUM(paid_minor),0) AS paid,COALESCE(SUM(total_minor-paid_minor),0) AS balance FROM invoices'.$sumWhere,$params);
+        }elseif($key==='payments'){
+            $billingSummary=$this->db->one('SELECT COUNT(*) AS documents,COALESCE(SUM(amount_minor),0) AS received FROM payments'.$sqlWhere,$params);
+        }
         if($key==='patients'&&\App\Services\PatientRegistry::ready()){
             foreach($rows as &$patientRow)$patientRow['registry_state']=\App\Services\PatientRegistry::state((int)$patientRow['id'])['state']??'active';unset($patientRow);
         }
@@ -132,7 +155,7 @@ final class HospitalController {
             foreach($rows as &$record){$record['patient_name']=$names[$record['patient_id']]['name']??'Not recorded';$record['patient_mrn']=$names[$record['patient_id']]['mrn']??'';}unset($record);
         }
         Audit::log('list',$table);
-        View::render('index',compact('key','m','q','page','count','rows','statuses','status','statusCounts','todayOnly','view','sort','description','staffOverview','diagnostics','sectionFilters')+['title'=>$m['title'],'active'=>$key]);
+        View::render('index',compact('key','m','q','page','count','rows','statuses','status','statusCounts','todayOnly','view','sort','description','staffOverview','diagnostics','sectionFilters','billingSummary')+['title'=>$m['title'],'active'=>$key]);
     }
     public function form(string $key,?int $id=null): void {
         $m=$this->service->module($key);Auth::require($key.'.write');$row=$id?$this->service->get($key,$id):[];
@@ -149,6 +172,10 @@ final class HospitalController {
             $_SESSION['flash']=$key==='patients'&&!$id?'Patient registered successfully.':($key==='admissions'&&!$id?'Admission confirmed.':'Record saved successfully.');
             if($key==='patients'&&!$id&&($_POST['_next']??'')==='admit'&&Auth::can('admissions.write'))
                 redirect('/modules/admissions/create?patient_id='.$record);
+            if(!$id&&$key==='payments'&&($_POST['_next']??'')==='print'&&Auth::can('payments.view'))
+                redirect('/printing/document/receipt/'.$record);
+            if(!$id&&$key==='invoices'&&($_POST['_next']??'')==='print'&&Auth::can('invoices.view'))
+                redirect('/printing/document/invoice/'.$record);
             redirect('/modules/'.$key.'/'.$record);
         } catch(ValidationException $e) {
             $_SESSION['errors']=$e->errors;$_SESSION['old']=$_POST;unset($_SESSION['old']['national_id'],$_SESSION['old']['_duplicate_ack'],$_SESSION['old']['_admission_confirm']);
@@ -176,10 +203,11 @@ final class HospitalController {
             }
         }
         $items=$key==='invoices'?$this->db->all('SELECT * FROM invoice_items WHERE invoice_id=?',[$id]):[];
-        $invoicePayments=$key==='invoices'?$this->db->all('SELECT * FROM payments WHERE invoice_id=? ORDER BY id',[$id]):[];
+        $invoicePayments=$key==='invoices'&&Auth::can('payments.view')?$this->db->all('SELECT * FROM payments WHERE invoice_id=? ORDER BY id DESC',[$id]):[];
+        $linkedInvoice=$key==='payments'&&Auth::can('invoices.view')?$this->db->one('SELECT id,number,status,total_minor,paid_minor FROM invoices WHERE id=?',[$row['invoice_id']]):null;
         $transfers=$key==='admissions'?$this->db->all('SELECT t.*,b1.label from_bed,b2.label to_bed,u.name user_name FROM admission_transfers t JOIN beds b1 ON b1.id=t.from_bed_id JOIN beds b2 ON b2.id=t.to_bed_id JOIN users u ON u.id=t.user_id WHERE t.admission_id=? ORDER BY t.id',[$id]):[];
         $patientOverview=$key==='patients'?(new ClinicalWorkspace())->patient($id):null;
-        View::render('show',compact('key','m','row','service','patient','allergies','timeline','items','invoicePayments','transfers','currentAdmission','patientOverview')+['title'=>$m['title'],'active'=>$key]);
+        View::render('show',compact('key','m','row','service','patient','allergies','timeline','items','invoicePayments','linkedInvoice','transfers','currentAdmission','patientOverview')+['title'=>$m['title'],'active'=>$key]);
     }
     public function patientHealth(int $id): void {
         Auth::require('patients.view');Auth::require('vitals.view');

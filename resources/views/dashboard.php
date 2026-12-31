@@ -9,9 +9,9 @@ $canRegister=Auth::can('patients.write');
 <div class="command-center">
     <header class="command-heading">
         <div class="command-intro">
+            <p class="command-greeting" dir="auto"><?=e(t($greeting))?>, <?=e($firstName?:t('Welcome'))?></p>
             <h1><?=e(t('Command center'))?></h1>
             <div class="command-date">
-                <span dir="auto"><?=e(t($greeting))?>, <?=e($firstName?:t('Welcome'))?></span><span class="command-dot"></span>
                 <time datetime="<?=e(date('Y-m-d'))?>"><?=e(date('l, d F Y'))?></time>
                 <span class="command-dot"></span><span><?=e(t($workspace['title']))?></span>
                 <span class="command-dot"></span><span><?=e(t('Updated'))?> <time dir="ltr"><?=e(date('H:i'))?></time></span>
@@ -59,7 +59,7 @@ $canRegister=Auth::can('patients.write');
                         <?php $percent=$capacity['total']?round(100*$capacity['occupied']/$capacity['total'],1):0; $segments=16; ?>
                         <svg class="metric-gauge segmented-gauge" viewBox="0 0 108 70" role="img" aria-label="<?=e($percent.'% occupied; '.$capacity['available'].' available beds')?>">
                             <?php for($i=0;$i<$segments;$i++):$angle=pi()+($i+.5)*pi()/$segments;$x1=54+36*cos($angle);$y1=59+36*sin($angle);$x2=54+46*cos($angle);$y2=59+46*sin($angle); ?>
-                                <line x1="<?=round($x1,2)?>" y1="<?=round($y1,2)?>" x2="<?=round($x2,2)?>" y2="<?=round($y2,2)?>" stroke="<?=$i<round($segments*$percent/100)?'#006786':'#e2e8f0'?>" stroke-width="5" stroke-linecap="round"/>
+                                <line x1="<?=round($x1,2)?>" y1="<?=round($y1,2)?>" x2="<?=round($x2,2)?>" y2="<?=round($y2,2)?>" stroke="<?=$i<round($segments*$percent/100)?'#12656a':'#e2e8f0'?>" stroke-width="5" stroke-linecap="round"/>
                             <?php endfor; ?>
                             <text x="54" y="47" text-anchor="middle" class="gauge-value"><?=number_format($capacity['available'])?></text>
                             <text x="54" y="59" text-anchor="middle" class="gauge-label">AVAILABLE</text>
@@ -108,6 +108,33 @@ $canRegister=Auth::can('patients.write');
     <section class="command-operations-section" id="daily-operations" aria-labelledby="operations-heading">
     <div class="workspace-section-heading"><h2 id="operations-heading"><?=e(t('Daily operations'))?></h2><span><?=e(t('Kabul time'))?></span></div>
     <div class="command-operational">
+        <?php if ($appointments!==null || $surgery!==null): ?>
+            <section class="panel command-panel schedule-panel">
+                <header class="command-panel-heading"><h2><?=icon('calendar')?><?=e(t('Today’s schedule'))?></h2><a class="small-link" href="<?=$appointments!==null?'/modules/appointments?today=1':'/modules/surgeries'?>"><?=e(t('View all'))?><?=icon('chevron')?></a></header>
+                <div class="schedule-content">
+                    <div class="schedule-date"><span><?=icon('clock')?><?=e(date('D, d M'))?></span><span><?=e(t('Kabul time'))?></span></div>
+                    <?php
+                    $scheduleGroups=[];
+                    if($appointments!==null)$scheduleGroups['Appointments']=$appointments['schedule'];
+                    if($surgery!==null)$scheduleGroups['Surgery schedule']=$surgery;
+                    ?>
+                    <div class="schedule-tabs" data-schedule-tabs hidden role="group" aria-label="<?=e(t('Today’s schedule'))?>">
+                        <?php foreach(array_keys($scheduleGroups) as $i=>$label): ?><button type="button" data-schedule-select="<?=$i?>" aria-pressed="<?=$i===0?'true':'false'?>"><?=e(t($label))?></button><?php endforeach; ?>
+                    </div>
+                    <?php $tab=0;foreach($scheduleGroups as $label=>$entries): ?>
+                        <div class="schedule-list" data-schedule-group="<?=$tab++?>">
+                            <h3 class="schedule-group-label"><?=e(t($label))?></h3>
+                            <?php
+                            $isSurgery=$label==='Surgery schedule';
+                            require ROOT.'/resources/views/partials/schedule-timeline.php';
+                            ?>
+                            <a class="text-link schedule-more" href="<?=$label==='Appointments'?'/modules/appointments?today=1':'/modules/surgeries'?>"><?=e(t($label))?> <?=icon('arrow')?></a>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+
         <?php if ($capacity!==null): ?>
             <section class="panel command-panel bed-overview-panel">
                 <header class="command-panel-heading"><h2><?=icon('bed')?><?=e(t('Ward capacity'))?></h2><a class="small-link" href="/bed-board"><?=e(t('View all'))?><?=icon('chevron')?></a></header>
@@ -115,7 +142,7 @@ $canRegister=Auth::can('patients.write');
                     <div class="capacity-headline"><strong class="numeric"><?=$capacity['available']?></strong><div><?=e(t('Beds available now'))?><small><?=$capacity['total']?> <?=e(t('Total beds'))?></small></div></div>
                     <?php if ($capacity['total']>0): ?>
                         <svg class="capacity-segments" viewBox="0 0 100 5" preserveAspectRatio="none" role="img" aria-label="<?=e($capacity['occupied'].' '.t('Occupied').', '.$capacity['available'].' '.t('Available').', '.$capacity['cleaning'].' '.t('Cleaning').', '.$capacity['other'].' '.t('Unavailable'))?>">
-                            <?php $offset=0;foreach(['occupied'=>'#006786','available'=>'#13805b','cleaning'=>'#9a6b00','other'=>'#667684'] as $key=>$color): $width=100*$capacity[$key]/$capacity['total'];if($width>0): ?>
+                            <?php $offset=0;foreach(['occupied'=>'#12656a','available'=>'#13805b','cleaning'=>'#9a6b00','other'=>'#667684'] as $key=>$color): $width=100*$capacity[$key]/$capacity['total'];if($width>0): ?>
                                 <rect x="<?=e($offset)?>" y="0" width="<?=e($width)?>" height="5" fill="<?=e($color)?>"/>
                             <?php endif;$offset+=$width;endforeach; ?>
                         </svg>
@@ -134,7 +161,7 @@ $canRegister=Auth::can('patients.write');
                             <a class="ward-column" href="/bed-board?ward=<?=$ward['id']?>" aria-label="<?=e($ward['name'].': '.$percent.'% occupied, '.$ward['available'].' beds available')?>">
                                 <strong class="ward-column-value numeric"><?=$percent?>%</strong>
                                 <svg class="ward-column-bars" viewBox="0 0 24 76" aria-hidden="true">
-                                    <?php for($i=0;$i<12;$i++): ?><rect x="3" y="<?=2+$i*6?>" width="18" height="3.5" rx="1.1" fill="<?=$i>=12-$filled?'#006786':'#e5eaf1'?>"/><?php endfor; ?>
+                                    <?php for($i=0;$i<12;$i++): ?><rect x="3" y="<?=2+$i*6?>" width="18" height="3.5" rx="1.1" fill="<?=$i>=12-$filled?'#12656a':'#e5eaf1'?>"/><?php endfor; ?>
                                 </svg>
                                 <strong class="ward-column-name" dir="auto"><?=e($ward['name'])?></strong><small><?=$ward['available']?> free</small>
                             </a>
@@ -162,32 +189,6 @@ $canRegister=Auth::can('patients.write');
             </section>
         <?php endif; ?>
 
-        <?php if ($appointments!==null || $surgery!==null): ?>
-            <section class="panel command-panel schedule-panel">
-                <header class="command-panel-heading"><h2><?=icon('calendar')?><?=e(t('Today’s schedule'))?></h2><a class="small-link" href="<?=$appointments!==null?'/modules/appointments?today=1':'/modules/surgeries'?>"><?=e(t('View all'))?><?=icon('chevron')?></a></header>
-                <div class="schedule-content">
-                    <div class="schedule-date"><span><?=icon('clock')?><?=e(date('D, d M'))?></span><span><?=e(t('Kabul time'))?></span></div>
-                    <?php
-                    $scheduleGroups=[];
-                    if($appointments!==null)$scheduleGroups['Appointments']=$appointments['schedule'];
-                    if($surgery!==null)$scheduleGroups['Surgery schedule']=$surgery;
-                    ?>
-                    <div class="schedule-tabs" data-schedule-tabs hidden role="group" aria-label="<?=e(t('Today’s schedule'))?>">
-                        <?php foreach(array_keys($scheduleGroups) as $i=>$label): ?><button type="button" data-schedule-select="<?=$i?>" aria-pressed="<?=$i===0?'true':'false'?>"><?=e(t($label))?></button><?php endforeach; ?>
-                    </div>
-                    <?php $tab=0;foreach($scheduleGroups as $label=>$entries): ?>
-                        <div class="schedule-list" data-schedule-group="<?=$tab++?>">
-                            <h3 class="schedule-group-label"><?=e(t($label))?></h3>
-                            <?php
-                            $isSurgery=$label==='Surgery schedule';
-                            require ROOT.'/resources/views/partials/schedule-timeline.php';
-                            ?>
-                            <a class="text-link schedule-more" href="<?=$label==='Appointments'?'/modules/appointments?today=1':'/modules/surgeries'?>"><?=e(t($label))?> <?=icon('arrow')?></a>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </section>
-        <?php endif; ?>
     </div></section>
     <?php endif; ?>
 
@@ -216,7 +217,7 @@ $canRegister=Auth::can('patients.write');
                 <svg class="activity-bars" viewBox="0 0 350 120" role="img" aria-label="<?=e(implode(', ',array_map(fn($a)=>$a['label'].' '.$a['count'],$activity)))?>">
                     <line x1="9" x2="341" y1="93" y2="93" stroke="#e2e7ee"/>
                     <?php foreach($activity as $i=>$day): $h=70*$day['count']/$max;$x=16+$i*48; ?>
-                        <?php if($h>0): ?><rect x="<?=$x?>" y="<?=93-$h?>" width="30" height="<?=$h?>" rx="4" fill="<?=$i===6?'#006786':'#66b8d0'?>"/><?php endif; ?>
+                        <?php if($h>0): ?><rect x="<?=$x?>" y="<?=93-$h?>" width="30" height="<?=$h?>" rx="4" fill="<?=$i===6?'#12656a':'#66b8d0'?>"/><?php endif; ?>
                         <text x="<?=$x+15?>" y="<?=max(10,87-$h)?>" text-anchor="middle" class="chart-count"><?=$day['count']?></text>
                         <text x="<?=$x+15?>" y="111" text-anchor="middle" class="chart-day"><?=e($day['label'])?></text>
                     <?php endforeach; ?>

@@ -141,6 +141,7 @@ test('Payment retry is idempotent',function()use($service,$payment,$invoice,$db)
 test('Overpayment is rejected without creating a receipt',function()use($invoice,$db){rejects(fn()=>saveRecord('payments',['invoice_id'=>(string)$invoice,'amount'=>'200.00','method'=>'cash','reference'=>'']),'exceeds');equal((int)$db->value('SELECT COUNT(*) FROM payments WHERE invoice_id=?',[$invoice]),1);});
 test('Final payment marks invoice paid',function()use($invoice,$db){saveRecord('payments',['invoice_id'=>(string)$invoice,'amount'=>'199.75','method'=>'cash','reference'=>'']);equal((int)$db->value('SELECT paid_minor FROM invoices WHERE id=?',[$invoice]),25000);equal($db->value('SELECT status FROM invoices WHERE id=?',[$invoice]),'paid');});
 test('A paid invoice rejects additional payments',fn()=>rejects(fn()=>saveRecord('payments',['invoice_id'=>(string)$invoice,'amount'=>'0.01','method'=>'cash','reference'=>''])));
+ test('Settled invoices are not selectable in payment entry',function()use($service,$invoice){$rows=$service->options('payments','invoice_id','',$invoice);check(!in_array($invoice,array_map('intval',array_column($rows,'id')),true));});
 actor('admin');
 $po=saveRecord('purchases',['supplier_id'=>(string)$supplier,'medicine_id'=>(string)$medicine,'quantity'=>'10','unit_cost'=>'2.50','expected_on'=>'2030-02-01','notes'=>'Test']);
 test('Purchase totals are calculated on the server',fn()=>equal((int)$db->value('SELECT total_minor FROM purchases WHERE id=?',[$po]),2500));

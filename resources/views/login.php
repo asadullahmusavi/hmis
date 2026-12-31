@@ -1,6 +1,6 @@
 <div class="login-layout">
     <section class="login-story">
-        <a class="brand" href="/login"><span class="brand-symbol"><?=icon('cross')?></span><span>sehat<span class="brand-sub">HMIS</span></span></a>
+        <a class="brand" href="/login"><span class="brand-symbol"><?=icon('cross')?></span><span>Sehat<span class="brand-sub">HMIS</span></span></a>
         <div class="login-copy">
             <span class="eyebrow"><?=e(t('HOSPITAL WORKSPACE'))?></span>
             <h1><?=e(t('Hospital information management'))?></h1>

@@ -1,18 +1,26 @@
-<?php use App\Support\PrintSettings as PS; ?>
+<?php use App\Support\PrintSettings as PS;
+$thermal=str_starts_with($layout['paper'],'roll');
+$billing=in_array($kind,['invoice','receipt'],true);
+?>
 <!doctype html>
 <html lang="en" dir="<?=e($profile['direction'])?>">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=e($doc['title'].' · '.$doc['reference'])?></title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/printing.css?v=2"><link rel="stylesheet" href="<?=e($style)?>"><script src="/assets/printing.js?v=3" defer></script><link rel="stylesheet" href="/assets/loading.css?v=1"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=e($doc['title'].' · '.$doc['reference'])?></title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/printing.css?v=3"><link rel="stylesheet" href="<?=e($style)?>"><script src="/assets/printing.js?v=4" defer></script><link rel="stylesheet" href="/assets/loading.css?v=1"></head>
 <body class="print-preview-body">
 <aside class="print-controls no-print" dir="ltr">
     <header><a href="<?=e($back)?>" class="print-back">← Back to source</a><strong>Print preview</strong><span>Settings revision <?=$settings['revision']?:'default'?></span></header>
     <div class="print-controls-body">
+        <?php if($billing): ?><nav class="print-presets" aria-label="Billing paper presets"><strong>Paper format</strong><div>
+        <?php foreach(['a4'=>'A4','a5'=>'A5','roll80'=>'80 mm','roll58'=>'58 mm'] as $paper=>$label):
+            $preset=$query+['p_paper'=>$paper,'p_orientation'=>'portrait','p_margin'=>str_starts_with($paper,'roll')?5:10,'p_tone'=>'mono']; ?>
+            <a href="<?=e($uri.'?'.http_build_query($preset))?>" <?=$layout['paper']===$paper?'aria-current="page"':''?> data-print-preset><?=e($label)?></a>
+        <?php endforeach; ?></div><small>Choose a preset to open a new audited preview. This does not save or collect payment.</small></nav><?php endif; ?>
         <form method="get" action="<?=e($uri)?>" class="print-options">
             <?php foreach($query as $k=>$v): ?><input type="hidden" name="<?=e($k)?>" value="<?=e($v)?>"><?php endforeach; ?>
             <?php
-            $choices=['paper'=>PS::PAPERS,'orientation'=>['portrait'=>'Portrait','landscape'=>'Landscape'],'font'=>PS::FONTS,'size'=>array_combine(range(9,14),array_map(static fn($v)=>$v.' pt',range(9,14))),'margin'=>array_combine(PS::MARGINS,array_map(static fn($v)=>$v.' mm',PS::MARGINS)),'tone'=>['mono'=>'Black & white','accent'=>'CMYK accent'],'logo_width'=>[18=>'18 mm',25=>'25 mm',32=>'32 mm'],'signatures'=>['yes'=>'Show signature lines','no'=>'Hide blank lines']];
+            $choices=['paper'=>PS::PAPERS,'orientation'=>['portrait'=>'Portrait','landscape'=>'Landscape'],'font'=>PS::FONTS,'size'=>array_combine(range(9,14),array_map(static fn($v)=>$v.' pt',range(9,14))),'margin'=>array_combine(PS::MARGINS,array_map(static fn($v)=>$v.' mm',PS::MARGINS)),'tone'=>['mono'=>'Black & white','accent'=>'Blue accent'],'logo_width'=>[18=>'18 mm',25=>'25 mm',32=>'32 mm'],'signatures'=>['yes'=>'Show signature lines','no'=>'Hide blank lines']];
             foreach($choices as $key=>$values): ?>
             <div><label for="p-<?=$key?>"><?=e(ucwords(str_replace('_',' ',$key)))?></label><select id="p-<?=$key?>" name="p_<?=$key?>">
-                <?php foreach($values as $value=>$label):if($key==='paper'&&$kind!=='receipt'&&str_starts_with((string)$value,'roll'))continue; ?><option value="<?=e($value)?>" <?=(string)$layout[$key]===(string)$value?'selected':''?>><?=e($label)?></option><?php endforeach; ?>
+                <?php foreach($values as $value=>$label):if($key==='paper'&&!in_array($kind,['invoice','receipt'],true)&&str_starts_with((string)$value,'roll'))continue; ?><option value="<?=e($value)?>" <?=(string)$layout[$key]===(string)$value?'selected':''?>><?=e($label)?></option><?php endforeach; ?>
             </select></div>
             <?php endforeach; ?>
             <div><label for="p-width-mm">Custom width (mm)</label><input id="p-width-mm" name="p_width_mm" type="number" min="70" max="420" value="<?=$layout['width_mm']?>" required></div><div><label for="p-height-mm">Custom height (mm)</label><input id="p-height-mm" name="p_height_mm" type="number" min="90" max="600" value="<?=$layout['height_mm']?>" required></div>
@@ -21,7 +29,7 @@
         <form method="post" action="/printing/request" data-print-request><?=csrf()?><input type="hidden" name="preview_token" value="<?=e($token)?>"><button type="submit" class="print-button print-primary">Print / Save as PDF</button></form>
         <p role="status" data-print-status>Review all fields, then print. Use the browser's Save as PDF option to create a local file.</p>
         <noscript><p>Enable JavaScript for audited print requests. Browser-native printing is not captured by the HMIS audit.</p></noscript>
-        <p>Choose Custom dimensions to use the width and height fields. Custom dimensions set the orientation directly. Paper and printer settings in your browser can override the requested layout. Receipt rolls use a 200 mm page length; choose matching printer settings. Browser Ctrl+P and physical output are not auditable by HMIS.</p>
+        <details class="print-help" <?=$thermal?'open':''?>><summary>Printer setup and limitations</summary><p><?php if($thermal): ?>Select the matching <?=e($layout['paper']==='roll58'?'58':'80')?> mm printer media, use 100% / actual size and disable browser headers and footers. The preview requests a 200 mm page length. Longer documents may span pages; paper cutting depends on the installed driver.<?php else: ?>Choose Custom dimensions to use the width and height fields. Custom dimensions set the orientation directly.<?php endif; ?> Browser and printer settings can override requested page geometry. HMIS records print requests, not physical completion.</p></details>
     </div>
 </aside>
 <main class="print-stage">
@@ -30,7 +38,7 @@
     <label for="print-preview-zoom">On-screen zoom</label>
     <select id="print-preview-zoom" data-print-zoom><option value="fit">Fit width</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select>
 </div>
-<article class="print-sheet paper-<?=e($layout['paper'])?> orientation-<?=e($layout['orientation'])?> margin-<?=e($layout['margin'])?> font-<?=e($layout['font'])?> size-<?=e($layout['size'])?> tone-<?=e($layout['tone'])?> logo-width-<?=e($layout['logo_width'])?>">
+<article class="print-sheet <?=$billing?'billing-paper ':''?><?=$thermal?'thermal-paper ':''?>paper-<?=e($layout['paper'])?> orientation-<?=e($layout['orientation'])?> margin-<?=e($layout['margin'])?> font-<?=e($layout['font'])?> size-<?=e($layout['size'])?> tone-<?=e($layout['tone'])?> logo-width-<?=e($layout['logo_width'])?>">
     <header class="print-letterhead logo-<?=e($profile['logo_position'])?>">
         <?php if($settings['logo']): ?><img class="print-logo" alt="Hospital logo" src="<?=e($settings['logo'])?>"><?php else: ?><span class="print-logo-placeholder" aria-hidden="true"><?=icon('cross')?></span><?php endif; ?>
         <div class="print-hospital"><h1><?=e($profile['hospital'])?></h1><?php if($profile['local_name']): ?><strong dir="auto"><?=e($profile['local_name'])?></strong><?php endif; ?>
@@ -45,12 +53,16 @@
     <?php foreach($doc['sections'] as $section): ?><section class="print-section">
         <h3><?=e($section['title'])?></h3>
         <?php if(isset($section['text'])): ?><div class="print-text" dir="auto"><?=nl2br(e($section['text']))?></div><?php endif; ?>
-        <?php if(isset($section['headers'])): ?><table><thead><tr><?php foreach($section['headers'] as $h): ?><th scope="col"><?=e($h)?></th><?php endforeach; ?></tr></thead><tbody>
+        <?php if(isset($section['headers'])&&$thermal&&$kind==='invoice'&&count($section['headers'])===4): ?>
+        <ol class="thermal-item-list" aria-label="Itemized services">
+        <?php foreach($section['rows'] as $r): ?><li><strong dir="auto"><?=nl2br(e($r[0]??'—'))?></strong><dl><div><dt><?=e($section['headers'][1])?></dt><dd dir="ltr"><?=e($r[1]??'—')?></dd></div><div><dt><?=e($section['headers'][2])?></dt><dd dir="ltr"><?=e($r[2]??'—')?></dd></div><div class="thermal-line-total"><dt><?=e($section['headers'][3])?></dt><dd dir="ltr"><?=e($r[3]??'—')?></dd></div></dl></li><?php endforeach; ?>
+        <?php if(!$section['rows']): ?><li>No recorded entries.</li><?php endif; ?></ol>
+        <?php elseif(isset($section['headers'])): ?><table><thead><tr><?php foreach($section['headers'] as $h): ?><th scope="col"><?=e($h)?></th><?php endforeach; ?></tr></thead><tbody>
             <?php foreach($section['rows'] as $r): ?><tr><?php foreach($section['headers'] as $i=>$h): ?><td class="<?=in_array($i,$section['numeric']??[],true)?'print-number':''?>" dir="auto"><?=nl2br(e($r[$i]??'—'))?></td><?php endforeach; ?></tr><?php endforeach; ?>
             <?php if(!$section['rows']): ?><tr><td colspan="<?=count($section['headers'])?>">No recorded entries.</td></tr><?php endif; ?>
         </tbody></table><?php endif; ?>
     </section><?php endforeach; ?>
-    <?php if(!empty($doc['totals'])): ?><dl class="print-totals"><?php foreach($doc['totals'] as $label=>$value): ?><div><dt><?=e($label)?></dt><dd dir="ltr"><?=e($value)?></dd></div><?php endforeach; ?></dl><?php endif; ?>
+    <?php if(!empty($doc['totals'])): ?><dl class="print-totals"><?php foreach($doc['totals'] as $label=>$value): ?><div class="<?=in_array($label,['Amount received','Invoice total','Outstanding balance','Outstanding'],true)?'print-total-emphasis':''?>"><dt><?=e($label)?></dt><dd dir="ltr"><?=e($value)?></dd></div><?php endforeach; ?></dl><?php endif; ?>
     <?php if($doc['notes']): ?><section class="print-notes"><h3>Notes and limitations</h3><?php foreach($doc['notes'] as $note): ?><p dir="auto"><?=nl2br(e($note))?></p><?php endforeach; ?></section><?php endif; ?>
     <?php if($layout['signatures']==='yes'&&!empty($doc['signatures'])): ?><div class="print-signatures"><?php foreach($doc['signatures'] as $label=>$name): ?><div><span><?=e($label)?></span><strong dir="auto"><?=e($name??'')?></strong><small>Signature / date: __________________</small></div><?php endforeach; ?></div><?php endif; ?>
     <footer class="print-document-footer">

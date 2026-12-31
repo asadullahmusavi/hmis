@@ -150,12 +150,25 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Today's appointment filter is retained in the form", code == 200 and 'value="1" selected' in html)
             saved=client.request("/modules/invoices",{**client.form("/modules/invoices/create"),"patient_id":"1","items[0][service_id]":"1","items[0][quantity]":"2","items[0][price]":"0.01","discount":"0"})
             check("Invoice ignores tampered client-side prices", saved[3]=="/modules/invoices/1" and scalar("SELECT total_minor FROM invoices WHERE id=1")==25150)
+            invoice_number=scalar("SELECT number FROM invoices WHERE id=1")
+            billing=client.request("/modules/invoices?q="+invoice_number)
+            check("Invoice number search and filtered billing totals",billing[0]==200 and invoice_number in billing[1] and 'class="billing-summary"' in billing[1] and "251.50 AFN" in billing[1])
+            scoped_payment=client.request("/modules/payments/create?invoice_id=1")
+            check("Payment form shows selected invoice and exact outstanding amount",scoped_payment[0]==200 and 'data-remaining-minor="25150"' in scoped_payment[1] and 'data-pay-full' in scoped_payment[1] and 'value="print"' in scoped_payment[1])
             payment={"invoice_id":"1","amount":"100.25","method":"cash","reference":"HTTP synthetic"}
             fields=client.form("/modules/payments/create")
             saved=client.request("/modules/payments",{**fields,**payment})
             check("Payment form creates a receipt and updates the ledger", saved[3]=="/modules/payments/1" and scalar("SELECT paid_minor FROM invoices WHERE id=1")==10025)
             client.request("/modules/payments",{**fields,**payment})
             check("Repeated payment form does not collect twice", scalar("SELECT COUNT(*) FROM payments")==1)
+            reprint=client.request("/modules/payments",{**fields,**payment,"_next":"print"})
+            check("Save and print replay opens existing receipt, not another payment",reprint[3]=="/printing/document/receipt/1" and scalar("SELECT COUNT(*) FROM payments")==1)
+            receipt_number=scalar("SELECT receipt_number FROM payments WHERE id=1")
+            payments=client.request("/modules/payments?q="+receipt_number+"&invoice_id=1")
+            check("Receipt search and invoice scope retain correct payment totals",payments[0]==200 and receipt_number in payments[1] and 'name="invoice_id" value="1"' in payments[1] and "100.25 AFN" in payments[1])
+            detail=client.request("/modules/invoices/1")
+            check("Invoice links to authorized payment history and receipts",detail[0]==200 and 'href="/modules/payments/1"' in detail[1] and 'href="/printing/document/receipt/1"' in detail[1])
+            check("Current balance in payment picker comes from server", 'data-remaining-minor="15125"' in client.request("/modules/payments/create?invoice_id=1")[1])
             over=client.request("/modules/payments",{**client.form("/modules/payments/create"),**payment,"amount":"1000"})
             check("Overpayment displays an error and preserves the balance", "outstanding balance" in over[1] and scalar("SELECT paid_minor FROM invoices WHERE id=1")==10025)
             # Print preview works before the optional settings migration.
@@ -174,7 +187,13 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             req={**client.form(print_url),"preview_token":token}
             check("Print request requires CSRF",client.request("/printing/request",{"preview_token":token})[0]==419)
             check("Print request is recorded without changing financial amounts",client.request("/printing/request",req)[0]==200 and scalar("SELECT COUNT(*) FROM audit_logs WHERE action='print_requested' AND entity='printing_invoice' AND entity_id=1")==1 and scalar("SELECT paid_minor FROM invoices WHERE id=1")==10025)
-            check("Receipt supports thermal paper",client.request("/printing/document/receipt/1?p_paper=roll80")[0]==200 and "paper-roll80" in client.request("/printing/document/receipt/1?p_paper=roll80")[1])
+            for paper in ["roll58","roll80"]:
+                thermal_invoice=client.request("/printing/document/invoice/1?p_paper="+paper+"&p_tone=accent")
+                thermal_receipt=client.request("/printing/document/receipt/1?p_paper="+paper)
+                check("Thermal invoice "+paper+" keeps itemized amounts and status in stacked layout",thermal_invoice[0]==200 and "thermal-item-list" in thermal_invoice[1] and "Synthetic service" in thermal_invoice[1] and "251.50 AFN" in thermal_invoice[1] and "151.25 AFN" in thermal_invoice[1] and "tone-mono" in thermal_invoice[1] and "data-print-preset" in thermal_invoice[1])
+                check("Thermal receipt "+paper+" reproduces recorded payment",thermal_receipt[0]==200 and "paper-"+paper in thermal_receipt[1] and "100.25 AFN" in thermal_receipt[1] and "print-total-emphasis" in thermal_receipt[1])
+            check("Thermal layouts are not allowed for clinical reports",client.request("/printing/sample/lab?p_paper=roll58")[0]==422)
+            check("Thermal previews do not mutate billing",scalar("SELECT paid_minor FROM invoices WHERE id=1")==10025 and scalar("SELECT COUNT(*) FROM payments")==1)
             check("Print audit and settings are available to administrators",client.request("/printing/audit")[0]==200 and "Print requested" in client.request("/printing/audit")[1] and client.request("/printing/settings")[0]==200)
             for kind in ["invoice","receipt","prescription","lab","imaging","admission","patient","vitals","encounter","report","finance-report","journal","supplier","reconciliation","audit"]:
                 sample=client.request("/printing/sample/"+kind)
@@ -183,6 +202,8 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Reception can read registration records", reception.request("/modules/patients/1")[0]==200)
             check("Reception cannot read clinical encounter records", reception.request("/modules/encounters")[0]==403)
             check("Print permission protects patient invoices, settings and audit",reception.request("/printing/document/invoice/1")[0]==403 and reception.request("/printing/settings")[0]==403 and reception.request("/printing/audit")[0]==403)
+            check("Thermal layout does not bypass source permissions",reception.request("/printing/document/invoice/1?p_paper=roll58")[0]==403 and reception.request("/printing/document/receipt/1?p_paper=roll80")[0]==403)
+            check("Unauthorized users cannot retrieve payable invoice lookup",reception.request("/references?module=payments&field=invoice_id")[0]==403)
             check("Print token is bound to the session",reception.request("/printing/request",{**reception.form("/dashboard"),"preview_token":token})[0]==422)
             check("Reception cannot open user administration", reception.request("/users")[0]==403)
             check("Reception cannot look up pharmacy reference data", reception.request("/references?module=prescriptions&field=medicine_id")[0]==403)
@@ -279,7 +300,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             obsolete=["app.css","workspace.css","hci.css","interface.css","clinical-workspaces.css","workspace-2028.css","workspace-refinement.css","reference-ui.css","appearance.css","theme-preferences.js","reference-ui.js"]
             for route in ["/dashboard","/modules/patients","/modules/invoices","/bed-board","/accounting","/hr","/users","/account","/reports"]:
                 code,markup,_,_=client.request(route)
-                check("Single hospital design system on "+route, code==200 and '/assets/hospital-ui.css?v=1' in markup and '/assets/hospital-layout.css?v=1' in markup and 'class="topbar hospital-header"' in markup and not any('/assets/'+asset in markup for asset in obsolete))
+                check("Single hospital design system on "+route, code==200 and '/assets/hospital-ui.css?v=3' in markup and '/assets/hospital-layout.css?v=1' in markup and 'class="topbar hospital-header"' in markup and not any('/assets/'+asset in markup for asset in obsolete))
             check("Former screen themes are removed from source",all(not (ROOT/"public"/"assets"/asset).exists() for asset in obsolete))
             palette_source=(ROOT/"public"/"assets"/"hospital-ui.css").read_text(encoding="utf-8")
             tokens=dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;",palette_source))
@@ -305,7 +326,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Print shortcut from dashboard", "/reports?" in client.request("/dashboard")[1] and "Print daily summary" in client.request("/dashboard")[1])
             for route in ["/dashboard","/workspace","/modules/patients","/modules/patients/create","/bed-board","/accounting","/reports","/users","/audit","/account"]:
                 status_code,markup,_,_=client.request(route)
-                check("Shared HCI shell: "+route,status_code==200 and '/assets/hospital-ui.css?v=1' in markup and re.search(r'/assets/hci\.js\?v=\d+',markup) is not None and '/assets/interface.js?v=1' in markup and '/assets/workstation.js?v=1' in markup and '/assets/display-preferences.js?v=1' in markup)
+                check("Shared HCI shell: "+route,status_code==200 and '/assets/hospital-ui.css?v=3' in markup and re.search(r'/assets/hci\.js\?v=\d+',markup) is not None and '/assets/interface.js?v=1' in markup and '/assets/workstation.js?v=1' in markup and '/assets/display-preferences.js?v=1' in markup)
             settings=client.request("/account")[1]
             check("Accessibility settings remain but theme customization is removed", 'data-display-settings' in settings and 'data-display-reset' in settings and 'data-theme-selector' not in settings and all('data-display-key="'+key+'"' in settings for key in ["density","text","scroll"]))
             patient_form=client.request("/modules/patients/create")[1]
@@ -375,7 +396,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Manager command center omits unauthorized patient queue", code==200 and 'Ward capacity' in html and 'care-queue-panel' not in html and 'HTTP synthetic' not in html)
             code, html, _, _ = lab.request("/dashboard")
             check("Lab command center uses permitted metrics only", code==200 and 'Laboratory workspace' in html and 'Bed occupancy' not in html and 'care-queue-panel' not in html)
-            check("All modules share the hospital workstation design asset", all('/assets/hospital-ui.css?v=1' in client.request(route)[1] and '/assets/workspace.css' not in client.request(route)[1] for route in ["/modules/patients","/bed-board"]))
+            check("All modules share the hospital workstation design asset", all('/assets/hospital-ui.css?v=3' in client.request(route)[1] and '/assets/workspace.css' not in client.request(route)[1] for route in ["/modules/patients","/bed-board"]))
             # Finance accounting runs only against this temporary SQLite database.
             code, html, _, _=client.request("/finance")
             check("Finance workspace and chart installed",code==200 and 'Chart of accounts' in html)

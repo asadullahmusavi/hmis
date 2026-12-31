@@ -5,6 +5,7 @@ production credentials or screenshots of real patient records are involved.
 If Chrome/ChromeDriver are absent, report the explicit verification gap.
 """
 import json
+import base64
 import os
 import shutil
 import socket
@@ -96,7 +97,7 @@ def run_browser_checks(base, cookies, check):
                 fits:document.documentElement.scrollWidth<=innerWidth+2};
         """)
         check("Desktop hospital workstation: persistent navigation, solid surfaces and consistent design tokens",
-              bool(desktop and desktop["selected"]=="/dashboard" and desktop["rail"] and desktop["header"]=="rgb(23, 47, 64)" and desktop["canvas"]=="rgb(242, 245, 247)" and desktop["primary"]=="rgb(22, 79, 123)" and desktop["surface"]=="rgb(255, 255, 255)" and desktop["radius"]=="4px" and desktop["cards"]==4 and desktop["panels"]==2 and desktop["mainWidth"]>950 and desktop["theme"] and desktop["fits"]),str(desktop))
+              bool(desktop and desktop["selected"]=="/dashboard" and desktop["rail"] and desktop["header"]=="rgb(255, 255, 255)" and desktop["canvas"]=="rgb(244, 247, 248)" and desktop["primary"]=="rgb(18, 101, 106)" and desktop["surface"]=="rgb(255, 255, 255)" and desktop["radius"]=="12px" and desktop["cards"]==4 and desktop["panels"]==2 and desktop["mainWidth"]>950 and desktop["theme"] and desktop["fits"]),str(desktop))
         check("Hospital dashboard has a compact quick-action toolbar",bool(execute("""
             const hero=document.querySelector('.command-heading');
             const zone=hero?.querySelector('.command-action-zone');
@@ -272,7 +273,7 @@ def run_browser_checks(base, cookies, check):
         """)
         check("Refined bed directory: status cards, action hierarchy, warning and single search focus",
               bool(bed_directory and bed_directory["count"]>=2 and bed_directory["selected"] and
-                   bed_directory["notice"] and bed_directory["radius"]=="4px" and
+                   bed_directory["notice"] and bed_directory["radius"]=="12px" and
                    bed_directory["marker"] not in (None,"none") and bed_directory["focused"] and
                    bed_directory["outline"]=="none" and bed_directory["border"]=="0px" and
                    bed_directory["shadow"] not in (None,"none") and bed_directory["banner"] and
@@ -423,6 +424,35 @@ def run_browser_checks(base, cookies, check):
             navigate(path)
             check("Browser desktop: "+label+" fits", bool(execute(
                 "return !!document.querySelector("+json.dumps(selector)+") && document.documentElement.scrollWidth<=innerWidth+2;")))
+        navigate("/modules/payments/create?invoice_id=1")
+        check("Cashier: explicit full balance action and amount bound",bool(execute("""
+            const invoice=document.querySelector('#field-invoice_id'),amount=document.querySelector('#field-amount'),fill=document.querySelector('[data-pay-full]');
+            const remaining=Number(invoice?.selectedOptions[0]?.dataset.remainingMinor);
+            if(!invoice||!amount||!fill||!Number.isFinite(remaining)||remaining<=0||fill.disabled)return false;
+            const initial=amount.value;
+            fill.click();
+            return initial===''&&amount.value===(remaining/100).toFixed(2)&&amount.max===(remaining/100).toFixed(2)&&document.activeElement===amount;
+        """)))
+        navigate("/modules/invoices/create")
+        check("Invoice: clear subtotal and valid line estimate",bool(execute("""
+            const service=document.querySelector('[data-service]'),qty=document.querySelector('[data-quantity]'),preview=document.querySelector('#invoice-preview'),subtotal=document.querySelector('[data-invoice-subtotal]');
+            if(!service||!qty||!preview||!subtotal||service.options.length<2)return false;
+            service.selectedIndex=1;qty.value='2';qty.dispatchEvent(new Event('input',{bubbles:true}));
+            const expected=(Number(service.selectedOptions[0].dataset.price)*2/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' AFN';
+            return preview.textContent===expected&&subtotal.textContent===expected;
+        """)))
+        navigate("/printing/sample/invoice?p_paper=roll58")
+        check("58 mm thermal invoice: stacked item lines fit narrow paper",bool(execute("""
+            const paper=document.querySelector('.print-sheet'),lines=document.querySelector('.thermal-item-list');
+            return !!paper&&!!lines&&paper.classList.contains('paper-roll58')&&paper.classList.contains('tone-mono')&&
+                lines.querySelectorAll('li').length===2&&paper.scrollWidth<=paper.clientWidth+2&&
+                !!document.querySelector('.print-presets a[aria-current="page"]');
+        """)))
+        navigate("/printing/sample/receipt?p_paper=roll80")
+        check("80 mm thermal receipt: readable total fits paper",bool(execute("""
+            const paper=document.querySelector('.print-sheet'),total=document.querySelector('.print-total-emphasis');
+            return !!paper&&!!total&&paper.classList.contains('paper-roll80')&&paper.scrollWidth<=paper.clientWidth+2&&total.textContent.includes('200.00 AFN');
+        """)))
         navigate("/printing/sample/invoice")
         check("2028 print zoom and unapplied layout protection",bool(execute("""
             const zoom=document.querySelector('[data-print-zoom]');
@@ -507,6 +537,28 @@ def run_browser_checks(base, cookies, check):
             return !!document.querySelector('.module-record-card') &&
                 document.documentElement.scrollWidth<=innerWidth+2;
         """)))
+
+        # Opt-in capture ONLY from this isolated synthetic fixture browser.
+        # Never capture the real installation or user-provided patient data.
+        capture_dir=os.environ.get("HMIS_SYNTHETIC_SCREENSHOTS")
+        if capture_dir:
+            target=Path(capture_dir)
+            target.mkdir(parents=True,exist_ok=True)
+            for width,height,path,name in [
+                (1440,1000,"/dashboard","01-dashboard"),
+                (1440,1000,"/modules/patients","02-patient-register"),
+                (1440,1000,"/modules/patients/1/health","03-patient-chart"),
+                (1440,1000,"/modules/invoices","04-billing"),
+                (1440,1000,"/modules/payments/create?invoice_id=1","05-cashier"),
+                (1440,1000,"/printing/sample/invoice?p_paper=a4","06-a4-invoice"),
+                (1000,1200,"/printing/sample/receipt?p_paper=roll80","07-thermal-receipt"),
+                (390,844,"/dashboard","08-mobile-dashboard"),
+            ]:
+                viewport(width,height)
+                navigate(path)
+                png=request("GET",f"/session/{session}/screenshot")
+                (target/(name+".png")).write_bytes(base64.b64decode(png,validate=True))
+            check("Synthetic rendered UI review screenshots captured",len(list(target.glob("*.png")))==8)
     except Exception as exc:
         check("Browser interaction and layout checks execute", False, type(exc).__name__+": "+str(exc)[:300])
     finally:

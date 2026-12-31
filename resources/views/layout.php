@@ -7,12 +7,12 @@
 <?php if(in_array($active,['patients','admissions'],true)): ?><link rel="stylesheet" href="/assets/hospital-intake.css?v=1"><script src="/assets/intake.js?v=3" defer></script><?php endif; ?>
 <?php if($active==='printing'): ?><link rel="stylesheet" href="/assets/hospital-printing-admin.css?v=1"><?php endif; ?>
 <?php if($active==='hr'): ?><link rel="stylesheet" href="/assets/hospital-hr.css?v=1"><link rel="stylesheet" href="/assets/hospital-fingerprint.css?v=1"><?php endif; ?>
-<link rel="stylesheet" href="/assets/hospital-ui.css?v=1"><link rel="stylesheet" href="/assets/loading.css?v=1"><script src="/assets/app.js?v=11" defer></script><script src="/assets/hci.js?v=4" defer></script><script src="/assets/hospital-ui.js?v=1" defer></script><script src="/assets/interface.js?v=1" defer></script><script src="/assets/workspace.js?v=4" defer></script><script src="/assets/bed-board.js?v=5" defer></script><script src="/assets/workstation.js?v=1" defer></script><script src="/assets/language-menu.js?v=1" defer></script><script src="/assets/sidebar-state.js?v=5" defer></script></head>
+<link rel="stylesheet" href="/assets/hospital-ui.css?v=3"><link rel="stylesheet" href="/assets/loading.css?v=1"><script src="/assets/app.js?v=12" defer></script><script src="/assets/hci.js?v=4" defer></script><script src="/assets/hospital-ui.js?v=1" defer></script><script src="/assets/interface.js?v=1" defer></script><script src="/assets/workspace.js?v=4" defer></script><script src="/assets/bed-board.js?v=5" defer></script><script src="/assets/workstation.js?v=1" defer></script><script src="/assets/language-menu.js?v=1" defer></script><script src="/assets/sidebar-state.js?v=5" defer></script></head>
 <body class="hmis-shell hospital-shell <?=$active==='dashboard'?'command-page':''?>" data-hci-unsaved="<?=e(t('Unsaved changes'))?>" data-hci-discard="<?=e(t('Discard unsaved changes in the other form?'))?>" data-password-show="<?=e(t('Show password'))?>" data-password-hide="<?=e(t('Hide password'))?>" data-password-show-short="<?=e(t('Show'))?>" data-password-hide-short="<?=e(t('Hide'))?>" data-scroll-columns="<?=e(t('Scroll horizontally to see all columns'))?>" data-hci-saving="<?=e(t('Submitting…'))?>" data-hci-loading="<?=e(t('Loading…'))?>" data-hci-clear="<?=e(t('Clear search'))?>" data-hci-table="<?=e(t('Scrollable table'))?>" data-workspace-expand="<?=e(t('Expand table on this page'))?>" data-workspace-collapse="<?=e(t('Return to scrolling table'))?>">
 <a class="skip-link" href="#main"><?=e(t('Skip to content'))?></a>
 <button type="button" class="sidebar-backdrop" data-sidebar-close aria-hidden="true" tabindex="-1" hidden></button>
 <aside class="sidebar" id="sidebar" aria-label="<?=e(t('All modules'))?>">
-<a class="brand" href="/dashboard"><span class="brand-symbol"><?=icon('cross')?></span><span>sehat<span class="brand-sub">HMIS</span></span></a>
+<a class="brand" href="/dashboard"><span class="brand-symbol"><?=icon('cross')?></span><span class="brand-wordmark"><strong>Sehat</strong><small>HOSPITAL WORKSPACE</small></span></a>
 <button type="button" class="icon-button drawer-close" data-drawer-close aria-label="<?=e(t('Close navigation'))?>">×</button>
 <div class="workspace-label"><span class="workspace-avatar"><?=icon('cross')?></span><div><strong><?=e(t('Hospital management'))?></strong><small>Afghanistan · AFN</small></div></div>
 <div class="module-finder" hidden data-module-finder><label for="module-finder"><?=e(t('Find a module'))?></label><div class="search-input"><?=icon('search')?><input id="module-finder" type="search" placeholder="<?=e(t('Find a module'))?>" autocomplete="off" aria-controls="module-navigation"><button type="button" class="icon-button hci-clear-search" data-clear-search aria-label="<?=e(t('Clear search'))?>" hidden>×</button></div><p class="module-empty" data-module-empty hidden role="status"><?=e(t('No matching modules'))?></p></div>
@@ -23,7 +23,7 @@
 $primary=[
     'patients'=>'Patients','appointments'=>'Appointments','encounters'=>'Clinical encounters',
     'admissions'=>'Admissions','prescriptions'=>'Pharmacy','labs'=>'Laboratory',
-    'radiology'=>'Radiology','staff'=>'Doctors & staff','invoices'=>'Billing & invoices',
+    'radiology'=>'Radiology','staff'=>'Doctors & staff','invoices'=>'Billing & invoices','payments'=>'Payments','services'=>'Service catalog',
 ];
 $sections=[['Overview',[
     ['dashboard','/dashboard','grid','Command center',''],
@@ -35,7 +35,7 @@ foreach($primary as $k=>$label){
     if(!Auth::can($k.'.view')||!isset($modules[$k]))continue;
     $entry=[$k,'/modules/'.$k,$modules[$k]['icon'],$label,$modules[$k]['title']];
     if(in_array($k,['prescriptions','labs','radiology'],true))$diagnosticNav[]=$entry;
-    elseif(in_array($k,['staff','invoices'],true))$management[]=$entry;
+    elseif(in_array($k,['staff','invoices','payments','services'],true))$management[]=$entry;
     else $care[]=$entry;
 }
 if(Auth::can('hr.view'))$management[]=['hr','/hr','staff','Employee management',''];
@@ -76,7 +76,7 @@ foreach($sections as [$sectionLabel,$entries]):
     <div class="topbar-left">
         <button type="button" class="icon-button mobile-menu" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" aria-haspopup="dialog" aria-label="<?=e(t('Open navigation'))?>" hidden><?=icon('menu')?></button>
         <a class="hospital-mobile-brand" href="/dashboard"><?=icon('cross')?> <strong>Sehat HMIS</strong></a>
-        <div class="hospital-header-title"><span><?=e(t('Hospital management'))?></span><strong><?=e(t($title))?></strong></div>
+        <div class="hospital-header-title" aria-label="<?=e(t('Current page'))?>"><span><?=e(t('Workspace'))?></span><span class="header-separator" aria-hidden="true">/</span><strong aria-current="location"><?=e(t($title))?></strong></div>
     </div>
     <div class="topbar-actions">
 
@@ -91,7 +91,6 @@ foreach($sections as [$sectionLabel,$entries]):
 <form method="post" action="/logout" class="topbar-signout"><?=csrf()?><button class="icon-button" aria-label="<?=e(t('Sign out'))?>" title="<?=e(t('Sign out'))?>"><?=icon('logout')?></button></form>
 </div></header>
 <main id="main" class="main" tabindex="-1">
-<div class="hospital-breadcrumb" aria-label="<?=e(t('Current page'))?>"><span><?=e(t('Workspace'))?></span><span aria-hidden="true">/</span><strong aria-current="location"><?=e(t($title))?></strong></div>
 <?php if(Auth::can('patients.view')): ?><form class="mobile-patient-search" method="get" action="/modules/patients"><div class="search-input"><?=icon('search')?><label class="sr-only" for="mobile-patient-query"><?=e(t('Search patients'))?></label><input id="mobile-patient-query" name="q" maxlength="150" placeholder="<?=e(t('Search patients'))?>" autocomplete="off"></div><button type="submit" class="button"><?=e(t('Search'))?></button></form><?php endif; ?>
 <div class="demo-strip"><span class="demo-label"><?=icon('alert')?><?=e(t(env('DEMO_MODE')==='true'?'Training':'Evaluation'))?></span><span class="demo-message"><?=e(t(env('DEMO_MODE')==='true'?'Synthetic training records':'Use synthetic data only'))?> · <?=e(t('Not validated for live clinical use'))?></span><span class="demo-end" dir="ltr">Asia/Kabul · AFN</span></div>
 <?php if($errors): ?><div class="notice error hci-error-summary" role="alert" tabindex="-1" data-hci-error-summary><strong><?=e(t('Please review the following:'))?></strong><ul><?php foreach($errors as $error): ?><li><?=e($error)?></li><?php endforeach; ?></ul></div><?php endif; ?>

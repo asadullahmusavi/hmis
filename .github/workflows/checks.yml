@@ -28,7 +28,17 @@ jobs:
       - name: Fingerprint attendance HTTP regression
         run: python3 tests/fingerprint_http.py
       - name: Actual HTTP form and permission checks
+        env:
+          HMIS_SYNTHETIC_SCREENSHOTS: ${{ runner.temp }}/hmis-ui-review
         run: python3 tests/http_smoke.py
+      - name: Upload rendered synthetic UI review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hmis-ui-review
+          path: ${{ runner.temp }}/hmis-ui-review/*.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Finance domain and control checks
         run: php tests/accounting.php
       - name: 2030 synthetic finance regression

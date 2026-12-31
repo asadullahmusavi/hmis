@@ -170,6 +170,7 @@ final class HospitalService {
         $invoice=$this->db->one('SELECT * FROM invoices WHERE id=?'.$this->db->lock(),[$data['invoice_id']]);
         if(!$invoice || !in_array($invoice['status'],['unpaid','partial'],true)) throw new ValidationException(['This invoice cannot receive a payment.']);
         $remaining=(int)$invoice['total_minor']-(int)$invoice['paid_minor'];
+        if($data['amount_minor']<=0)throw new ValidationException(['Enter a payment greater than zero.']);
         if($data['amount_minor']>$remaining) throw new ValidationException(['Payment exceeds the outstanding balance of '.money($remaining).'.']);
         $paid=(int)$invoice['paid_minor']+$data['amount_minor'];
         $id=$this->db->insert('payments',[...$data,'receipt_number'=>'RCT-'.date('ymd').'-'.strtoupper(bin2hex(random_bytes(3))),'request_key'=>$key,'created_by'=>Auth::id(),'created_at'=>now(),'updated_at'=>now()]);
@@ -299,6 +300,28 @@ final class HospitalService {
         if(!$f || $f['type']!=='reference') throw new ValidationException(['Unknown reference field.']);
         if($key==='admissions'&&in_array($field,['patient_id','bed_id'],true))
             return (new PatientIntake())->admissionOptions($field,$search,$selected);
+        if($key==='payments'&&$field==='invoice_id'&&Auth::can('payments.write')){
+            $clauses=["i.status IN ('unpaid','partial')","i.total_minor>i.paid_minor"];$params=[];
+            $identity=Auth::can('patients.view');
+            $join=$identity?' LEFT JOIN patients p ON p.id=i.patient_id':'';
+            $columns='i.id,i.number AS label,(i.total_minor-i.paid_minor) AS remaining_minor'.($identity?',p.name AS patient_name,p.mrn AS patient_mrn':'');
+            if($search!==''){
+                $clauses[]=$identity?'(i.number LIKE ? OR p.name LIKE ? OR p.mrn LIKE ?)':'i.number LIKE ?';
+                $params=array_fill(0,$identity?3:1,'%'.$search.'%');
+            }
+            $base="SELECT ".$columns." FROM invoices i".$join." WHERE ";
+            $rows=$this->db->all($base.implode(' AND ',$clauses).' ORDER BY i.id DESC LIMIT 100',$params);
+            if($selected&&!in_array($selected,array_map('intval',array_column($rows,'id')),true)){
+                $r=$this->db->one($base."i.id=? AND i.status IN ('unpaid','partial') AND i.total_minor>i.paid_minor",[$selected]);
+                if($r)array_unshift($rows,$r);
+            }
+            foreach($rows as &$r){
+                $r['remaining_minor']=(int)$r['remaining_minor'];
+                $r['label'].=($identity&&isset($r['patient_mrn'])?' · '.$r['patient_mrn'].' · '.$r['patient_name']:'').' · '.money($r['remaining_minor']).' due';
+                unset($r['patient_name'],$r['patient_mrn']);
+            }
+            unset($r);return $rows;
+        }
         $table=$f['table'];$display=$f['display'];$clauses=[];$params=[];
         $patientStateFilter=$table==='patients'&&PatientRegistry::ready();
         if($patientStateFilter)$clauses[]='id NOT IN (SELECT patient_id FROM patient_registry_states)';
