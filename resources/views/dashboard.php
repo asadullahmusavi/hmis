@@ -1,21 +1,14 @@
 <?php
 use App\Support\Auth;
-$firstName=trim(explode(' ',trim((string)$user['name']))[0]??'');
-$greeting=match(true){(int)date('G')<12=>'Good morning',(int)date('G')<18=>'Good afternoon',default=>'Good evening'};
 ?>
 <div class="command-center">
     <header class="command-heading">
         <div class="command-intro">
-            <p class="command-greeting" dir="auto"><?=e(t($greeting))?>, <?=e($firstName?:t('Welcome'))?></p>
             <h1><?=e(t('Command center'))?></h1>
-            <div class="command-date">
-                <time datetime="<?=e(date('Y-m-d'))?>"><?=e(date('l, d F Y'))?></time>
-                <span class="command-dot"></span><span><?=e(t($workspace['title']))?></span>
-                <span class="command-dot"></span><span><?=e(t('As of'))?> <time dir="ltr"><?=e(date('H:i'))?></time></span>
-            </div>
+            <time class="command-date" datetime="<?=e(date('c'))?>" title="<?=e(t('As of').' '.date('d F Y H:i').' · '.t('Kabul time'))?>"><span dir="ltr"><?=e(date('d M · H:i'))?></span></time>
+            <span class="sr-only"><?=e(t($workspace['title']))?></span>
         </div>
-        <div class="command-action-zone">
-            <div class="command-action-label"><?=e(t('Quick actions'))?></div>
+        <div class="command-action-zone" role="group" aria-label="<?=e(t('Quick actions'))?>">
             <?php
             $actions=[];
             $actionDefinitions=[
@@ -43,21 +36,20 @@ $greeting=match(true){(int)date('G')<12=>'Good morning',(int)date('G')<18=>'Good
             ?>
             <div class="heading-actions">
                 <?php foreach(array_slice($actions,0,3) as $i=>[$href,$label,$symbol]): ?><a class="button <?=$i===0?'primary':''?>" href="<?=e($href)?>"><?=icon($symbol)?><?=e(t($label))?></a><?php endforeach; ?>
-                <?php if(count($actions)>3): ?><details class="command-more-actions"><summary class="button"><?=e(t('More actions'))?> <?=icon('chevron')?></summary><div class="command-more-links"><?php foreach(array_slice($actions,3) as [$href,$label,$symbol]): ?><a href="<?=e($href)?>"><?=icon($symbol)?><?=e(t($label))?></a><?php endforeach; ?></div></details><?php endif; ?>
+                <?php if(count($actions)>3): ?><details class="command-more-actions"><summary class="button" aria-label="<?=e(t('More actions'))?>"><?=e(t('More'))?> <?=icon('chevron')?></summary><div class="command-more-links"><?php foreach(array_slice($actions,3) as [$href,$label,$symbol]): ?><a href="<?=e($href)?>"><?=icon($symbol)?><?=e(t($label))?></a><?php endforeach; ?></div></details><?php endif; ?>
             </div>
         </div>
     </header>
     <section class="panel attention-strip <?=$attention?'':'attention-clear'?>" id="attention" aria-labelledby="attention-title">
-        <header class="attention-strip-heading"><div><h2 class="attention-strip-title" id="attention-title"><?=icon($attention?'alert':'check')?><?=e(t('Needs attention'))?></h2><small><?=e(t($attention?'Recorded queues, not a clinical urgency ranking.':'No outstanding items in the monitored queues'))?></small></div><?php if($attention): ?><span class="attention-number"><?=count($attention)?> <?=e(t('Queues'))?></span><?php endif; ?></header>
+        <header class="attention-strip-heading"><h2 class="attention-strip-title" id="attention-title"><?=icon($attention?'alert':'check')?><?=e(t('Needs attention'))?></h2><span class="sr-only" id="attention-description"><?=e(t('Recorded queues, not a clinical urgency ranking.'))?></span></header>
         <?php if($attention):
         $renderQueue=static function(array $item):void { ?>
-        <a class="attention-tile" data-queue-tone="<?=e($item['tone'])?>" href="<?=e($item['url'])?>">
-            <span class="attention-tile-top"><span class="attention-icon"><?=icon($item['icon'])?></span><b class="priority-count numeric"><?=number_format($item['count'])?></b><?=icon('chevron','priority-arrow')?></span><span class="attention-tile-copy"><strong><?=e(t($item['label']))?></strong></span>
+        <a class="attention-tile" data-queue-tone="<?=e($item['tone'])?>" href="<?=e($item['url'])?>" title="<?=e(t($item['label']))?>" aria-label="<?=e(t($item['label']).': '.number_format($item['count']))?>">
+            <span class="attention-icon"><?=icon($item['icon'])?></span><span class="attention-tile-copy"><strong><?=e(t($item['short']??$item['label']))?></strong></span><b class="priority-count numeric" dir="ltr"><?=number_format($item['count'])?></b>
         </a>
         <?php }; ?>
-        <div class="attention-strip-items attention-single-row" data-attention-count="<?=count($attention)?>" role="region" aria-label="<?=e(t('Needs attention'))?>" tabindex="0"><?php foreach($attention as $item)$renderQueue($item); ?></div>
-        <?php if(array_filter($attention,static fn($item)=>$item['tone']==='critical')): ?><p class="panel-note"><?=e(t('Critical-flagged results are also included in results awaiting release.'))?></p><?php endif; ?>
-        <?php endif; ?>
+        <div class="attention-strip-items attention-single-row" data-attention-count="<?=count($attention)?>" role="region" aria-labelledby="attention-title" aria-describedby="attention-description" tabindex="0"><?php foreach($attention as $item)$renderQueue($item); ?></div>
+        <?php else: ?><p class="attention-empty"><?=e(t('No outstanding items in the monitored queues'))?></p><?php endif; ?>
     </section>
     <section class="command-summary" id="hospital-summary" aria-labelledby="summary-heading">
         <div class="workspace-section-heading"><h2 id="summary-heading"><?=e(t('Hospital summary'))?></h2><span><?=e(t('Recorded hospital activity'))?></span></div>
@@ -168,6 +160,8 @@ $greeting=match(true){(int)date('G')<12=>'Good morning',(int)date('G')<18=>'Good
                 // Remaining role-specific queues; urgent operational links
                 // already appear in the attention section above.
                 $known=array_column($attention,'url');
+                // The two lab release queues partition the original combined queue.
+                if(in_array('/modules/labs?status=resulted&flag=critical',$known,true)||in_array('/modules/labs?status=resulted&flag=other',$known,true))$known[]='/modules/labs?status=resulted';
                 $tasks=array_values(array_filter($workspace['tasks'],static fn($task)=>!in_array($task['url'],$known,true)));
                 ?>
                 <?php foreach($tasks as $task): ?>

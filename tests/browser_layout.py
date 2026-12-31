@@ -102,7 +102,8 @@ def run_browser_checks(base, cookies, check):
             const hero=document.querySelector('.command-heading');
             const zone=hero?.querySelector('.command-action-zone');
             const links=[...zone?.querySelectorAll('.heading-actions a')||[]];
-            return !!hero?.querySelector('.command-intro h1') && !!zone?.querySelector('.command-action-label') &&
+            return !!hero?.querySelector('.command-intro h1') && zone?.getAttribute('aria-label')==='Quick actions' &&
+                !hero.querySelector('.command-greeting,.command-action-label') &&
                 links.length>=1 && links.every(a=>a.getAttribute('href')?.startsWith('/')) &&
                 getComputedStyle(zone.querySelector('.heading-actions')).display==='flex';
         """)))
@@ -133,8 +134,11 @@ def run_browser_checks(base, cookies, check):
             const tiles=[...row.querySelectorAll('.attention-tile')];
             const top=tiles[0]?.getBoundingClientRect().top;
             return tiles.length===Number(row.dataset.attentionCount)&&tiles.length>0&&
-                tiles.every(tile=>Math.abs(tile.getBoundingClientRect().top-top)<2)&&
-                !document.querySelector('.attention-more')&&document.documentElement.scrollWidth<=innerWidth+2;
+                tiles.every(tile=>Math.abs(tile.getBoundingClientRect().top-top)<2&&tile.getBoundingClientRect().height<=46&&
+                    getComputedStyle(tile).flexDirection==='row'&&!!tile.getAttribute('aria-label'))&&
+                getComputedStyle(row).flexWrap==='nowrap'&&
+                !document.querySelector('.attention-more,.attention-number,.attention-strip .panel-note')&&
+                document.documentElement.scrollWidth<=innerWidth+2;
         """)))
         check("Task navigation groups and dashboard jump links", bool(execute("""
             const groups=[...document.querySelectorAll('#module-navigation [data-nav-section]')].filter(g=>!g.hidden);

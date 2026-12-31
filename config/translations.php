@@ -3,6 +3,16 @@ declare(strict_types=1);
 return array (
   'fa' => 
   array (
+    'Critical labs' => 'نتایج بحرانی',
+    'Other labs' => 'سایر نتایج لابراتوار',
+    'Other lab results awaiting release' => 'سایر نتایج لابراتوار در انتظار تأیید نهایی',
+    'Bed cleaning' => 'پاک‌کاری بستر',
+    'Unpaid bills' => 'فاکتورهای پرداخت‌نشده',
+    'Partial bills' => 'فاکتورهای قسمی پرداخت‌شده',
+    'Purchases' => 'خریداری‌ها',
+    'More' => 'بیشتر',
+    'Not critical (includes unflagged)' => 'بدون علامت بحرانی (شامل بدون علامت)',
+    'Critical (recorded)' => 'بحرانی (ثبت‌شده)',
     'Find a patient' => 'یافتن بیمار',
     'Find an invoice' => 'یافتن فاکتور',
     'Find a payment' => 'یافتن پرداخت',
@@ -594,6 +604,16 @@ return array (
   ),
   'ps' => 
   array (
+    'Critical labs' => 'بحراني پایلې',
+    'Other labs' => 'نورې لابراتواري پایلې',
+    'Other lab results awaiting release' => 'نورې لابراتواري پایلې چې خپرېدو ته منتظرې دي',
+    'Bed cleaning' => 'د بستر پاکول',
+    'Unpaid bills' => 'ناتادیه شوي بلونه',
+    'Partial bills' => 'نیمه تادیه شوي بلونه',
+    'Purchases' => 'پېرودنې',
+    'More' => 'نور',
+    'Not critical (includes unflagged)' => 'بحراني نه دي (بې نښې هم شامل دي)',
+    'Critical (recorded)' => 'بحراني (ثبت شوی)',
     'Find a patient' => 'ناروغ ومومئ',
     'Find an invoice' => 'بل ومومئ',
     'Find a payment' => 'تادیه ومومئ',

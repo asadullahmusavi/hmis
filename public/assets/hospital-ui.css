@@ -827,7 +827,7 @@
 }
 
 
-/* One search boundary and a compact, single-row executive queue strip. */
+/* One search boundary and a compact horizontal queue toolbar. */
 @media screen {
  .hospital-shell.hmis-shell .main :is(.filter-field,.field) .search-input > input:not([type=hidden]),
  .hospital-shell.hmis-shell .main .register-search-main .register-query-field .search-input > input[type=search] {
@@ -858,49 +858,106 @@
  .hospital-shell.hmis-shell .main .register-search-main .register-search-actions .button {
    height:44px;min-height:44px;
  }
+ /* Two concise toolbar rows, rather than a greeting/hero and large tiles.
+    Short visual labels keep the row compact; full descriptions are accessible. */
+ .hospital-shell.hmis-shell .main .command-heading {
+   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+   gap:10px 16px;padding:0;margin:0;
+ }
+ .hospital-shell.hmis-shell .main .command-heading .command-intro {
+   display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px;flex:1 1 220px;
+ }
+ .hospital-shell.hmis-shell .main .command-heading h1 {
+   margin:0;font-size:clamp(22px,2vw,28px);line-height:1.25;font-weight:650;letter-spacing:-.45px;
+ }
+ .hospital-shell .main .command-heading .command-date {
+   color:var(--muted);font-size:12px;white-space:nowrap;line-height:1.4;
+ }
+ .hospital-shell .main .command-action-zone {flex:0 1 auto;min-width:0}
+ .hospital-shell.hmis-shell .main .command-heading .heading-actions {
+   flex-wrap:nowrap;gap:6px;align-items:center;
+ }
+ .hospital-shell.hmis-shell .main .command-action-zone .heading-actions :is(a.button,summary.button) {
+   min-height:38px;height:38px;padding:7px 10px;font-size:12px;white-space:nowrap;flex:0 0 auto;
+ }
+ .hospital-shell .main .command-more-actions {position:relative;flex:0 0 auto}
+ .hospital-shell .main .command-more-actions[open] {flex:0 0 auto;z-index:20}
+ .hospital-shell .main .command-more-links {
+   position:absolute;inset-inline-end:0;inset-block-start:100%;width:min(310px,80vw);
+   display:grid;grid-template-columns:1fr;box-shadow:0 8px 24px #172b3624;
+   max-height:min(50vh,360px);overflow-y:auto;
+ }
  .hospital-shell.hmis-shell .main .command-center .attention-strip {
-   padding:14px;gap:10px;
+   display:flex;align-items:center;flex-wrap:nowrap;gap:10px;padding:9px 10px;
+   background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);
  }
+ .hospital-shell.hmis-shell .main .command-center .attention-strip.attention-clear {
+   background:#f4faf7;border-color:#bfd8cc;
+ }
+ .hospital-shell.hmis-shell .main .attention-strip .attention-strip-heading {
+   flex:0 0 auto;min-width:0;padding:0 8px 0 2px;border-inline-end:1px solid var(--border);
+ }
+ .hospital-shell.hmis-shell .main .attention-strip .attention-strip-title {
+   font-size:13px;white-space:nowrap;line-height:1.3;margin:0;gap:5px;
+ }
+ .hospital-shell .main .attention-strip-title .icon {width:15px;height:15px;flex:0 0 15px}
+ .hospital-shell .main .attention-empty {font-size:13px;color:var(--success-ink);margin:0}
  .hospital-shell.hmis-shell .main .attention-strip .attention-single-row {
-   display:grid;grid-auto-flow:column;grid-template-columns:none;grid-template-rows:minmax(0,1fr);
-   grid-auto-columns:minmax(116px,1fr);align-items:stretch;gap:8px;
-   overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;
-   scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--scroll-track);
-   padding:2px 2px 5px;min-width:0;
+   display:flex;flex:1 1 auto;flex-wrap:nowrap;align-items:center;gap:6px;
+   min-width:0;max-width:100%;width:auto;overflow-x:auto;overflow-y:hidden;
+   overscroll-behavior-inline:contain;scrollbar-width:thin;
+   scrollbar-color:var(--scroll-thumb) var(--scroll-track);padding:2px 2px 4px;
  }
- .hospital-shell.hmis-shell .main .attention-strip .attention-single-row:focus-visible {
-   outline-offset:0;border-radius:8px;
- }
+ .hospital-shell.hmis-shell .main .attention-strip .attention-single-row:focus-visible {outline-offset:0;border-radius:6px}
  .hospital-shell.hmis-shell .main .attention-strip .attention-single-row .attention-tile {
-   display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;
-   min-height:84px;padding:9px 10px;border-radius:9px;
+   display:inline-flex;flex:1 0 auto;flex-direction:row;align-items:center;justify-content:center;
+   min-height:38px;height:38px;padding:6px 8px;gap:6px;white-space:nowrap;
+   background:var(--surface);border:1px solid var(--border);border-radius:7px;box-shadow:none;
  }
- .hospital-shell .main .attention-tile-top {
-   display:flex;align-items:center;gap:6px;min-width:0;
+ .hospital-shell.hmis-shell .main .attention-strip .attention-single-row .attention-tile[data-queue-tone=critical] {
+   background:var(--danger-bg);border-color:#d7a1af;
  }
- .hospital-shell .main .attention-tile-top .attention-icon {
-   width:25px;height:25px;flex:0 0 25px;border-radius:6px;background:#ffffffb0;
+ .hospital-shell.hmis-shell .main .attention-strip .attention-single-row .attention-tile[data-queue-tone=action] {
+   background:var(--surface);border-color:#d4dfe4;
  }
- .hospital-shell .main .attention-tile-top .priority-count {
-   font-size:23px;line-height:1;letter-spacing:-.4px;margin-inline-start:auto;
+ .hospital-shell.hmis-shell .main .attention-strip .attention-single-row .attention-tile:hover {
+   background:var(--primary-light);border-color:var(--primary);
  }
+ .hospital-shell .main .attention-single-row .attention-icon {
+   display:grid;place-items:center;width:16px;height:16px;flex:0 0 16px;
+   border:0;border-radius:0;background:none;color:var(--link-ink);
+ }
+ .hospital-shell .main .attention-single-row .attention-icon .icon {width:15px;height:15px}
+ .hospital-shell .main .attention-single-row [data-queue-tone=critical] .attention-icon {color:var(--danger-ink)}
+ .hospital-shell .main .attention-single-row .attention-tile-copy {flex:0 0 auto}
  .hospital-shell .main .attention-single-row .attention-tile-copy strong {
-   font-size:12px;line-height:1.35;font-weight:600;overflow-wrap:anywhere;
+   font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap;overflow-wrap:normal;
  }
+ .hospital-shell .main .attention-single-row .priority-count {
+   min-width:20px;padding:3px 5px;background:var(--primary-light);color:var(--link-ink);
+   border-radius:4px;text-align:center;line-height:1.15;font-size:12px;font-weight:700;letter-spacing:0;
+ }
+ .hospital-shell .main .attention-single-row [data-queue-tone=critical] .priority-count {background:#f5d9e1;color:var(--danger-ink)}
+ .hospital-shell .main .attention-single-row [data-queue-tone=neutral] .priority-count {background:var(--subtle);color:var(--ink)}
  .hospital-shell .main .attention-single-row .attention-tile:focus-visible {outline-offset:-3px}
- @container(max-width:760px){
-   .hospital-shell.hmis-shell .main .attention-strip .attention-single-row {
-     grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;
-     grid-auto-columns:auto;overflow:visible;padding:0;
-   }
+ @container(max-width:850px){
+   .hospital-shell.hmis-shell .main .command-center .attention-strip {align-items:stretch;flex-wrap:wrap;gap:6px}
+   .hospital-shell.hmis-shell .main .attention-strip .attention-strip-heading {flex:1 1 100%;border:0;padding:2px}
+   .hospital-shell.hmis-shell .main .attention-strip .attention-single-row {flex-basis:100%}
  }
  @media(max-width:760px){
    .hospital-shell.hmis-shell .main .register-search-main .register-query-field .search-input > input[type=search]{font-size:16px}
-   .hospital-shell.hmis-shell .main .attention-strip .attention-single-row{gap:7px}
-   .hospital-shell.hmis-shell .main .attention-strip .attention-single-row .attention-tile{min-height:76px;padding:9px}
+   .hospital-shell.hmis-shell .main .command-heading {align-items:flex-start}
+   .hospital-shell.hmis-shell .main .command-heading .command-intro {flex-basis:100%}
+   .hospital-shell .main .command-action-zone {flex:1 1 100%}
+   /* The primary actions stay in one row; the overflow menu opens below. */
+   .hospital-shell.hmis-shell .main .command-heading .heading-actions {flex-wrap:wrap}
+   .hospital-shell.hmis-shell .main .command-action-zone .heading-actions :is(a.button,summary.button) {min-height:44px;height:auto}
+   .hospital-shell.hmis-shell .main .command-center .attention-strip {padding:8px}
+   .hospital-shell.hmis-shell .main .attention-strip .attention-single-row .attention-tile {min-height:44px;height:44px}
  }
- @media(max-width:350px){
-   .hospital-shell.hmis-shell .main .attention-strip .attention-single-row{grid-template-columns:minmax(0,1fr)}
+ @media(pointer:coarse){
+   .hospital-shell.hmis-shell .main .attention-strip .attention-single-row .attention-tile {min-height:44px;height:44px}
  }
  @media(forced-colors:active){
    .hospital-shell.hmis-shell .main .register-search-main .register-query-field .search-input:focus-within{outline:2px solid Highlight;outline-offset:2px}

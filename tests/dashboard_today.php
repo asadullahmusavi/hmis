@@ -31,6 +31,9 @@ try {
     dailyCheck($data['appointments']['total']===18&&$data['appointments']['arrived']===6,'Today appointment totals');
     dailyCheck($data['capacity']['occupied']===8&&$data['capacity']['available']===7&&$data['capacity']['cleaning']===3,'Actual bed capacity counts');
     dailyCheck(count($data['attention'])>=7&&$data['attention'][0]['tone']==='critical','Priority queues populated and recorded critical flag first');
+    $queues=array_column($data['attention'],'count','url');
+    dailyCheck(($queues['/modules/labs?status=resulted&flag=critical']??0)===1&&($queues['/modules/labs?status=resulted&flag=other']??0)===2&&
+        !isset($queues['/modules/labs?status=resulted']),'Critical and other lab release queues are disjoint');
     dailyCheck(DashboardTodaySeeder::run()['already_seeded']===true&&(int)$db->value('SELECT COUNT(*) FROM invoices')===12,'Same-day rerun creates no duplicates');
     $db->update('patients',$existing,['is_demo'=>0]);
     $blocked=false;try{DashboardTodaySeeder::run();}catch(RuntimeException $e){$blocked=str_contains($e->getMessage(),'Non-demo patients');}

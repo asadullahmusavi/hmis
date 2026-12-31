@@ -81,32 +81,34 @@ final class CommandCenterService
         $attention=[];
         if(Auth::can('labs.view')){
             $critical=(int)$this->db->value("SELECT COUNT(*) FROM lab_orders WHERE status='resulted' AND result_flag='critical'");
-            if($critical>0)$attention[]=['label'=>'Critical-flagged results awaiting release','count'=>$critical,'icon'=>'alert','url'=>'/modules/labs?status=resulted&flag=critical','tone'=>'critical'];
+            if($critical>0)$attention[]=['label'=>'Critical-flagged results awaiting release','short'=>'Critical labs','count'=>$critical,'icon'=>'alert','url'=>'/modules/labs?status=resulted&flag=critical','tone'=>'critical'];
         }
         if($appointments!==null&&$appointments['arrived']>0)
-            $attention[]=['label'=>'Arrived today','count'=>$appointments['arrived'],'icon'=>'clock','url'=>'/modules/appointments?today=1&status=arrived','tone'=>'action'];
+            $attention[]=['label'=>'Arrived today','short'=>'Arrived','count'=>$appointments['arrived'],'icon'=>'clock','url'=>'/modules/appointments?today=1&status=arrived','tone'=>'action'];
         $queues=[
-            ['labs','resulted','Results awaiting release','lab'],
-            ['radiology','resulted','Imaging reports awaiting release','scan'],
-            ['prescriptions','prescribed','Prescriptions to dispense','pill'],
+            ['labs','resulted','Other lab results awaiting release','lab','Other labs'],
+            ['radiology','resulted','Imaging reports awaiting release','scan','Imaging'],
+            ['prescriptions','prescribed','Prescriptions to dispense','pill','Prescriptions'],
         ];
         $tables=['labs'=>'lab_orders','radiology'=>'radiology_orders','prescriptions'=>'prescriptions'];
-        foreach($queues as [$module,$status,$label,$icon]){
+        foreach($queues as [$module,$status,$label,$icon,$short]){
             if(!Auth::can($module.'.view'))continue;
-            $count=(int)$this->db->value('SELECT COUNT(*) FROM '.$tables[$module].' WHERE status=?',[$status]);
-            if($count>0)$attention[]=['label'=>$label,'count'=>$count,'icon'=>$icon,'url'=>'/modules/'.$module.'?status='.$status,'tone'=>'action'];
+            // Critical flagged results are a separate, disjoint release queue.
+            $otherLab=$module==='labs';
+            $count=(int)$this->db->value('SELECT COUNT(*) FROM '.$tables[$module].' WHERE status=?'.($otherLab?" AND (result_flag IS NULL OR result_flag<>'critical')":''),[$status]);
+            if($count>0)$attention[]=['label'=>$label,'short'=>$short,'count'=>$count,'icon'=>$icon,'url'=>'/modules/'.$module.'?status='.$status.($otherLab?'&flag=other':''),'tone'=>'action'];
         }
         if($capacity!==null&&$capacity['cleaning']>0)
-            $attention[]=['label'=>'Beds awaiting cleaning','count'=>$capacity['cleaning'],'icon'=>'bed','url'=>'/bed-board?state=cleaning','tone'=>'action'];
+            $attention[]=['label'=>'Beds awaiting cleaning','short'=>'Bed cleaning','count'=>$capacity['cleaning'],'icon'=>'bed','url'=>'/bed-board?state=cleaning','tone'=>'action'];
         if(Auth::can('invoices.view')){
             foreach(['unpaid'=>'Unpaid invoices','partial'=>'Partially paid invoices'] as $status=>$label){
                 $count=(int)$this->db->value('SELECT COUNT(*) FROM invoices WHERE status=? AND total_minor>paid_minor',[$status]);
-                if($count>0)$attention[]=['label'=>$label,'count'=>$count,'icon'=>'wallet','url'=>'/modules/invoices?status='.$status,'tone'=>'neutral'];
+                if($count>0)$attention[]=['label'=>$label,'short'=>$status==='unpaid'?'Unpaid bills':'Partial bills','count'=>$count,'icon'=>'wallet','url'=>'/modules/invoices?status='.$status,'tone'=>'neutral'];
             }
         }
         if(Auth::can('purchases.view')){
             $count=(int)$this->db->value("SELECT COUNT(*) FROM purchases WHERE status='draft'");
-            if($count>0)$attention[]=['label'=>'Purchase orders to approve','count'=>$count,'icon'=>'box','url'=>'/modules/purchases?status=draft','tone'=>'neutral'];
+            if($count>0)$attention[]=['label'=>'Purchase orders to approve','short'=>'Purchases','count'=>$count,'icon'=>'box','url'=>'/modules/purchases?status=draft','tone'=>'neutral'];
         }
 
         $activity=[];

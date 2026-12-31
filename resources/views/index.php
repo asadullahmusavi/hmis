@@ -29,7 +29,7 @@ foreach(['department_id'=>'Department','priority'=>'Priority','day'=>'Order date
     if($filterKey==='department_id')foreach($staffOverview['departments']??[] as $department){
         if((string)$department['id']===(string)$filterValue){$filterValue=$department['name'];break;}
     }
-    $filterChips[$filterKey]=t($filterLabel).': '.($filterKey==='department_id'?$filterValue:t(ucwords(str_replace('_',' ',$filterValue))));
+    $filterChips[$filterKey]=t($filterLabel).': '.($filterKey==='department_id'?$filterValue:($filterKey==='flag'&&$filterValue==='other'?t('Not critical (includes unflagged)'):t(ucwords(str_replace('_',' ',$filterValue)))));
 }
 $printKind=match($key){'invoices'=>'invoice','payments'=>'receipt','prescriptions'=>'prescription','labs'=>'lab','radiology'=>'imaging','admissions'=>'admission','patients'=>'patient','vitals'=>'vitals','encounters'=>'encounter',default=>null};
 $searchLabel=match($key){
@@ -160,7 +160,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
             <?php if($diagnostics!==null): ?>
                 <div class="filter-field"><label for="diagnostic-priority">Priority</label><select id="diagnostic-priority" name="priority"><option value="">All priorities</option><?php foreach(['routine','urgent'] as $p): ?><option value="<?=$p?>" <?=($sectionFilters['priority']??'')===$p?'selected':''?>><?=e(ucfirst($p))?></option><?php endforeach; ?></select></div>
                 <div class="filter-field"><label for="diagnostic-day">Order date</label><select id="diagnostic-day" name="day"><option value="">All dates</option><option value="today" <?=($sectionFilters['day']??'')==='today'?'selected':''?>>Today (Kabul)</option></select></div>
-                <?php if($key==='labs'): ?><div class="filter-field"><label for="diagnostic-flag">Result flag</label><select id="diagnostic-flag" name="flag"><option value="">All flags</option><option value="critical" <?=($sectionFilters['flag']??'')==='critical'?'selected':''?>>Critical (recorded)</option></select></div><?php endif; ?>
+                <?php if($key==='labs'): ?><div class="filter-field"><label for="diagnostic-flag">Result flag</label><select id="diagnostic-flag" name="flag"><option value="">All flags</option><option value="critical" <?=($sectionFilters['flag']??'')==='critical'?'selected':''?>><?=e(t('Critical (recorded)'))?></option><option value="other" <?=($sectionFilters['flag']??'')==='other'?'selected':''?>><?=e(t('Not critical (includes unflagged)'))?></option></select></div><?php endif; ?>
             <?php endif; ?>
             <?php if($key==='appointments'): ?>
                 <div class="filter-field"><label for="date-filter"><?=e(t('Date'))?></label>

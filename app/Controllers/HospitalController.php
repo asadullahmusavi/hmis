@@ -53,7 +53,11 @@ final class HospitalController {
             if(($_GET['day']??'')==='today'){
                 $where[]='created_at>=? AND created_at<?';$params[]=date('Y-m-d');$params[]=date('Y-m-d',strtotime('+1 day'));$sectionFilters['day']='today';
             }
-            if($key==='labs'&&($_GET['flag']??'')==='critical'){$where[]="result_flag='critical'";$sectionFilters['flag']='critical';}
+            if($key==='labs'){
+                $flag=$_GET['flag']??'';
+                if($flag==='critical'){$where[]="result_flag='critical'";$sectionFilters['flag']='critical';}
+                elseif($flag==='other'){$where[]="(result_flag IS NULL OR result_flag<>'critical')";$sectionFilters['flag']='other';}
+            }
         }
 
         if(in_array($key,['invoices','payments'],true)){

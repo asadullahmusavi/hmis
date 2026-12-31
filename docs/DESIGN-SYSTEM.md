@@ -140,3 +140,16 @@ requires --apply, local/testing mode, DEMO_MODE=true and no non-demo
 patients; it never runs migrations, resets records or posts finance journals.
 An atomic transaction and unique dated department marker prevent duplicate
 batches. Existing source records and administrator credentials are unchanged.
+
+## Minimal dashboard toolbar
+
+The greeting, repeated workspace caption, separate Quick actions label,
+queue-count badge and explanatory duplicate-count note were removed from
+the visible header. The current snapshot date/time is compact. The
+role-scoped primary actions and More menu remain accessible. Every
+nonempty attention queue uses a short, single-line button (icon, label,
+count), with full accessible descriptions. The buttons never wrap;
+narrow containers scroll horizontally within the strip. Critical lab
+results and other results awaiting release now use disjoint filters,
+including unflagged results in the latter. Recorded flag semantics and
+permissions are unchanged. No seed, migration or database change.
