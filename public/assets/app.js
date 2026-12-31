@@ -5,35 +5,31 @@
   const drawer = document.getElementById('sidebar');
   const shell = document.querySelector('.app-shell');
   const close = document.querySelector('[data-drawer-close]');
-  // All viewports use the complete module drawer; primary tabs remain native links.
-  let returnFocus = null;
-  if (toggle && drawer) toggle.hidden = false;
-  const setSidebar = (open, restore = false) => {
-    if (!drawer || !shell) return;
-    if (open && !document.body.classList.contains('sidebar-open')) returnFocus = document.activeElement;
-    document.body.classList.toggle('sidebar-open', open);
-    toggle?.setAttribute('aria-expanded', String(open));
-    if (backdrop) backdrop.hidden = !open;
-    drawer.inert = !open;
-    shell.inert = open;
-    if (open) {
-      drawer.setAttribute('role', 'dialog');
-      drawer.setAttribute('aria-modal', 'true');
-      close?.focus({preventScroll:true});
-    } else {
-      drawer.removeAttribute('role');
-      drawer.removeAttribute('aria-modal');
-      if (restore) {
-        const target = returnFocus instanceof HTMLElement && returnFocus.isConnected && returnFocus.getClientRects().length && !drawer.contains(returnFocus) && returnFocus !== document.body ? returnFocus : toggle;
-        target?.focus({preventScroll:true});
-      }
-      returnFocus = null;
+  // Persistent department navigation on workstations; modal drawer only
+  // on small viewports. No hidden desktop navigation or competing focus traps.
+  const mobile=window.matchMedia('(max-width: 960px)');
+  const skip=document.querySelector('.skip-link');
+  let returnFocus=null;
+  const setSidebar=(open,restore=false)=>{
+    if(!drawer||!shell)return;
+    open=Boolean(open&&mobile.matches);
+    if(open&&!document.body.classList.contains('sidebar-open'))returnFocus=document.activeElement;
+    document.body.classList.toggle('sidebar-open',open);
+    if(toggle){toggle.hidden=!mobile.matches;toggle.setAttribute('aria-expanded',String(open));}
+    if(backdrop)backdrop.hidden=!open;
+    drawer.inert=mobile.matches&&!open;shell.inert=open;if(skip)skip.inert=open;
+    if(open){drawer.setAttribute('role','dialog');drawer.setAttribute('aria-modal','true');close?.focus({preventScroll:true});}
+    else {
+      drawer.removeAttribute('role');drawer.removeAttribute('aria-modal');
+      if(restore&&mobile.matches)(returnFocus instanceof HTMLElement&&returnFocus.isConnected&&returnFocus.getClientRects().length?returnFocus:toggle)?.focus({preventScroll:true});
+      returnFocus=null;
     }
   };
-  toggle?.addEventListener('click', () => { if(!document.body.classList.contains('sidebar-open')) toggle.focus({preventScroll:true}); setSidebar(!document.body.classList.contains('sidebar-open'), true); });
-  backdrop?.addEventListener('click', () => setSidebar(false, true));
-  close?.addEventListener('click', () => setSidebar(false, true));
-  window.addEventListener('pageshow', event => { if (event.persisted) setSidebar(false); });
+  toggle?.addEventListener('click',()=>{toggle.focus({preventScroll:true});setSidebar(!document.body.classList.contains('sidebar-open'),true);});
+  backdrop?.addEventListener('click',()=>setSidebar(false,true));
+  close?.addEventListener('click',()=>setSidebar(false,true));
+  mobile.addEventListener('change',()=>setSidebar(false));
+  window.addEventListener('pageshow',event=>{if(event.persisted)setSidebar(false);});
   setSidebar(false);
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || !document.body.classList.contains('sidebar-open')) return;

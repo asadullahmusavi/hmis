@@ -5,7 +5,7 @@
     if (!nav) return;
     const search = document.getElementById('module-finder');
     const groups = [...nav.querySelectorAll('details[data-nav-group]')];
-    const mobile = window.matchMedia('(max-width: 760px)');
+    const mobile = window.matchMedia('(max-width: 960px)');
     const key = 'sehat-sidebar-display-v1';
     let filtering = false, signingOut = false, memory = {};
     const read = () => {
@@ -20,7 +20,7 @@
     };
     const mode = () => mobile.matches ? 'mobile' : 'desktop';
     const save = () => {
-        if (filtering || signingOut || nav.clientHeight <= 0 || !document.body.classList.contains('sidebar-open')) return;
+        if (filtering || signingOut || nav.clientHeight <= 0 || (mobile.matches && !document.body.classList.contains('sidebar-open'))) return;
         const state = read();
         state[mode()] = {scroll: Math.max(0, nav.scrollTop),
             open: groups.filter(group => group.open).map(group => group.dataset.navGroup)};
@@ -39,7 +39,7 @@
         else if (row.bottom > bottom) nav.scrollTop += row.bottom - bottom;
     };
     const restore = () => {
-        if (filtering || nav.clientHeight <= 0 || !document.body.classList.contains('sidebar-open')) return;
+        if (filtering || nav.clientHeight <= 0 || (mobile.matches && !document.body.classList.contains('sidebar-open'))) return;
         const stored = read()[mode()];
         if (stored && Array.isArray(stored.open)) {
             const opened = new Set(stored.open.filter(value => typeof value === 'string'));
@@ -50,7 +50,7 @@
         if (stored && Number.isFinite(stored.scroll)) {
             nav.scrollTop = Math.min(Math.max(0, stored.scroll), Math.max(0, nav.scrollHeight - nav.clientHeight));
         }
-        if (!stored || !Number.isFinite(stored.scroll)) revealCurrent();
+        revealCurrent();
     };
     restore();
     nav.addEventListener('scroll', save, {passive: true});

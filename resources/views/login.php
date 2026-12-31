@@ -3,15 +3,14 @@
         <a class="brand" href="/login"><span class="brand-symbol"><?=icon('cross')?></span><span>sehat<span class="brand-sub">HMIS</span></span></a>
         <div class="login-copy">
             <span class="eyebrow"><?=e(t('HOSPITAL WORKSPACE'))?></span>
-            <h1>One workspace.<br>Every care team.</h1>
-            <p>Manage patient records, hospital capacity and daily operations in a connected, role-based workspace.</p>
+            <h1><?=e(t('Hospital information management'))?></h1>
+            <p><?=e(t('Patient registration, clinical records, diagnostic services and hospital operations.'))?></p>
             <div class="login-feature-grid">
             <div class="login-feature"><?=icon('patients')?><span>Patient records and daily care workflows</span></div>
             <div class="login-feature"><?=icon('bed')?><span>Ward capacity and bed management</span></div>
             <div class="login-feature"><?=icon('shield')?><span>Role-based access and recorded activity</span></div>
             </div>
         </div>
-        <img class="reference-login-art" src="/assets/care-anatomy.svg?v=2" width="480" height="620" alt="" aria-hidden="true">
         <p class="login-disclaimer">Evaluation release. Clinical validation and production hardening are required before use with real patients.</p>
     </section>
     <section class="login-card" aria-labelledby="login-title">

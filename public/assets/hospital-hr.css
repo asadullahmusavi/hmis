@@ -1,0 +1,40 @@
+/* hr module layout and semantic data graphics. Uses the shared hospital design tokens. */
+.hr-tabs,.hr-actions,.hr-pagination{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;}
+.hr-tabs{margin:0 0 1rem;}
+.hr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin:0 0 1rem;}
+.hr-stat{padding:1rem;display:grid;gap:.4rem;}
+.hr-stat span{font-size:.8rem;color:var(--ink);}
+.hr-stat strong{font-size:1.8rem;line-height:1.2;font-variant-numeric:tabular-nums;}
+.hr-panel{margin:0 0 1rem;padding:1rem;min-width:0;scroll-margin-top:5rem;}
+.hr-panel .panel-heading{padding:0 0 1rem;gap:.75rem;flex-wrap:wrap;}
+.hr-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.75rem;}
+.hr-flow-card{display:grid;gap:.6rem;padding:1rem;border:1px solid var(--border,var(--border));border-radius:var(--radius);color:inherit;text-decoration:none;}
+.hr-flow-card:hover,.hr-flow-card:focus-visible{border-color:var(--border);}
+.hr-flow-card span{font-size:.85rem;}
+.hr-filter,.hr-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:end;margin-bottom:1rem;}
+.hr-filter{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));}
+.hr-form label,.hr-filter label,.hr-inline label{display:grid;gap:.35rem;font-weight:600;font-size:.85rem;min-width:0;}
+.hr-form input,.hr-form select,.hr-form textarea,.hr-filter input,.hr-filter select,.hr-inline input:not([type=checkbox]){width:100%;min-width:0;min-height:40px;padding:.55rem;border:1px solid var(--border,var(--border));border-radius:var(--radius);background:var(--surface);color:inherit;font:inherit;}
+.hr-wide{grid-column:1/-1;}
+.hr-readonly{padding:.65rem;background:var(--surface);border-radius:var(--radius);}
+.hr-table{overflow:auto;max-width:100%;overscroll-behavior-inline:contain;}
+.hr-table table{width:100%;border-collapse:collapse;}
+.hr-table th,.hr-table td{padding:.8rem .65rem;text-align:start;vertical-align:top;border-bottom:1px solid var(--border,var(--border));min-width:110px;overflow-wrap:anywhere;}
+.hr-table th{font-size:.78rem;white-space:nowrap;}
+.hr-table td small{display:block;font-size:.76rem;color:var(--muted);margin-top:.35rem;}
+.hr-table details{margin-top:.5rem;}
+.hr-table summary{cursor:pointer;font-weight:600;font-size:.8rem;}
+.hr-inline{display:grid;gap:.5rem;min-width:170px;margin:.65rem 0;}
+.hr-inline .hr-check{display:flex;align-items:center;gap:.4rem;}
+.hr-check input{width:auto;flex:none;}
+.hr-pagination{justify-content:space-between;padding-top:1rem;font-size:.85rem;}
+.hr-summary{padding:.8rem;background:var(--surface);border-radius:var(--radius);}
+.hr-form :focus-visible,.hr-filter :focus-visible,.hr-inline :focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+@media(max-width:650px){
+.hr-form{grid-template-columns:1fr;}
+.hr-tabs .button{flex:1 1 42%;}
+.hr-filter{grid-template-columns:1fr;}
+.hr-panel{padding:.75rem;}
+.hr-stat{padding:.75rem;}
+.hr-stat strong{font-size:1.4rem;}
+}

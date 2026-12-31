@@ -3,6 +3,13 @@ declare(strict_types=1);
 return array (
   'fa' => 
   array (
+    'Display preferences' => 'تنظیمات نمایش',
+    'Adjust readability and scrolling without changing clinical status colors.' => 'خوانایی و پیمایش را بدون تغییر رنگ وضعیت‌های کلینیکی تنظیم کنید.',
+    'Browser storage is unavailable.' => 'ذخیره‌سازی مرورگر در دسترس نیست.',
+    'Hospital information management' => 'مدیریت معلومات شفاخانه',
+    'Patient registration, clinical records, diagnostic services and hospital operations.' => 'ثبت بیماران، دوسیه‌های کلینیکی، خدمات تشخیصیه و امور شفاخانه.',
+    'Observation trends' => 'روند مشاهدات',
+    'Sex' => 'جنس',
     'CMYK Professional' => 'CMYK حرفه‌ای',
     'Violet Analytics' => 'تحلیل بنفش',
     'Calm clinical blue and mint on crisp white surfaces.' => 'آبی و سبز نعنایی کلینیکی بر سطوح سفید و واضح.',
@@ -506,6 +513,13 @@ return array (
   ),
   'ps' => 
   array (
+    'Display preferences' => 'د ښودنې تنظیمات',
+    'Adjust readability and scrolling without changing clinical status colors.' => 'لوست او سکرول د کلینیکي حالتونو د رنګونو له بدلولو پرته تنظیم کړئ.',
+    'Browser storage is unavailable.' => 'د براوزر زېرمه نشته.',
+    'Hospital information management' => 'د روغتون د معلوماتو مدیریت',
+    'Patient registration, clinical records, diagnostic services and hospital operations.' => 'د ناروغانو ثبت، کلینیکي ریکارډونه، تشخیصي خدمتونه او د روغتون چارې.',
+    'Observation trends' => 'د مشاهداتو بهیر',
+    'Sex' => 'جنس',
     'CMYK Professional' => 'مسلکي CMYK',
     'Violet Analytics' => 'بنفشي تحلیل',
     'Calm clinical blue and mint on crisp white surfaces.' => 'کلینیکي آبي او نعنایي رنګ پر روښانه سپینو سطحو.',

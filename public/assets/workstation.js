@@ -59,14 +59,14 @@
         };
         const densityButtons = [...dialog.querySelectorAll('[data-workspace-density]')];
         const updateDensity = () => {
-            const safe = window.SehatAppearance?.get('density') === 'compact' ? 'compact' : 'comfortable';
+            const safe = window.SehatDisplay?.get('density') === 'compact' ? 'compact' : 'comfortable';
             body.dataset.workspaceDensity = safe;
             densityButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.workspaceDensity === safe)));
         };
-        document.addEventListener('sehat:appearancechange',updateDensity);
+        document.addEventListener('sehat:displaychange',updateDensity);
         updateDensity();
         densityButtons.forEach(button => button.addEventListener('click', () => {
-            window.SehatAppearance?.set('density',button.dataset.workspaceDensity);
+            window.SehatDisplay?.set('density',button.dataset.workspaceDensity);
             updateDensity();
         }));
         let returnFocus = null;

@@ -148,7 +148,7 @@ $db->insert('suppliers',['name'=>'Synthetic supplier','status'=>'active','create
                     code,csv,headers,_=auditor.request(url+"&export=csv")
                     check("CSV "+key,code==200 and "text/csv" in headers.get("Content-Type","") and "AFN" in csv)
                 check("Clinical role cannot export finance",doctor.request("/accounting/reports/trial-balance?export=csv")[0]==403)
-                check("Finance stylesheet served",admin.request("/assets/finance.css")[0]==200)
+                check("Finance stylesheet served",admin.request("/assets/hospital-finance.css")[0]==200)
                 check("Finance JS served",admin.request("/assets/finance.js")[0]==200)
                 check("Unknown finance route rejected",admin.request("/accounting/no-such-page")[0]==404)
                 log.flush()

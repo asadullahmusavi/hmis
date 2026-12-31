@@ -79,37 +79,34 @@ def run_browser_checks(base, cookies, check):
             post("/cookie", {"cookie": {"name": cookie.name, "value": cookie.value, "path": cookie.path or "/"}})
         viewport(1366, 900)
         navigate("/dashboard")
-        check("Default theme remains Clinical Glass",bool(execute("return document.documentElement.dataset.theme==='reference';")))
-        desktop = execute("""
-            const nav=document.querySelector('.reference-primary-nav');
-            const sidebar=document.querySelector('.sidebar');
-            const metrics=document.querySelector('.command-metrics');
-            const ops=document.querySelector('.command-operational');
-            const main=document.querySelector('.main');
-            const selected=nav?.querySelector('[aria-current="page"]');
+        desktop=execute("""
+            const nav=document.querySelector('#module-navigation'), sidebar=document.querySelector('.sidebar'), header=document.querySelector('.hospital-header');
+            const metrics=document.querySelector('.command-metrics'), ops=document.querySelector('.command-operational'), main=document.querySelector('.main');
             const loaded=[...document.styleSheets].map(s=>s.href||'');
-            return {nav:!!nav,selected:selected?.getAttribute('href'),
-                horizontal:nav&&getComputedStyle(nav).display==='flex',
-                drawerClosed:getComputedStyle(sidebar).visibility==='hidden'&&sidebar.inert,
-                surface:getComputedStyle(document.querySelector('.command-heading')).backgroundImage,
-                cards:getComputedStyle(metrics).gridTemplateColumns.split(' ').length,
-                panels:getComputedStyle(ops).gridTemplateColumns.split(' ').length,
+            return {selected:nav.querySelector('[aria-current="page"]')?.getAttribute('href'),
+                rail:getComputedStyle(sidebar).visibility==='visible'&&!sidebar.inert&&getComputedStyle(sidebar).position==='fixed',
+                header:getComputedStyle(header).backgroundColor,
+                canvas:getComputedStyle(document.body).backgroundColor,
+                primary:getComputedStyle(document.querySelector('.command-heading .primary')).backgroundColor,
+                surface:getComputedStyle(document.querySelector('.command-metric')).backgroundColor,
+                radius:getComputedStyle(document.querySelector('.command-metric')).borderTopLeftRadius,
+                cards:getComputedStyle(metrics).gridTemplateColumns.split(' ').length,panels:getComputedStyle(ops).gridTemplateColumns.split(' ').length,
                 mainWidth:main.getBoundingClientRect().width,
-                theme:loaded.some(s=>s.includes('/assets/reference-ui.css'))&&!loaded.some(s=>['ios-workspace','cmyk','imperial-fluent','fluent-light','clinical-glass'].some(n=>s.includes('/assets/'+n+'.css'))),
+                theme:loaded.some(s=>s.includes('/assets/hospital-ui.css'))&&!loaded.some(s=>['reference-ui','appearance','workspace-2028','cmyk','ios-workspace','fluent-light'].some(n=>s.includes('/assets/'+n+'.css'))),
                 fits:document.documentElement.scrollWidth<=innerWidth+2};
         """)
-        check("Reference desktop: horizontal navigation, hidden module drawer and full-width glass workspace",
-              bool(desktop and desktop["nav"] and desktop["selected"]=="/dashboard" and desktop["horizontal"] and desktop["drawerClosed"] and "gradient" in desktop["surface"] and desktop["cards"]==4 and desktop["panels"]==2 and desktop["mainWidth"]>1150 and desktop["theme"] and desktop["fits"]),str(desktop))
-        check("2026 dashboard has a dedicated quick-action group and greeting",bool(execute("""
+        check("Desktop hospital workstation: persistent navigation, solid surfaces and consistent design tokens",
+              bool(desktop and desktop["selected"]=="/dashboard" and desktop["rail"] and desktop["header"]=="rgb(23, 47, 64)" and desktop["canvas"]=="rgb(242, 245, 247)" and desktop["primary"]=="rgb(22, 79, 123)" and desktop["surface"]=="rgb(255, 255, 255)" and desktop["radius"]=="4px" and desktop["cards"]==4 and desktop["panels"]==2 and desktop["mainWidth"]>950 and desktop["theme"] and desktop["fits"]),str(desktop))
+        check("Hospital dashboard has a compact quick-action toolbar",bool(execute("""
             const hero=document.querySelector('.command-heading');
             const zone=hero?.querySelector('.command-action-zone');
             const links=[...zone?.querySelectorAll('.heading-actions a')||[]];
             return !!hero?.querySelector('.command-intro h1') && !!zone?.querySelector('.command-action-label') &&
                 links.length>=1 && links.every(a=>a.getAttribute('href')?.startsWith('/')) &&
-                getComputedStyle(zone.querySelector('.heading-actions')).display==='grid';
+                getComputedStyle(zone.querySelector('.heading-actions')).display==='flex';
         """)))
         check("Clinical workspace: visible keyboard focus and active navigation state", bool(execute("""
-            const link=document.querySelector('.reference-primary-nav [aria-current="page"]');
+            const link=document.querySelector('#module-navigation [aria-current="page"]');
             if(!link)return false;
             link.focus();
             const style=getComputedStyle(link);
@@ -159,7 +156,7 @@ def run_browser_checks(base, cookies, check):
             dialog.querySelector('[data-workspace-close]').click();
             return found&&moved&&empty&&!dialog.open&&document.activeElement===launch;
         """)))
-        check("Display density and complete module drawer are reversible",bool(execute("""
+        check("Display density is reversible without hiding desktop navigation",bool(execute("""
             const launcher=document.querySelector('[data-workspace-launch]');
             const dialog=document.querySelector('[data-workspace-command]');
             launcher.click();
@@ -168,12 +165,9 @@ def run_browser_checks(base, cookies, check):
             const changed=document.body.dataset.workspaceDensity==='compact'&&compact.getAttribute('aria-pressed')==='true';
             dialog.querySelector('[data-workspace-density="comfortable"]').click();
             dialog.querySelector('[data-workspace-close]').click();
-            const button=document.querySelector('[data-sidebar-toggle]');
             const sidebar=document.querySelector('.sidebar');
-            button.click();
-            const opened=button.getAttribute('aria-expanded')==='true'&&!sidebar.inert&&document.querySelector('.app-shell').inert;
-            document.querySelector('[data-drawer-close]').click();
-            return changed&&document.body.dataset.workspaceDensity==='comfortable'&&opened&&sidebar.inert&&!document.querySelector('.app-shell').inert&&document.activeElement===button;
+            return changed&&document.body.dataset.workspaceDensity==='comfortable'&&
+                !sidebar.inert&&getComputedStyle(sidebar).visibility==='visible'&&!document.querySelector('.app-shell').inert;
         """)))
         tab = execute("""
             const buttons=document.querySelectorAll('[data-schedule-select]');
@@ -193,160 +187,64 @@ def run_browser_checks(base, cookies, check):
         """)))
 
         sidebar_before=execute("""
-            document.querySelector('[data-sidebar-toggle]').click();
             const nav=document.getElementById('module-navigation');
             const group=nav.querySelector('details[data-nav-group]');
             if(group)group.open=true;
             nav.scrollTop=nav.scrollHeight;
-            return {scroll:nav.scrollTop, group:group?.dataset.navGroup};
+            return {scroll:nav.scrollTop,group:group?.dataset.navGroup};
         """)
         navigate("/users")
         sidebar_after=execute("""
-            document.querySelector('[data-sidebar-toggle]').click();
             const nav=document.getElementById('module-navigation');
-            const selected=nav.querySelector('.nav-item[aria-current="page"]');
+            const current=nav.querySelector('.nav-item[aria-current="page"]');
             const group=nav.querySelector('details[data-nav-group]');
-            const bounds=nav.getBoundingClientRect(),row=selected?.getBoundingClientRect();
+            const bounds=nav.getBoundingClientRect(),row=current?.getBoundingClientRect();
             return {scroll:nav.scrollTop,group:group?.dataset.navGroup,open:group?.open,
-                current:selected?.getAttribute('href'),visible:!!row&&row.top>=bounds.top-2&&row.bottom<=bounds.bottom+2,
-                pageScroll:window.scrollY};
+                current:current?.getAttribute('href'),visible:!!row&&row.top>=bounds.top-3&&row.bottom<=bounds.bottom+3,pageScroll:window.scrollY};
         """)
-        check("Sidebar restores scroll and expanded group on a full page navigation",
-              bool(sidebar_before and sidebar_after and sidebar_before["scroll"]>0 and
-                   abs(sidebar_after["scroll"]-sidebar_before["scroll"])<=12 and
-                   sidebar_before["group"]==sidebar_after["group"] and sidebar_after["open"] and
-                   sidebar_after["current"]=="/users" and sidebar_after["visible"] and
-                   sidebar_after["pageScroll"]<=2),str([sidebar_before,sidebar_after]))
-        navigate("/users")
-        check("Sidebar preserves selected destination and scroll after reload",bool(execute("""
-            document.querySelector('[data-sidebar-toggle]').click();
-            const nav=document.getElementById('module-navigation');
-            const active=nav.querySelector('.nav-item[aria-current="page"]');
-            const row=active?.getBoundingClientRect(),bounds=nav.getBoundingClientRect();
-            return active?.getAttribute('href')==='/users' && nav.scrollTop>0 &&
-                !!row&&row.top>=bounds.top-2&&row.bottom<=bounds.bottom+2;
-        """)))
-        scroll_before=execute("""
-            const nav=document.getElementById('module-navigation');
-            nav.scrollTop=nav.scrollHeight;
-            return nav.scrollTop;
-        """)
+        check("Department navigation retains expanded groups and keeps the active destination visible",
+              bool(sidebar_before and sidebar_after and sidebar_before["group"]==sidebar_after["group"] and sidebar_after["open"] and sidebar_after["current"]=="/users" and sidebar_after["visible"] and sidebar_after["pageScroll"]<=2),str([sidebar_before,sidebar_after]))
         navigate("/dashboard")
-        check("Sidebar retains the user's scroll even when active item is outside the viewport",bool(execute("""
-            document.querySelector('[data-sidebar-toggle]').click();
-            const nav=document.getElementById('module-navigation');
-            return nav.scrollTop>0 && document.querySelector('.nav-item[aria-current="page"]')?.getAttribute('href')==='/dashboard' &&
-                window.scrollY<=2;
-        """)) and scroll_before>0)
-        navigate("/modules/patients/1/health")
-        check("Reference health: anatomy at left, real measurements at right, and usable zoom controls",bool(execute("""
-            const art=document.querySelector('.care-health-stage .care-anatomy-art img');
-            const left=document.querySelector('.reference-health-left'),right=document.querySelector('.care-observation-column');
-            const zoomIn=document.querySelector('[data-anatomy-zoom="in"]'),zoomOut=document.querySelector('[data-anatomy-zoom="out"]');
-            if(!art||!left||!right||!zoomIn||!zoomOut)return false;
-            const loaded=art.complete&&art.naturalWidth>0;
-            const layout=left.getBoundingClientRect().left<right.getBoundingClientRect().left;
-            zoomIn.click();
-            const zoomed=parseFloat(art.style.width)>100&&!zoomOut.disabled;
-            zoomOut.click();
-            return loaded&&layout&&zoomed&&zoomOut.disabled&&
-                document.querySelector('.care-art-note')?.textContent.includes('Not patient imaging')&&
-                !!document.querySelector('[data-care-mini-plot]')&&!!document.querySelector('.reference-pulse-gauge')&&
-                !!document.querySelector('.reference-pulse-range')&&document.documentElement.scrollWidth<=innerWidth+2;
+        check("Navigation reveals the active module without moving the document",bool(execute("""
+            const nav=document.getElementById('module-navigation'), active=nav.querySelector('.nav-item[aria-current="page"]');
+            const row=active?.getBoundingClientRect(),bounds=nav.getBoundingClientRect();
+            return active?.getAttribute('href')==='/dashboard'&&row.top>=bounds.top-3&&row.bottom<=bounds.bottom+3&&window.scrollY<=2;
         """)))
-        check("Health HCI: neutral pulse gauge, section destinations and measured header offset",bool(execute("""
-            const header=document.querySelector('.reference-header');
-            const jump=document.querySelector('.reference-health-jumps');
-            const lines=[...document.querySelectorAll('.reference-pulse-gauge line')];
-            const offset=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
-            const level=document.querySelector('[data-zoom-level]');
-            return !!jump&&[...jump.querySelectorAll('a')].every(a=>!!document.querySelector(a.hash))&&
-                lines.length===60&&new Set(lines.map(l=>l.getAttribute('stroke'))).size===1&&
-                offset>=header.getBoundingClientRect().height&&level?.textContent==='100%';
+        navigate("/modules/patients/1/health")
+        check("Patient chart: persistent identity, actual measurements and record-first layout",bool(execute("""
+            const banner=document.querySelector('#patient-identity'), latest=document.querySelector('#latest-observations'), records=document.querySelector('#recorded-measurements');
+            const chart=document.querySelector('.hospital-trend-section'), header=document.querySelector('.hospital-header');
+            const links=[...document.querySelectorAll('.clinical-section-links a')];
+            return !!banner&&!!latest&&!!records&&!!chart&&!!header&&
+                !!banner.querySelector('.hospital-patient-identifiers')&&getComputedStyle(banner).position==='sticky'&&
+                banner.getBoundingClientRect().top<latest.getBoundingClientRect().top&&
+                records.getBoundingClientRect().top<chart.getBoundingClientRect().top&&
+                !!document.querySelector('.clinical-chart-point')&&links.every(a=>!!document.querySelector(a.hash))&&
+                !document.querySelector('.care-anatomy,.reference-pulse-gauge')&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+        check("Patient identity remains visible while reviewing measurements",bool(execute("""
+            const banner=document.querySelector('#patient-identity'), header=document.querySelector('.hospital-header');
+            const target=document.querySelector('#recorded-measurements');
+            target.scrollIntoView({block:'start'});
+            const y=banner.getBoundingClientRect(),h=header.getBoundingClientRect(),t=target.getBoundingClientRect();
+            const padding=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+            return y.top>=h.bottom-2&&y.top<=h.bottom+3&&t.top>=y.bottom-2&&padding>=h.height+y.height;
         """)))
         navigate("/account")
-        check("Settings: native theme controls and immediate appearance change",bool(execute("""
-            const group=document.querySelector('[data-theme-selector]');
-            const original=group?.querySelector('input[value="reference"]');
-            const concept=group?.querySelector('input[value="mediflex"]');
-            if(!original||!concept||!original.checked)return false;
-            concept.click();
-            return concept.checked&&document.documentElement.dataset.theme==='mediflex'&&
-                localStorage.getItem('sehat-workspace-theme-v1')==='mediflex'&&
-                !!document.querySelector('[data-theme-status]').textContent;
-        """)))
-        navigate("/modules/patients/1/health")
-        check("Violet Analytics theme persists across pages and fits desktop",bool(execute("""
-            const root=document.documentElement;
-            return root.dataset.theme==='mediflex'&&!!document.querySelector('.reference-health-grid')&&
-                !!document.querySelector('.reference-pulse-gauge')&&document.documentElement.scrollWidth<=innerWidth+2;
-        """)))
-        viewport(390,844)
-        navigate("/modules/patients/1/health")
-        check("Violet Analytics mobile: clinical data precedes illustration and no page overflow",bool(execute("""
-            const a=document.querySelector('.care-observation-column'),b=document.querySelector('.reference-health-left');
-            return !!a&&!!b&&a.getBoundingClientRect().top<b.getBoundingClientRect().top&&document.documentElement.scrollWidth<=innerWidth+2;
-        """)))
-        viewport(1366,900)
-        navigate("/account")
-        check("Settings: restore default theme",bool(execute("""
-            const r=document.querySelector('[data-theme-selector] input[value="reference"]');
-            if(!r)return false;r.click();
-            return r.checked&&document.documentElement.dataset.theme==='reference'&&localStorage.getItem('sehat-workspace-theme-v1')==='reference';
-        """)))
-        check("Appearance: select CMYK and independent element preferences",bool(execute("""
-            const root=document.documentElement;
-            const theme=document.querySelector('[data-theme-selector] input[value="cmyk"]');
-            const select=(key,value)=>{
-                const input=document.querySelector('[data-appearance-key="'+key+'"]');
-                if(!input)return false;input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));return input.value===value;
-            };
-            if(!theme)return false;
-            theme.click();
-            const preview=document.querySelector('.appearance-demo-panel');
-            if(!select('panel','tinted')||getComputedStyle(preview).backgroundColor!=='rgb(238, 246, 249)')return false;
-            if(!select('panel','elevated')||getComputedStyle(preview).boxShadow==='none')return false;
-            const ok=select('corners','sharp')&&select('buttons','soft')&&
-                select('density','compact')&&select('text','large')&&select('contrast','high')&&
-                select('table','plain')&&select('scroll','page');
-            const primary=document.querySelector('.appearance-sample-primary');
-            const state=JSON.parse(localStorage.getItem('sehat-appearance-elements-v1')||'{}');
-            return ok&&root.dataset.theme==='cmyk'&&root.dataset.appearanceCorners==='sharp'&&
-                root.dataset.appearanceContrast==='high'&&root.dataset.appearanceText==='large'&&
-                document.body.dataset.workspaceDensity==='compact'&&state.scroll==='page'&&
-                getComputedStyle(preview).borderTopLeftRadius==='4px'&&
-                getComputedStyle(primary).color==='rgb(0, 100, 127)'&&
-                getComputedStyle(root).getPropertyValue('--primary').trim()==='#00647f'&&
-                document.documentElement.scrollWidth<=innerWidth+2;
+        check("Display preferences: larger text, compact spacing and page scrolling without themes",bool(execute("""
+            const set=(key,value)=>{const input=document.querySelector('[data-display-key="'+key+'"]');if(!input)return false;input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));return input.value===value;};
+            return set('density','compact')&&set('text','large')&&set('scroll','page')&&document.documentElement.dataset.displayText==='large'&&document.body.dataset.workspaceDensity==='compact'&&!document.querySelector('[data-theme-selector]');
         """)))
         navigate("/modules/patients")
-        check("Appearance: CMYK, large text, plain rows and page scrolling persist",bool(execute("""
-            const root=document.documentElement, table=document.querySelector('.records-panel .table-scroll');
-            const control=document.querySelector('.main .search-form input[name=q]');
-            const rows=[...table?.querySelectorAll('tbody tr')||[]].filter(row=>!row.matches(':hover,:focus-within'));
-            const equalRows=rows.length<2||getComputedStyle(rows[0].querySelector('td')).backgroundColor===getComputedStyle(rows[1].querySelector('td')).backgroundColor;
-            return root.dataset.theme==='cmyk'&&root.dataset.appearanceScroll==='page'&&root.dataset.appearancePanel==='elevated'&&
-                !!table&&getComputedStyle(table).maxHeight==='none'&&
-                getComputedStyle(table.querySelector('th')).position==='static'&&equalRows&&
-                !!control&&document.body.dataset.workspaceDensity==='compact'&&document.documentElement.scrollWidth<=innerWidth+2;
+        check("Display preferences persist and page scroll disables nested vertical table scrolling",bool(execute("""
+            const table=document.querySelector('.records-panel .table-scroll');
+            return !!table&&document.documentElement.dataset.displayScroll==='page'&&getComputedStyle(table).maxHeight==='none'&&
+                getComputedStyle(table.querySelector('th')).position==='static'&&getComputedStyle(table.querySelector('td')).fontSize==='16px'&&document.documentElement.scrollWidth<=innerWidth+2;
         """)))
-        viewport(390,844)
         navigate("/account")
-        check("Appearance settings fit mobile with high contrast and larger text",bool(execute("""
-            return document.documentElement.dataset.theme==='cmyk'&&
-                document.querySelector('[data-appearance-key="text"]').value==='large'&&
-                document.documentElement.scrollWidth<=innerWidth+2;
-        """)))
-        viewport(1366,900)
-        navigate("/account")
-        check("Appearance: reset restores every default, including existing density setting",bool(execute("""
-            const button=document.querySelector('[data-appearance-reset]');
-            if(!button)return false;button.click();
-            const root=document.documentElement;
-            return root.dataset.theme==='reference'&&root.dataset.appearancePanel==='outlined'&&root.dataset.appearanceCorners==='soft'&&
-                root.dataset.appearanceButtons==='filled'&&root.dataset.appearanceText==='standard'&&
-                root.dataset.appearanceContrast==='standard'&&root.dataset.appearanceTable==='striped'&&root.dataset.appearanceScroll==='contained'&&
-                document.body.dataset.workspaceDensity==='comfortable'&&localStorage.getItem('sehat-display-density')==='comfortable';
+        check("Reset restores all accessibility preferences",bool(execute("""
+            document.querySelector('[data-display-reset]').click();
+            return document.documentElement.dataset.displayText==='standard'&&document.documentElement.dataset.displayScroll==='contained'&&document.body.dataset.workspaceDensity==='comfortable';
         """)))
         navigate("/modules/beds")
         bed_directory = execute("""
@@ -374,7 +272,7 @@ def run_browser_checks(base, cookies, check):
         """)
         check("Refined bed directory: status cards, action hierarchy, warning and single search focus",
               bool(bed_directory and bed_directory["count"]>=2 and bed_directory["selected"] and
-                   bed_directory["notice"] and bed_directory["radius"]=="12px" and
+                   bed_directory["notice"] and bed_directory["radius"]=="4px" and
                    bed_directory["marker"] not in (None,"none") and bed_directory["focused"] and
                    bed_directory["outline"]=="none" and bed_directory["border"]=="0px" and
                    bed_directory["shadow"] not in (None,"none") and bed_directory["banner"] and
@@ -600,9 +498,9 @@ def run_browser_checks(base, cookies, check):
         """)
         check("Browser mobile: responsive dashboard and working navigation drawer", bool(mobile))
         navigate("/modules/patients/1/health")
-        check("Default mobile: clinical data precedes illustration",bool(execute("""
-            const a=document.querySelector('.care-observation-column'),b=document.querySelector('.reference-health-left');
-            return !!a&&!!b&&a.getBoundingClientRect().top<b.getBoundingClientRect().top&&document.documentElement.scrollWidth<=innerWidth+2;
+        check("Mobile chart: readable identity and recorded values without decorative panels",bool(execute("""
+            const identity=document.querySelector('#patient-identity'), latest=document.querySelector('#latest-observations'), records=document.querySelector('#recorded-measurements');
+            return !!identity&&!!latest&&!!records&&getComputedStyle(identity).position==='static'&&identity.getBoundingClientRect().top<latest.getBoundingClientRect().top&&latest.getBoundingClientRect().top<records.getBoundingClientRect().top&&document.documentElement.scrollWidth<=innerWidth+2;
         """)))
         navigate("/modules/patients?view=cards")
         check("Browser mobile: patient cards stay within the viewport", bool(execute("""

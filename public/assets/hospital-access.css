@@ -1,0 +1,36 @@
+/* access module layout and semantic data graphics. Uses the shared hospital design tokens. */
+.access-panel{padding:24px;margin-bottom:20px;}
+.access-panel h2{margin:0 0 14px;}
+.access-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:20px;}
+.access-metrics>div{padding:20px;}
+.access-metrics strong{display:block;font-size:30px;margin-top:8px;}
+.access-two-column{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;}
+.access-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+.access-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:20px;}
+.access-filters .field{flex:1 1 160px;min-width:0;}
+.access-filters .button{align-self:end;margin-bottom:2px;}
+.access-role-grid,.access-permission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px;}
+.access-role{padding:18px;border:1px solid var(--border);border-radius:var(--radius);}
+.access-role summary{cursor:pointer;}
+.access-role summary span{display:block;font-size:12px;color:var(--ink);margin-top:6px;}
+.permission-list{display:flex;flex-wrap:wrap;gap:7px;padding:12px 0;}
+.permission-list code{font-size:12px;background:var(--surface);border:1px solid var(--border);padding:5px 8px;border-radius:var(--radius);overflow-wrap:anywhere;}
+.access-permission-grid fieldset{border:1px solid var(--border);border-radius:var(--radius);padding:16px;min-width:0;}
+.access-permission-grid legend{font-weight:600;padding:0 6px;}
+.access-permission-grid .checkbox-label{margin:10px 0;align-items:flex-start;}
+.access-panel table td{max-width:380px;overflow-wrap:anywhere;white-space:normal;vertical-align:top;}
+.access-panel table th{white-space:nowrap;}
+.activity-table{min-width:850px;}
+.access-form{margin-top:24px;}
+.access-panel hr{border:0;border-top:1px solid var(--border);margin:24px 0;}
+@media(max-width:900px){
+.access-form-grid,.access-two-column{grid-template-columns:1fr;}
+.access-panel{padding:16px;}
+}
+@media(max-width:500px){
+.access-metrics{grid-template-columns:1fr;}
+.access-metrics>div{display:flex;align-items:center;justify-content:space-between;}
+.access-metrics strong{margin:0;font-size:24px;}
+.access-filters .field{flex-basis:100%;}
+}
+@media print{.access-filters,.heading-actions,form,.access-panel summary{display:none!important}.access-panel{box-shadow:none;border:1px solid var(--border)}.activity-table{min-width:0;font-size:9px}.access-panel .table-scroll{overflow:visible}}

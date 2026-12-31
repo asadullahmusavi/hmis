@@ -9,7 +9,6 @@ $canRegister=Auth::can('patients.write');
 <div class="command-center">
     <header class="command-heading">
         <div class="command-intro">
-            <div class="command-kicker"><?=icon('cross')?><?=e(t('Hospital management'))?></div>
             <h1><?=e(t('Command center'))?></h1>
             <div class="command-date">
                 <span dir="auto"><?=e(t($greeting))?>, <?=e($firstName?:t('Welcome'))?></span><span class="command-dot"></span>
