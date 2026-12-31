@@ -101,6 +101,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                 <label for="list-search"><?=e(t('Search records'))?></label>
                 <div class="search-input"><?=icon('search')?>
                     <input id="list-search" name="q" maxlength="150" value="<?=e($q)?>" placeholder="<?=e(t($key==='staff'?'Name, code, job or department':($diagnostics!==null?'Patient, ID or requested test':(isset($m['fields']['patient_id'])?'Patient name or ID':(isset($m['search'])||isset($m['fields']['name'])?'Search records':'Record ID')))))?>">
+                    <button type="button" class="icon-button hci-clear-search" data-clear-search aria-label="<?=e(t('Clear search'))?>" hidden>×</button>
                 </div>
             </div>
             <?php if($statuses): ?>

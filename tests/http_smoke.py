@@ -298,7 +298,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
                 ("--fluent-control","#ffffff",3.0),
                 ("#ffffff","--imperial-accent",4.5),("--imperial-ink","#ffffff",4.5),
                 ("--imperial-muted","--imperial-rail",4.5),("--imperial-control","#ffffff",3.0),
-                ("#ffffff","--ios-blue",4.5),("#ffffff","--ios-blue-hover",4.5),("--ios-muted","--ios-canvas",4.5),("--ios-control","#ffffff",3.0),("--ios-blue","--ios-blue-soft",4.5),("--ios-ink","--ios-canvas",4.5),("--ios-muted","--ios-rail",4.5),("#e0f2f1","#0d4851",4.5),
+                ("#ffffff","--ios-blue",4.5),("#ffffff","--ios-blue-hover",4.5),("--ios-muted","--ios-canvas",4.5),("--ios-control","#ffffff",3.0),("--ios-blue","--ios-blue-soft",4.5),("--ios-ink","--ios-canvas",4.5),("--ios-muted","--ios-rail",4.5),("#e0f2f1","#0d4851",4.5),("--modern-nav-ink","--modern-nav",4.5),("--modern-nav-muted","--modern-nav",4.5),("--modern-nav-active-ink","--modern-nav-active",4.5),("--modern-hero-ink","--modern-hero",4.5),
             ]:
                 light,dark = sorted([luminance(tokens.get(foreground,foreground)),luminance(tokens.get(background,background))],reverse=True)
                 ratio=(light+0.05)/(dark+0.05)
@@ -371,7 +371,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             # Command center: real counts, role-scoped operational panels and a
             # consistent light design loaded by every authenticated view.
             code, html, _, _ = client.request("/dashboard")
-            check("Command center renders real capacity and schedule", code==200 and 'class="command-center"' in html and 'Bed occupancy' in html and 'Ward capacity' in html and 'Today’s schedule' in html and 'Synthetic test ward' in html)
+            check("Command center renders real capacity and schedule", code==200 and 'class="command-center"' in html and 'Bed occupancy' in html and 'Ward capacity' in html and 'Today’s schedule' in html and 'Synthetic test ward' in html and 'class="command-action-zone"' in html)
             check("Command center contains real appointment and surgery events", 'href="/modules/appointments/1"' in html and 'href="/modules/surgeries/1"' in html and "Synthetic surgery schedule" in html)
             check("Schedule has a true time-positioned timeline and exact agenda", 'class="schedule-timeline tl-hours-' in html and 'timeline-event' in html and 'View exact event times' in html and '09:00–09:30' in html)
             check("Dashboard has segmented gauge and real ward columns", 'segmented-gauge' in html and 'ward-column-chart' in html and 'class="ward-column"' in html)

@@ -5,13 +5,16 @@
             <span class="eyebrow"><?=e(t('HOSPITAL WORKSPACE'))?></span>
             <h1>One workspace.<br>Every care team.</h1>
             <p>Manage patient records, hospital capacity and daily operations in a connected, role-based workspace.</p>
+            <div class="login-feature-grid">
             <div class="login-feature"><?=icon('patients')?><span>Patient records and daily care workflows</span></div>
             <div class="login-feature"><?=icon('bed')?><span>Ward capacity and bed management</span></div>
             <div class="login-feature"><?=icon('shield')?><span>Role-based access and recorded activity</span></div>
+            </div>
         </div>
         <p class="login-disclaimer">Evaluation release. Clinical validation and production hardening are required before use with real patients.</p>
     </section>
     <section class="login-card" aria-labelledby="login-title">
+        <span class="login-signin-icon" aria-hidden="true"><?=icon('shield')?></span>
         <span class="eyebrow"><?=e(t('Welcome'))?></span>
         <h2 id="login-title"><?=e(t('Sign in to your workspace'))?></h2>
         <p class="muted">Use the staff account created during installation.</p>

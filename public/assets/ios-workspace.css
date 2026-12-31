@@ -1,16 +1,17 @@
 /*
- * Sehat HMIS — clinical operations design system.
+ * Sehat HMIS — 2026 clinical workspace design system.
  * Screen-only visual system; preserve functional module geometry,
  * clinical status meanings, authorization and print layouts.
  */
 @media screen {
     :root {
-        --ios-canvas:#f3f6f8; --ios-rail:#ffffff; --ios-surface:#ffffff;
-        --ios-ink:#172c3a; --ios-muted:#4d606d; --ios-blue:#006c73;
-        --ios-blue-hover:#005259; --ios-blue-soft:#e3f3f1; --ios-line:#d9e3e8;
-        --ios-control:#71838d; --ios-subtle:#f5f8fa;
-        --ios-radius:12px; --ios-control-radius:8px;
-        --ios-shadow:0 1px 3px rgb(23 44 58 / 5%); --ios-raised:0 16px 48px rgb(23 44 58 / 14%);
+        --ios-canvas:#f3f5fa; --ios-rail:#ffffff; --ios-surface:#ffffff;
+        --ios-ink:#17233c; --ios-muted:#536279; --ios-blue:#4053c5;
+        --ios-blue-hover:#3041a4; --ios-blue-soft:#e9edff; --ios-line:#dce2ec;
+        --ios-control:#768399; --ios-subtle:#f6f8fc;
+        --ios-radius:16px; --ios-control-radius:10px;
+        --ios-shadow:0 2px 6px rgb(23 35 60 / 4%); --ios-raised:0 20px 60px rgb(23 35 60 / 14%);
+        --modern-nav:#15233b; --modern-nav-ink:#e0e7f5; --modern-nav-muted:#a9b9d1; --modern-nav-active:#e9edff; --modern-nav-active-ink:#293b99; --modern-hero:#19294b; --modern-hero-ink:#f7f9ff; --modern-mint:#b9f3d9;
         --fluent-canvas:var(--ios-canvas);--fluent-rail:var(--ios-rail);--fluent-surface:var(--ios-surface);
         --fluent-subtle:var(--ios-subtle);--fluent-ink:var(--ios-ink);--fluent-secondary:var(--ios-muted);
         --fluent-cyan:var(--ios-blue);--fluent-cyan-hover:var(--ios-blue-hover);--fluent-cyan-soft:var(--ios-blue-soft);
@@ -347,7 +348,7 @@
 /* Clinical operations refinement: shared, screen-only; no clinical state color changes. */
 @media screen {
     .hmis-shell .sidebar .nav-section>.nav-heading {letter-spacing:.055em;line-height:1.4}
-    .hmis-shell .sidebar .nav-item.active {border:1px solid #c2e4df;padding-inline-start:9px}
+    .hmis-shell .sidebar .nav-item.active {border:1px solid var(--ios-line);padding-inline-start:9px}
     .hmis-shell .sidebar .nav-item.active::before {inset-block:7px}
     .hmis-shell .sidebar .workspace-label {background:var(--ios-subtle)}
     .hmis-shell .topbar .workspace-launch-button kbd {background:var(--ios-subtle);color:var(--ios-muted);border-color:var(--ios-line)}
@@ -395,4 +396,266 @@
         .guest-body .login-story {background:Canvas;color:CanvasText}
         .guest-body .login-story :is(.brand,.brand-sub,.login-copy h1,.login-copy .eyebrow,.login-copy>p,.login-feature,.login-feature .icon,.login-disclaimer) {color:CanvasText}
     }
+}
+
+/* 2026: a distinct clinical workstation, not a decorative dashboard.
+   Keep native document order, permission gates, clinical status colors,
+   existing mobile drawer, density preferences and print rules. */
+@media screen {
+    .hmis-shell .sidebar {
+        background:var(--modern-nav);color:var(--modern-nav-ink);
+        border-inline-end:0;box-shadow:4px 0 20px rgb(20 34 56 / 5%);
+    }
+    .hmis-shell .sidebar .brand {
+        padding:23px 19px 19px;gap:12px;color:#fff;
+        font-size:27px;font-weight:750;letter-spacing:-.9px;
+    }
+    .hmis-shell .sidebar .brand-symbol {
+        width:40px;height:40px;border-radius:13px;background:var(--modern-mint);
+        color:var(--modern-nav);flex:0 0 auto;box-shadow:none;
+    }
+    .hmis-shell .sidebar .brand-sub {color:var(--modern-nav-muted);font-size:10px;letter-spacing:1.6px;margin-top:5px}
+    .hmis-shell .sidebar .workspace-label {
+        background:#21314b;border:1px solid #344762;border-radius:12px;
+        margin-inline:13px;margin-block-end:14px;padding:10px;
+    }
+    .hmis-shell .sidebar .workspace-label strong {color:#fff;font-size:12px}
+    .hmis-shell .sidebar .workspace-label small {color:var(--modern-nav-muted)}
+    .hmis-shell .sidebar .workspace-avatar {background:#314766;color:#e0e7f5;border-color:#405676}
+    .hmis-shell .sidebar .module-finder {color:var(--modern-nav-muted)}
+    .hmis-shell .sidebar .module-finder label {color:var(--modern-nav-muted)}
+    .hmis-shell .sidebar .module-finder .search-input {
+        background:#21314b;border:1px solid #6b7f9d;color:#fff;border-radius:10px;box-shadow:none;
+    }
+    .hmis-shell .sidebar .module-finder .search-input input {
+        color:#fff;background:transparent;border:0;box-shadow:none;min-width:0;
+    }
+    .hmis-shell .sidebar .module-finder .search-input input::placeholder {color:#bfcee2;opacity:1}
+    .hmis-shell .sidebar .module-finder .search-input .icon,
+    .hmis-shell .sidebar .module-finder .search-input button {color:#bfcee2;background:transparent}
+    .hmis-shell .sidebar .module-finder .search-input:focus-within {outline:2px solid var(--modern-mint);outline-offset:2px}
+    .hmis-shell .sidebar .module-empty {color:var(--modern-nav-ink)}
+    .hmis-shell .sidebar .navigation {padding-inline:10px;scrollbar-color:#647894 transparent}
+    .hmis-shell .sidebar .nav-section {border-block-end-color:#2c3d58;padding-block:4px 9px;margin-block-end:4px}
+    .hmis-shell .sidebar .nav-section>.nav-heading {color:var(--modern-nav-muted);font-size:10px;letter-spacing:.08em}
+    .hmis-shell .sidebar :is(.nav-item,.nav-group summary) {color:var(--modern-nav-ink);font-size:13px;border-radius:9px}
+    .hmis-shell .sidebar .nav-item .icon,.hmis-shell .sidebar .nav-group summary .icon {color:#a9b9d1}
+    .hmis-shell .sidebar :is(.nav-item,.nav-group summary):hover {background:#283b58;color:#fff}
+    .hmis-shell .sidebar .nav-item.active {
+        background:var(--modern-nav-active);color:var(--modern-nav-active-ink);
+        border-color:transparent;font-weight:700;
+    }
+    .hmis-shell .sidebar .nav-item.active .icon {color:var(--modern-nav-active-ink)}
+    .hmis-shell .sidebar .nav-item.active::before {background:#5367e0;width:3px;inset-block:8px}
+    .hmis-shell .sidebar .sidebar-bottom {background:var(--modern-nav);border-block-start-color:#344762}
+    .hmis-shell .sidebar .environment {color:var(--modern-nav-muted)}
+    .hmis-shell .sidebar .user-card {background:#21314b;border-color:#344762;border-radius:12px;color:#fff}
+    .hmis-shell .sidebar .user-card strong {color:#fff}
+    .hmis-shell .sidebar .user-card small,.hmis-shell .sidebar .user-card>.icon {color:var(--modern-nav-muted)}
+    .hmis-shell .sidebar .avatar {background:var(--modern-mint);color:var(--modern-nav)}
+    .hmis-shell .sidebar .drawer-close {background:#283b58;color:#fff;border-color:#6b7f9d}
+    .hmis-shell .sidebar :is(a,button,summary,input):focus-visible {outline:3px solid var(--modern-mint);outline-offset:-3px}
+    .hmis-shell .sidebar .nav-item.active:focus-visible {outline-color:#4053c5}
+    .hmis-shell .topbar {background:#fff;border-block-end:1px solid var(--ios-line);min-height:68px}
+    .hmis-shell .topbar .breadcrumb {font-size:13px}
+    .hmis-shell .topbar .breadcrumb strong {font-weight:700}
+    .hmis-shell .topbar :is(.workspace-launch-button,.global-search,.language-menu>summary) {
+        background:var(--ios-subtle);border-color:#c2cddd;min-height:42px;
+    }
+    .hmis-shell .topbar .workspace-launch-button:hover {background:var(--ios-blue-soft);border-color:var(--ios-blue)}
+    .hmis-shell .topbar .workspace-launch-button kbd {background:#fff}
+    .hmis-shell .topbar .topbar-signout .icon-button {border-radius:10px}
+    .hmis-shell .main {padding-block-start:22px}
+    .hmis-shell .main .demo-strip {border-radius:10px;margin-block-end:18px}
+    .hmis-shell .main :is(.page-heading h1,.finance-page-heading h1) {font-size:clamp(26px,2.35vw,36px);letter-spacing:-.65px}
+    .hmis-shell .main .module-heading {padding-block:4px 12px;align-items:center}
+    .hmis-shell .main .module-heading-main {gap:16px}
+    .hmis-shell .main :is(.module-page-icon,.finance-page-icon) {
+        width:56px;height:56px;border-radius:16px;background:var(--ios-blue-soft);
+        color:var(--ios-blue);border:1px solid #d8dfff;box-shadow:none;flex:0 0 auto;
+    }
+    .hmis-shell .main :is(.module-page-icon,.finance-page-icon) .icon {width:25px;height:25px}
+    .hmis-shell .main :is(.page-heading,.finance-page-header) .eyebrow {letter-spacing:.075em;color:var(--ios-muted);font-weight:650}
+    .hmis-shell .main :is(.heading-actions,.form-footer,.finance-form-footer) .button {min-height:42px;font-weight:650}
+    .hmis-shell .main :is(.panel,.record-form,.directory-card,.clinical-staff-card,.module-record-card,.finance-metric,.hr-stat,.ward-nav-card) {border-color:var(--ios-line);box-shadow:var(--ios-shadow)}
+    .hmis-shell .main .command-center {gap:22px}
+    .hmis-shell .main .command-center .command-heading {
+        position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.8fr);
+        gap:24px;align-items:center;isolation:isolate;overflow:hidden;
+        border:1px solid #273c66;border-radius:20px;padding:clamp(20px,2.3vw,32px);
+        color:var(--modern-hero-ink);background-color:var(--modern-hero);
+        background-image:radial-gradient(ellipse at 98% 0%,#3b4b87 0,transparent 62%),linear-gradient(130deg,#19294b,#233760);
+        box-shadow:0 8px 22px rgb(24 41 75 / 12%);
+    }
+    .hmis-shell .main .command-center .command-heading>div:first-child {min-width:0}
+    .command-intro .command-kicker {
+        display:inline-flex;align-items:center;gap:7px;color:#cdd8f4;font-size:12px;
+        font-weight:650;letter-spacing:.045em;margin-block-end:10px;
+    }
+    .command-kicker .icon {color:var(--modern-mint);width:17px;height:17px}
+    .hmis-shell .main .command-center .command-heading h1 {
+        color:#fff;font-size:clamp(27px,3.15vw,43px);line-height:1.12;font-weight:720;letter-spacing:-1.2px;
+        margin:0 0 11px;overflow-wrap:anywhere;
+    }
+    .hmis-shell .main .command-center .command-heading .command-date {color:#dce5fa;gap:6px 9px;font-size:12px}
+    .hmis-shell .main .command-heading .command-date .command-dot {background:#b1c1e5}
+    .command-action-zone {min-width:0;padding:14px;background:#ffffff;border:1px solid #dce2ec;border-radius:14px;color:var(--ios-ink)}
+    .command-action-label {font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--ios-muted);margin-block-end:9px}
+    .hmis-shell .main .command-center .command-heading .heading-actions {
+        display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px;justify-content:stretch;
+    }
+    .hmis-shell .main .command-center .command-heading .heading-actions .button {
+        display:flex;justify-content:flex-start;gap:7px;min-width:0;min-height:40px;padding:8px 10px;
+        white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-size:12px;text-align:start;
+    }
+    .hmis-shell .main .command-center .command-heading .heading-actions .button .icon {width:17px;height:17px;flex:0 0 auto}
+    .hmis-shell .main .command-center .command-heading .heading-actions .button.primary {grid-column:1/-1;grid-row:1;justify-content:center;font-size:14px;min-height:44px}
+    .hmis-shell .main .command-center .command-heading .heading-actions .button:not(.primary) {background:#f7f8fc;color:var(--ios-ink);border-color:#bac6d9}
+    .hmis-shell .main .command-center .command-heading .heading-actions .button:not(.primary):hover {background:var(--ios-blue-soft);color:var(--ios-blue)}
+    .hmis-shell .main .command-center .workspace-jump-nav {
+        background:transparent;border:0;padding:0;gap:7px;margin-block:-5px 0;border-radius:0;box-shadow:none;
+    }
+    .hmis-shell .main .command-center .workspace-jump-nav a {
+        background:#fff;border:1px solid var(--ios-line);border-radius:999px;min-height:36px;padding:7px 13px;font-size:12px;
+    }
+    .hmis-shell .main .command-center .workspace-jump-nav a:is(:hover,:focus-visible) {border-color:var(--ios-blue);background:var(--ios-blue-soft)}
+    .hmis-shell .main .command-center .workspace-section-heading h2 {font-size:20px;font-weight:700;letter-spacing:-.3px}
+    .hmis-shell .main .command-center .workspace-section-heading {margin-block-end:12px}
+    .hmis-shell .main .command-center .command-metrics {gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
+    .hmis-shell .main .command-center .command-metric[data-metric-kind] {padding:17px;min-height:176px;border-radius:16px;background:#fff}
+    .hmis-shell .main .command-center .command-metric>header h2 {font-size:13px;font-weight:650;line-height:1.4}
+    .hmis-shell .main .command-center .command-metric>header h2 .icon {
+        width:19px;height:19px;padding:9px;border-radius:12px;background:#e9edff;color:#4053c5;
+    }
+    .hmis-shell .main .command-center .command-metric[data-metric-kind=appointments]>header h2 .icon {background:#f0eaff;color:#6645b1}
+    .hmis-shell .main .command-center .command-metric[data-metric-kind=admissions]>header h2 .icon {background:#e3f5ed;color:#16664c}
+    .hmis-shell .main .command-center .command-metric[data-metric-kind=finance]>header h2 .icon {background:#e7effa;color:#315683}
+    .hmis-shell .main .command-center .command-metric>header .small-link {font-size:11px;border-radius:8px;padding:5px 6px}
+    .hmis-shell .main .command-center .command-metric .metric-value strong {
+        font-size:clamp(29px,2.85vw,41px);line-height:1.1;font-weight:740;letter-spacing:-1px;
+    }
+    .hmis-shell .main .command-center .command-metric .metric-data p {font-size:12px;line-height:1.5}
+    .hmis-shell .main .command-center .metric-content {align-items:center;margin-top:17px}
+    .hmis-shell .main .command-center .metric-breakdown {width:100%;display:flex;flex-wrap:wrap;gap:5px}
+    .hmis-shell .main .command-center .metric-breakdown>div {
+        background:var(--ios-subtle);border:1px solid var(--ios-line);border-radius:6px;
+        padding:4px 6px;display:flex;align-items:center;gap:5px;font-size:10px;max-width:100%;
+    }
+    .hmis-shell .main .command-center .metric-breakdown>div span {overflow-wrap:anywhere}
+    .hmis-shell .main .command-center .metric-breakdown>div .mini-status {flex:0 0 auto}
+    .hmis-shell .main .command-center .command-panel-heading {padding:17px 18px;min-height:62px}
+    .hmis-shell .main .command-center .command-panel-heading h2 {font-size:16px}
+    .hmis-shell .main .command-center .command-panel-heading h2 .icon {color:var(--ios-blue)}
+    .hmis-shell .main .command-center :is(.command-queue-row,.task-row) {min-height:58px;border-radius:10px}
+    .hmis-shell .main .command-center :is(.command-queue-row,.task-row):hover {background:var(--ios-blue-soft)}
+    .hmis-shell .main .command-center .capacity-headline>strong {font-weight:730;font-size:clamp(31px,3vw,43px)}
+    .hmis-shell .main .command-center .attention-strip .attention-tile {border-radius:11px}
+    .hmis-shell .main .command-center .activity-bars {max-height:240px}
+    .hmis-shell .main .command-center .activity-summary>strong {font-size:32px}
+    .hmis-shell .main .records-panel .records-panel-heading {padding:17px 20px}
+    .hmis-shell .main .records-panel .records-panel-heading h2 {font-size:18px}
+    .hmis-shell .main .records-panel .list-toolbar {padding:15px 20px;background:#f6f8fc}
+    .hmis-shell .main .records-panel .list-toolbar .search-form {gap:12px}
+    .hmis-shell .main .records-panel .list-toolbar .search-input {background:#fff;border-radius:10px}
+    .hmis-shell .main .records-panel .inline-count {background:var(--ios-blue-soft);color:var(--ios-blue);border-radius:999px;padding:3px 9px;font-size:12px}
+    .hmis-shell .main :is(.table-scroll,.hr-table) thead th {background:#edf1f8;color:#26374f;font-weight:650}
+    .hmis-shell .main :is(.table-scroll,.hr-table) tbody tr:nth-child(even) td {background:#fafbfe}
+    .hmis-shell .main :is(.table-scroll,.hr-table) tbody tr:is(:hover,:focus-within) td {background:#edf1ff}
+    .hmis-shell .main .records-panel .table-scroll :is(th,td) {padding-block:12px}
+    .hmis-shell .main .record-form .form-section-heading {padding:18px 20px}
+    .hmis-shell .main .record-form .form-section-heading h2 {font-size:18px}
+    .hmis-shell .main .record-form .form-workbench-body .form-block>h3 {font-size:16px;font-weight:700}
+    .hmis-shell .main .record-form .form-block {padding-block:20px}
+    .hmis-shell .main .record-form .form-section-nav a[aria-current=location] {background:var(--ios-blue-soft);color:var(--ios-blue);font-weight:650}
+    .hmis-shell .main .record-form .form-progress progress {accent-color:var(--ios-blue)}
+    .hmis-shell .main .record-form .form-footer {padding:16px 20px;background:#f8f9fc;border-radius:0 0 16px 16px}
+    .hmis-shell .main .directory-card {padding:18px;border-radius:16px}
+    .hmis-shell .main .directory-card h3 {font-size:16px}
+    .hmis-shell .main .directory-card:focus-within,.hmis-shell .main .directory-card:hover {border-color:#aab8ec}
+    .hmis-shell .main .directory-feature {border-radius:16px}
+    .hmis-shell .main .register-status-nav .status-summary-card {border-radius:13px}
+    .hmis-shell .main .status-summary-card.selected {background:#eef1ff;border-color:var(--ios-blue)}
+    .hmis-shell .main .register-page-numbers .button[aria-current=page] {background:var(--ios-blue);color:#fff;border-color:var(--ios-blue);box-shadow:none}
+    .hmis-shell .workspace-command {border-radius:20px;box-shadow:var(--ios-raised)}
+    .guest-body .guest-main {max-width:1180px;padding:clamp(14px,3vw,36px);margin:4vh auto}
+    .guest-body .login-layout {grid-template-columns:1.12fr 1fr;min-height:580px;border:1px solid var(--ios-line);border-radius:26px;box-shadow:var(--ios-raised)}
+    .guest-body .login-story {
+        padding:clamp(25px,3.6vw,48px);background-color:#19294b;
+        background-image:radial-gradient(ellipse at 92% 10%,#3c4d88 0,transparent 54%),linear-gradient(145deg,#15233b,#283c66);
+        border:0;color:#fff;
+    }
+    .guest-body .login-story .brand {color:#fff;font-weight:750;padding:0}
+    .guest-body .login-story .brand-symbol {background:var(--modern-mint);color:var(--modern-nav)}
+    .guest-body .login-story .login-copy {margin:clamp(32px,5vw,65px) 0 28px}
+    .guest-body .login-story .login-copy h1 {font-size:clamp(31px,3.6vw,48px);color:#fff;letter-spacing:-1.4px;line-height:1.1;font-weight:720}
+    .guest-body .login-story :is(.brand-sub,.login-copy .eyebrow,.login-copy>p,.login-feature,.login-disclaimer) {color:#dce5fa}
+    .guest-body .login-story .login-copy>p {max-width:440px;font-size:14px;line-height:1.65;margin:16px 0 24px}
+    .login-feature-grid {display:grid;grid-template-columns:1fr;gap:8px}
+    .guest-body .login-story .login-feature {display:flex;align-items:center;gap:11px;margin:0;padding:11px 13px;border:1px solid #60749b;border-radius:12px;background:#283b61;line-height:1.35}
+    .guest-body .login-story .login-feature .icon {color:var(--modern-mint);width:19px;height:19px}
+    .guest-body .login-story .login-disclaimer {margin-block-start:auto;border-color:#7585a5;font-size:12px}
+    .guest-body .login-card {padding:clamp(28px,4vw,56px);gap:3px;background:#fff}
+    .guest-body .login-card .login-signin-icon {
+        width:52px;height:52px;border-radius:15px;background:var(--ios-blue-soft);
+        color:var(--ios-blue);display:grid;place-items:center;margin-block-end:15px;
+    }
+    .guest-body .login-card .login-signin-icon .icon {width:25px;height:25px}
+    .guest-body .login-card>h2 {font-size:clamp(25px,2.6vw,34px);line-height:1.2;font-weight:720;letter-spacing:-.65px;margin-block:5px 8px}
+    .guest-body .login-card>.muted {font-size:14px;color:var(--ios-muted);margin-block-end:25px}
+    .guest-body .login-card .field input {min-height:48px;border-radius:10px}
+    .guest-body .login-card .button.primary {min-height:49px;font-size:14px;border-radius:10px}
+    .guest-body .login-card .login-help {margin-block-start:22px;padding:12px;background:var(--ios-subtle);border:1px solid var(--ios-line);border-radius:12px;color:var(--ios-muted)}
+    .hmis-shell[data-workspace-density=compact] .main .command-center .command-metric[data-metric-kind] {min-height:145px;padding:12px}
+    .hmis-shell[data-workspace-density=compact] .main .records-panel .table-scroll :is(th,td) {padding-block:7px}
+    html[dir=rtl] :is(.command-kicker,.command-action-label,.hmis-shell .main .command-center .command-heading h1,.guest-body .login-story .login-copy h1,.guest-body .login-card>h2,.hmis-shell .main .command-center .command-metric .metric-value strong) {letter-spacing:normal}
+    @container (max-width:720px) {
+        .hmis-shell .main .command-center .command-heading {grid-template-columns:minmax(0,1fr);gap:16px;padding:20px}
+    }
+    @media(max-width:760px) {
+        .hmis-shell .sidebar .brand {padding-inline-end:56px}
+        .hmis-shell .topbar {min-height:60px}
+        .hmis-shell .main {padding-block-start:12px}
+        .hmis-shell .main .command-center {gap:16px}
+        .hmis-shell .main .command-center .command-heading {grid-template-columns:minmax(0,1fr);gap:14px;padding:18px;border-radius:16px}
+        .hmis-shell .main .command-center .command-heading h1 {font-size:30px}
+        .hmis-shell .main .command-center .command-heading .heading-actions .button {min-height:44px}
+        .hmis-shell .main .command-center .command-metric[data-metric-kind] {min-height:145px;padding:14px}
+        .hmis-shell .main .command-center .command-panel-heading {padding:14px}
+        .hmis-shell .main .module-heading-main {gap:10px}
+        .hmis-shell .main :is(.module-page-icon,.finance-page-icon) {width:46px;height:46px;border-radius:13px}
+        .hmis-shell .main .records-panel .records-panel-heading,.hmis-shell .main .records-panel .list-toolbar {padding:12px}
+        .hmis-shell .main .record-form .form-section-heading,.hmis-shell .main .record-form .form-footer {padding:12px}
+        .guest-body .guest-main {margin:0 auto;padding:14px;max-width:560px}
+        .guest-body .login-layout {grid-template-columns:1fr;min-height:0;border-radius:18px}
+        .guest-body .login-story {padding:20px}
+        .guest-body .login-story .login-copy {margin:22px 0 12px}
+        .guest-body .login-story .login-copy h1 {font-size:30px}
+        .guest-body .login-story .login-copy>p {margin:12px 0 8px}
+        .guest-body .login-story .login-feature-grid {display:none}
+        .guest-body .login-story .login-disclaimer {display:block;margin:10px 0 0;padding-block-start:10px}
+        .guest-body .login-card {padding:26px 22px}
+        .guest-body .login-card .login-signin-icon {display:none}
+    }
+    @media(max-width:360px) {
+        .hmis-shell .main .command-center .command-heading .heading-actions {grid-template-columns:minmax(0,1fr)}
+        .hmis-shell .main .command-center .command-heading {padding:13px}
+        .command-action-zone {padding:10px}
+    }
+    @media(max-height:650px) {
+        .hmis-shell .sidebar .brand {padding-block:13px}
+        .hmis-shell .sidebar .sidebar-bottom {padding-block:8px}
+    }
+    @media(forced-colors:active) {
+        .hmis-shell .sidebar,.hmis-shell .sidebar .workspace-label,.hmis-shell .sidebar .user-card,.hmis-shell .sidebar .module-finder .search-input,
+        .hmis-shell .main .command-center .command-heading,.command-action-zone,.guest-body .login-story,.guest-body .login-story .login-feature {
+            background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none;
+        }
+        .hmis-shell .sidebar :is(.brand,.brand-sub,.nav-item,.nav-heading,.nav-group summary,.environment,.workspace-label strong,.workspace-label small,.user-card strong,.user-card small,.module-finder label,.module-finder input,.icon),
+        .hmis-shell .main .command-center .command-heading :is(h1,.command-date,.command-kicker),.guest-body .login-story :is(.brand,.brand-sub,.login-copy h1,.login-copy>p,.login-copy .eyebrow,.login-feature,.login-disclaimer,.icon) {color:CanvasText}
+        .hmis-shell .sidebar .nav-item.active {outline:2px solid Highlight;outline-offset:-2px}
+        .hmis-shell .sidebar :is(a,button,summary,input):focus-visible {outline-color:Highlight}
+    }
+}
+@media print {
+    .command-kicker,.command-action-label,.login-signin-icon {display:none!important}
 }

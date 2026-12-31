@@ -230,3 +230,30 @@ role permissions, database schema, record actions and print rules are retained.
 No new dependency or database migration is required. This is a design and HCI
 improvement, not a claim of WCAG conformance or clinical certification. Browser
 regressions and representative-user testing are required before live use.
+
+
+## 2026 clinical workstation redesign
+
+The new default appearance replaces the previous light teal workspace with
+a navy navigation rail (#15233b), indigo actions (#4053c5), mint identity
+accent, white work surfaces and a cool neutral canvas (#f3f5fa). The final
+screen-only layer retains the compatibility filename ios-workspace.css
+and changes its token system; earlier design descriptions are historical.
+
+The command center now has a two-part greeting and quick-action header,
+a real permission-filtered action grid, pill-shaped section links,
+larger operational metrics and clearer card hierarchy. All counts, charts
+and links still come from the original server data and permission checks.
+Metric/category accents do not replace clinical status meanings. Record
+lists have clearer search, toolbar and table styling, a native clear-search
+control and updated page selection. Forms, finance, HR, bed board, module
+directory, user access and patient detail screens inherit the shared
+surfaces and controls. Login has a distinct identity panel and a more
+focused form, with the evaluation warning still visible on phones.
+
+The change adds no dependencies, database migrations, third-party
+requests, patient-data storage or new clinical claims. Print layouts
+remain outside the screen-only visual rules. Existing RTL direction,
+reduced motion, forced colors and keyboard interaction remain supported.
+The browser regression checks test the new header, palette, grid and
+mobile layout; they are not a clinical usability or WCAG certification.

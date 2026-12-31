@@ -103,8 +103,16 @@ def run_browser_checks(base, cookies, check):
                 metricAccent:getComputedStyle(document.querySelector('.command-metric[data-metric-kind="capacity"]')).borderTopColor
             };
         """)
-        check("Browser desktop: clinical operations workspace, labeled sidebar and uniform operational metrics",
-              bool(desktop and desktop["rail"]=="rgb(255, 255, 255)" and desktop["railText"]=="rgb(0, 108, 115)" and desktop["cyan"]=="rgb(0, 108, 115)" and desktop["primaryText"]=="rgb(255, 255, 255)" and desktop["controlRadius"]=="8px" and desktop["panelRadius"]=="12px" and desktop["hero"]=="none" and desktop["heroBackground"]=="rgba(0, 0, 0, 0)" and desktop["canvas"]=="rgb(243, 246, 248)" and desktop["cardBackground"]=="rgb(255, 255, 255)" and desktop["theme"] and desktop["metricAccent"]=="rgb(217, 227, 232)" and set(desktop["categoryAccents"])=={"rgb(217, 227, 232)"} and desktop["cards"]==4 and desktop["panels"]==2 and desktop["fits"]), str(desktop))
+        check("Browser desktop: 2026 workspace, navy navigation and operational metrics",
+              bool(desktop and desktop["rail"]=="rgb(21, 35, 59)" and desktop["railText"]=="rgb(41, 59, 153)" and desktop["cyan"]=="rgb(64, 83, 197)" and desktop["primaryText"]=="rgb(255, 255, 255)" and desktop["controlRadius"]=="10px" and desktop["panelRadius"]=="16px" and "gradient" in desktop["hero"] and desktop["heroBackground"]=="rgb(25, 41, 75)" and desktop["canvas"]=="rgb(243, 245, 250)" and desktop["cardBackground"]=="rgb(255, 255, 255)" and desktop["theme"] and desktop["metricAccent"]=="rgb(220, 226, 236)" and set(desktop["categoryAccents"])=={"rgb(220, 226, 236)"} and desktop["cards"]==4 and desktop["panels"]==2 and desktop["fits"]), str(desktop))
+        check("2026 dashboard has a dedicated quick-action group and greeting",bool(execute("""
+            const hero=document.querySelector('.command-heading');
+            const zone=hero?.querySelector('.command-action-zone');
+            const links=[...zone?.querySelectorAll('.heading-actions a')||[]];
+            return !!hero?.querySelector('.command-intro h1') && !!zone?.querySelector('.command-action-label') &&
+                links.length>=1 && links.every(a=>a.getAttribute('href')?.startsWith('/')) &&
+                getComputedStyle(zone.querySelector('.heading-actions')).display==='grid';
+        """)))
         check("Clinical workspace: visible keyboard focus and active navigation state", bool(execute("""
             const link=document.querySelector('.sidebar .nav-item[aria-current="page"]');
             if(!link)return false;

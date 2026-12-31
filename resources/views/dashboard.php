@@ -8,7 +8,8 @@ $canRegister=Auth::can('patients.write');
 ?>
 <div class="command-center">
     <header class="command-heading">
-        <div>
+        <div class="command-intro">
+            <div class="command-kicker"><?=icon('cross')?><?=e(t('Hospital management'))?></div>
             <h1><?=e(t('Command center'))?></h1>
             <div class="command-date">
                 <span dir="auto"><?=e(t($greeting))?>, <?=e($firstName?:t('Welcome'))?></span><span class="command-dot"></span>
@@ -17,18 +18,23 @@ $canRegister=Auth::can('patients.write');
                 <span class="command-dot"></span><span><?=e(t('Updated'))?> <time dir="ltr"><?=e(date('H:i'))?></time></span>
             </div>
         </div>
-        <div class="heading-actions">
-            <?php if(Auth::can('reports.operations')||Auth::can('reports.finance')): ?><a class="button" href="/reports?<?=e(http_build_query(['start'=>date('Y-m-d'),'end'=>date('Y-m-d'),'print'=>'1']))?>"><?=icon('print')?><?=e(t('Print daily summary'))?></a><?php endif; ?>
-            <?php if (Auth::can('accounting.view')): ?><a class="button" href="/accounting"><?=icon('wallet')?>Finance</a><?php endif; ?>
-            <?php if ($canBook): ?><a class="button <?=$canRegister||$canAdmit?'':'primary'?>" href="/modules/appointments/create"><?=icon('calendar')?><?=e(t('Book appointment'))?></a><?php endif; ?>
-            <?php if ($canAdmit): ?>
-                <a class="button <?=$canRegister?'':'primary'?>" href="/modules/admissions/create"><?=icon('bed')?><?=e(t('Admit patient'))?></a>
-            <?php endif; ?>
-            <?php if ($canRegister): ?>
-                <a class="button primary" href="/modules/patients/create"><?=icon('plus')?><?=e(t('New patient'))?></a>
-            <?php elseif (!$canAdmit&&!$canBook): ?>
-                <a class="button primary" href="/workspace"><?=icon('grid')?><?=e(t('Module directory'))?></a>
-            <?php endif; ?>
+        <div class="command-action-zone">
+            <div class="command-action-label"><?=e(t('Quick actions'))?></div>
+            <div class="heading-actions">
+                <?php if ($canRegister): ?>
+                    <a class="button primary" href="/modules/patients/create"><?=icon('plus')?><?=e(t('New patient'))?></a>
+                <?php elseif ($canAdmit): ?>
+                    <a class="button primary" href="/modules/admissions/create"><?=icon('bed')?><?=e(t('Admit patient'))?></a>
+                <?php elseif ($canBook): ?>
+                    <a class="button primary" href="/modules/appointments/create"><?=icon('calendar')?><?=e(t('Book appointment'))?></a>
+                <?php else: ?>
+                    <a class="button primary" href="/workspace"><?=icon('grid')?><?=e(t('Module directory'))?></a>
+                <?php endif; ?>
+                <?php if ($canRegister&&$canAdmit): ?><a class="button" href="/modules/admissions/create"><?=icon('bed')?><?=e(t('Admit patient'))?></a><?php endif; ?>
+                <?php if ($canBook&&($canRegister||$canAdmit)): ?><a class="button" href="/modules/appointments/create"><?=icon('calendar')?><?=e(t('Book appointment'))?></a><?php endif; ?>
+                <?php if (Auth::can('accounting.view')): ?><a class="button" href="/accounting"><?=icon('wallet')?><?=e(t('Finance'))?></a><?php endif; ?>
+                <?php if(Auth::can('reports.operations')||Auth::can('reports.finance')): ?><a class="button" href="/reports?<?=e(http_build_query(['start'=>date('Y-m-d'),'end'=>date('Y-m-d'),'print'=>'1']))?>"><?=icon('print')?><?=e(t('Print daily summary'))?></a><?php endif; ?>
+            </div>
         </div>
     </header>
     <nav class="workspace-jump-nav" aria-label="<?=e(t('On this page'))?>">
