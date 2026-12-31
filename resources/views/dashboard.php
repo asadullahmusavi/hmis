@@ -1,12 +1,32 @@
 <?php
 use App\Support\Auth;
+// These are presentation priorities, not a new clinical triage rule.
+// Recorded critical flags always come first when the role can view them.
+$role=$user['role']??'';
+$queuePreference=match($role){
+    'cashier','accountant','finance_controller'=>['/modules/invoices?status=unpaid','/modules/invoices?status=partial'],
+    'nurse'=>['/modules/appointments?today=1&status=arrived','/bed-board?state=cleaning'],
+    'radiology'=>['/modules/radiology?status=resulted'],
+    'pharmacist'=>['/modules/prescriptions?status=prescribed'],
+    'manager'=>['/bed-board?state=cleaning','/modules/invoices?status=unpaid'],
+    default=>['/modules/appointments?today=1&status=arrived','/modules/labs?status=resulted&flag=other'],
+};
+$rank=static function(array $item)use($queuePreference):int {
+    if($item['tone']==='critical')return 0;
+    $position=array_search($item['url'],$queuePreference,true);
+    if($position!==false)return 1+$position;
+    return $item['tone']==='action'?10:20;
+};
+$orderedAttention=$attention;
+usort($orderedAttention,static fn($a,$b)=>$rank($a)<=>$rank($b));
+$priorityAttention=array_slice($orderedAttention,0,3);
+$secondaryAttention=array_slice($orderedAttention,3);
 ?>
 <div class="command-center">
-    <header class="command-heading">
+    <header class="command-heading command-priority-toolbar">
         <div class="command-intro">
             <h1><?=e(t('Command center'))?></h1>
-            <time class="command-date" datetime="<?=e(date('c'))?>" title="<?=e(t('As of').' '.date('d F Y H:i').' · '.t('Kabul time'))?>"><span dir="ltr"><?=e(date('d M · H:i'))?></span></time>
-            <span class="sr-only"><?=e(t($workspace['title']))?></span>
+            <span class="sr-only"><?=e(t($workspace['title']))?> · <?=e(t('As of').' '.date('d F Y H:i').' · '.t('Kabul time'))?></span>
         </div>
         <div class="command-action-zone" role="group" aria-label="<?=e(t('Quick actions'))?>">
             <?php
@@ -30,27 +50,27 @@ use App\Support\Auth;
             });
             foreach($actionDefinitions as [$module,$label,$symbol])if(Auth::can($module.'.write')&&Auth::can($module.'.view'))
                 $actions[]=['/modules/'.$module.'/create',$label,$symbol];
-            if(Auth::can('accounting.view'))$actions[]=['/accounting','Finance','wallet'];
-            if(Auth::can('reports.operations')||Auth::can('reports.finance'))$actions[]=['/reports?'.http_build_query(['start'=>date('Y-m-d'),'end'=>date('Y-m-d'),'print'=>'1']),'Print daily summary','print'];
-            $actions[]=['/workspace','Module directory','grid'];
+            // Only the essential role-scoped actions appear in the toolbar.
+            if(!$actions)$actions[]=['/workspace','Module directory','grid'];
+            $actionShort=['Admit patient'=>'Admit','Book appointment'=>'Book visit','Record payment'=>'Payment','Create invoice'=>'Invoice','Record vital signs'=>'Vitals','New lab order'=>'Lab order','New imaging order'=>'Imaging order','New prescription'=>'Prescription'];
             ?>
             <div class="heading-actions">
-                <?php foreach(array_slice($actions,0,3) as $i=>[$href,$label,$symbol]): ?><a class="button <?=$i===0?'primary':''?>" href="<?=e($href)?>"><?=icon($symbol)?><?=e(t($label))?></a><?php endforeach; ?>
-                <?php if(count($actions)>3): ?><details class="command-more-actions"><summary class="button" aria-label="<?=e(t('More actions'))?>"><?=e(t('More'))?> <?=icon('chevron')?></summary><div class="command-more-links"><?php foreach(array_slice($actions,3) as [$href,$label,$symbol]): ?><a href="<?=e($href)?>"><?=icon($symbol)?><?=e(t($label))?></a><?php endforeach; ?></div></details><?php endif; ?>
+                <?php foreach(array_slice($actions,0,3) as $i=>[$href,$label,$symbol]): ?><a class="button <?=$i===0?'primary':''?>" href="<?=e($href)?>" title="<?=e(t($label))?>" aria-label="<?=e(t($label))?>"><?=icon($symbol)?><?=e(t($actionShort[$label]??$label))?></a><?php endforeach; ?>
             </div>
         </div>
-    </header>
-    <section class="panel attention-strip <?=$attention?'':'attention-clear'?>" id="attention" aria-labelledby="attention-title">
-        <header class="attention-strip-heading"><h2 class="attention-strip-title" id="attention-title"><?=icon($attention?'alert':'check')?><?=e(t('Needs attention'))?></h2><span class="sr-only" id="attention-description"><?=e(t('Recorded queues, not a clinical urgency ranking.'))?></span></header>
-        <?php if($attention):
+        <section class="attention-strip <?=$priorityAttention?'':'attention-clear'?>" id="attention" aria-labelledby="attention-title">
+        <h2 class="attention-strip-title" id="attention-title"><?=icon($priorityAttention?'alert':'check')?><?=e(t('Needs attention'))?></h2>
+        <span class="sr-only" id="attention-description"><?=e(t('Recorded queues, not a clinical urgency ranking.'))?></span>
+        <?php if($priorityAttention):
         $renderQueue=static function(array $item):void { ?>
         <a class="attention-tile" data-queue-tone="<?=e($item['tone'])?>" href="<?=e($item['url'])?>" title="<?=e(t($item['label']))?>" aria-label="<?=e(t($item['label']).': '.number_format($item['count']))?>">
             <span class="attention-icon"><?=icon($item['icon'])?></span><span class="attention-tile-copy"><strong><?=e(t($item['short']??$item['label']))?></strong></span><b class="priority-count numeric" dir="ltr"><?=number_format($item['count'])?></b>
         </a>
         <?php }; ?>
-        <div class="attention-strip-items attention-single-row" data-attention-count="<?=count($attention)?>" role="region" aria-labelledby="attention-title" aria-describedby="attention-description" tabindex="0"><?php foreach($attention as $item)$renderQueue($item); ?></div>
-        <?php else: ?><p class="attention-empty"><?=e(t('No outstanding items in the monitored queues'))?></p><?php endif; ?>
-    </section>
+        <div class="attention-strip-items attention-single-row" data-attention-count="<?=count($priorityAttention)?>" role="group" aria-labelledby="attention-title" aria-describedby="attention-description"><?php foreach($priorityAttention as $item)$renderQueue($item); ?></div>
+        <?php else: ?><p class="attention-empty" aria-label="<?=e(t('No outstanding items in the monitored queues'))?>"><?=e(t('All clear'))?></p><?php endif; ?>
+        </section>
+    </header>
     <section class="command-summary" id="hospital-summary" aria-labelledby="summary-heading">
         <div class="workspace-section-heading"><h2 id="summary-heading"><?=e(t('Hospital summary'))?></h2><span><?=e(t('Recorded hospital activity'))?></span></div>
         <div class="command-metrics" data-metric-count="<?=count($metrics)?>">
@@ -157,19 +177,19 @@ use App\Support\Auth;
             <summary class="command-panel-heading"><h2><?=icon('grid')?><?=e(t('Work queues'))?></h2><span><?=e(t('Show details'))?> <?=icon('chevron')?></span></summary>
             <div class="task-list">
                 <?php
-                // Remaining role-specific queues; urgent operational links
-                // already appear in the attention section above.
+                // Keep every omitted nonempty queue accessible below the fold,
+                // without duplicating the buttons in the compact toolbar.
                 $known=array_column($attention,'url');
-                // The two lab release queues partition the original combined queue.
                 if(in_array('/modules/labs?status=resulted&flag=critical',$known,true)||in_array('/modules/labs?status=resulted&flag=other',$known,true))$known[]='/modules/labs?status=resulted';
-                $tasks=array_values(array_filter($workspace['tasks'],static fn($task)=>!in_array($task['url'],$known,true)));
+                $tasks=[...$secondaryAttention,...array_values(array_filter($workspace['tasks'],static fn($task)=>!in_array($task['url'],$known,true)))];
                 ?>
                 <?php foreach($tasks as $task): ?>
                     <a class="task-row" href="<?=e($task['url'])?>"><span class="task-icon"><?=icon($task['icon'])?></span><span><strong><?=e(t($task['label']))?></strong><?php if(!empty($task['module'])): ?><small><?=e(t($task['module']))?></small><?php endif; ?></span><b class="numeric"><?=number_format($task['count'])?></b><?=icon('chevron')?></a>
                 <?php endforeach; ?>
                 <?php if(!$tasks): ?><p class="command-empty"><?=e(t('Open your assigned modules.'))?></p><?php endif; ?>
             </div>
-            <p class="panel-note"><?=e(t('Counts reflect recorded workflow status, not clinical urgency.'))?> <a class="text-link" href="/workspace"><?=e(t('Module directory'))?></a></p>
+            <p class="panel-note"><?=e(t('Counts reflect recorded workflow status, not clinical urgency.'))?> <a class="text-link" href="/workspace"><?=e(t('Module directory'))?></a>
+                <?php if(Auth::can('reports.operations')||Auth::can('reports.finance')): ?> · <a class="text-link" href="/reports?<?=e(http_build_query(['start'=>date('Y-m-d'),'end'=>date('Y-m-d'),'print'=>'1']))?>"><?=e(t('Print daily summary'))?></a><?php endif; ?></p>
         </details>
         <?php if($activity): ?>
             <details class="panel command-panel activity-overview secondary-dashboard-panel" id="patient-activity-chart">

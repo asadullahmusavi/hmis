@@ -104,7 +104,8 @@ def run_browser_checks(base, cookies, check):
             const links=[...zone?.querySelectorAll('.heading-actions a')||[]];
             return !!hero?.querySelector('.command-intro h1') && zone?.getAttribute('aria-label')==='Quick actions' &&
                 !hero.querySelector('.command-greeting,.command-action-label') &&
-                links.length>=1 && links.every(a=>a.getAttribute('href')?.startsWith('/')) &&
+                links.length>=1 && links.length<=3 && !hero.querySelector('.command-more-actions') &&
+                links.every(a=>a.getAttribute('href')?.startsWith('/')) &&
                 getComputedStyle(zone.querySelector('.heading-actions')).display==='flex';
         """)))
         check("Clinical workspace: visible keyboard focus and active navigation state", bool(execute("""
@@ -128,16 +129,17 @@ def run_browser_checks(base, cookies, check):
                 getComputedStyle(schedule).gridColumnStart==='1' &&
                 document.documentElement.scrollWidth<=innerWidth+2;
         """)))
-        check("All attention queues share one compact desktop row",bool(execute("""
-            const row=document.querySelector('.attention-single-row');
-            if(!row)return false;
-            const tiles=[...row.querySelectorAll('.attention-tile')];
-            const top=tiles[0]?.getBoundingClientRect().top;
-            return tiles.length===Number(row.dataset.attentionCount)&&tiles.length>0&&
-                tiles.every(tile=>Math.abs(tile.getBoundingClientRect().top-top)<2&&tile.getBoundingClientRect().height<=46&&
-                    getComputedStyle(tile).flexDirection==='row'&&!!tile.getAttribute('aria-label'))&&
-                getComputedStyle(row).flexWrap==='nowrap'&&
-                !document.querySelector('.attention-more,.attention-number,.attention-strip .panel-note')&&
+        check("Command title, quick actions and essential attention share one compact desktop row",bool(execute("""
+            const toolbar=document.querySelector('.command-priority-toolbar'),row=toolbar?.querySelector('.attention-single-row');
+            const title=toolbar?.querySelector('h1'),tiles=[...row?.querySelectorAll('.attention-tile')||[]];
+            const actions=[...toolbar?.querySelectorAll('.heading-actions a')||[]];
+            if(!title||!row||!tiles.length||!actions.length)return false;
+            const mid=el=>{const r=el.getBoundingClientRect();return r.top+r.height/2;};
+            const center=mid(title);
+            return tiles.length===Number(row.dataset.attentionCount)&&tiles.length<=3&&actions.length<=3&&
+                [...tiles,...actions].every(el=>Math.abs(mid(el)-center)<2&&el.getBoundingClientRect().height<=46&&!!el.getAttribute('aria-label'))&&
+                toolbar.getBoundingClientRect().height<=66&&getComputedStyle(toolbar).flexWrap==='nowrap'&&
+                !document.querySelector('.attention-more,.attention-number,.command-more-actions')&&
                 document.documentElement.scrollWidth<=innerWidth+2;
         """)))
         check("Task navigation groups and dashboard jump links", bool(execute("""

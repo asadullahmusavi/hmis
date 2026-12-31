@@ -153,3 +153,14 @@ narrow containers scroll horizontally within the strip. Critical lab
 results and other results awaiting release now use disjoint filters,
 including unflagged results in the latter. Recorded flag semantics and
 permissions are unchanged. No seed, migration or database change.
+
+## One-row priority toolbar
+
+The dashboard title, up to three role-appropriate primary actions and
+up to three nonempty attention queues share one compact row. Recorded
+critical flags are always first if authorized. Secondary queues remain
+in the existing Work queues disclosure; all source modules and the daily
+summary print shortcut remain reachable. The More actions menu and
+separate attention panel are removed. Narrow and translated layouts
+scroll inside the toolbar instead of overflowing the page. No query,
+clinical logic, permission, database or seed changes.

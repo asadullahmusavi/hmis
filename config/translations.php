@@ -3,6 +3,11 @@ declare(strict_types=1);
 return array (
   'fa' => 
   array (
+    'Admit' => 'بستری',
+    'Book visit' => 'نوبت‌دهی',
+    'All clear' => 'موردی نیست',
+    'Lab order' => 'درخواست لابراتوار',
+    'Imaging order' => 'درخواست تصویربرداری',
     'Critical labs' => 'نتایج بحرانی',
     'Other labs' => 'سایر نتایج لابراتوار',
     'Other lab results awaiting release' => 'سایر نتایج لابراتوار در انتظار تأیید نهایی',
@@ -604,6 +609,11 @@ return array (
   ),
   'ps' => 
   array (
+    'Admit' => 'بسترول',
+    'Book visit' => 'لیدنې ټاکل',
+    'All clear' => 'هیڅ مورد نشته',
+    'Lab order' => 'لابراتواري غوښتنه',
+    'Imaging order' => 'د انځور اخیستنې غوښتنه',
     'Critical labs' => 'بحراني پایلې',
     'Other labs' => 'نورې لابراتواري پایلې',
     'Other lab results awaiting release' => 'نورې لابراتواري پایلې چې خپرېدو ته منتظرې دي',
