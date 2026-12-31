@@ -275,38 +275,26 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
                 code, html, _, _ = client.request("/modules/"+key+"?view=cards")
                 check("Shared card workspace loads: "+key, code==200 and 'class="view-switch"' in html)
             check("Patient form groups identity and contact fields", 'Patient identity' in client.request("/modules/patients/create")[1] and 'Contact information' in client.request("/modules/patients/create")[1])
-            # Both shells load the theme locally; verify the contrast of its source palette.
-            for route in ["/dashboard","/modules/patients","/bed-board","/accounting"]:
-                check("Shared CMYK theme on "+route, '/assets/cmyk.css?v=1' in client.request(route)[1])
-            theme_source = "\n".join((ROOT/"public"/"assets"/asset).read_text(encoding="utf-8") for asset in ("workspace.css","cmyk.css","fluent-light.css","imperial-fluent.css","ios-workspace.css"))
-            tokens = dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;", theme_source))
+            # Verify the reference theme, not the discontinued design palettes.
+            for route in ["/dashboard","/modules/patients","/modules/invoices","/bed-board","/accounting","/hr"]:
+                markup=client.request(route)[1]
+                check("Reference visual theme on "+route, '/assets/reference-ui.css?v=1' in markup and 'class="reference-primary-nav"' in markup and not re.search(r'/assets/(?:ios-workspace|cmyk|imperial-fluent|fluent-light|clinical-glass)\.css',markup))
+            theme_source=(ROOT/"public"/"assets"/"reference-ui.css").read_text(encoding="utf-8")
+            tokens=dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;",theme_source))
             def luminance(value):
-                channels = [int(value[i:i+2], 16)/255 for i in (1,3,5)]
-                linear = [v/12.92 if v<=0.04045 else ((v+0.055)/1.055)**2.4 for v in channels]
+                channels=[int(value[i:i+2],16)/255 for i in (1,3,5)]
+                linear=[v/12.92 if v<=0.04045 else ((v+0.055)/1.055)**2.4 for v in channels]
                 return sum(a*b for a,b in zip(linear,(0.2126,0.7152,0.0722)))
-            for foreground, background, threshold in [
-                ("--ink","#ffffff",4.5),("--muted","#ffffff",4.5),
-                ("#ffffff","--primary",4.5),("#ffffff","--gloss-top",4.5),
-                ("#ffffff","--primary-hover",4.5),("--link-ink","--info-bg",4.5),
-                ("--success-ink","--success-bg",4.5),("--warning-ink","--warning-bg",4.5),
-                ("--danger-ink","--danger-bg",4.5),("--control-line","#ffffff",3.0),
-                ("#ffffff","--fluent-cyan",4.5),("#ffffff","--fluent-cyan-hover",4.5),
-                ("--fluent-ink","--fluent-rail",4.5),("--fluent-secondary","--fluent-rail",4.5),
-                ("--fluent-ink","--fluent-canvas",4.5),("--fluent-secondary","#ffffff",4.5),
-                ("--fluent-cyan","--fluent-cyan-soft",4.5),("--fluent-magenta","--fluent-magenta-soft",4.5),
-                ("--fluent-yellow","--fluent-yellow-soft",4.5),("--fluent-key","--fluent-key-soft",4.5),
-                ("--fluent-control","#ffffff",3.0),
-                ("#ffffff","--imperial-accent",4.5),("--imperial-ink","#ffffff",4.5),
-                ("--imperial-muted","--imperial-rail",4.5),("--imperial-control","#ffffff",3.0),
-                ("#ffffff","--ios-blue",4.5),("#ffffff","--ios-blue-hover",4.5),("--ios-muted","--ios-canvas",4.5),("--ios-control","#ffffff",3.0),("--ios-blue","--ios-blue-soft",4.5),("--ios-ink","--ios-canvas",4.5),("--ios-muted","--ios-rail",4.5),("#e0f2f1","#0d4851",4.5),("--modern-nav-ink","--modern-nav",4.5),("--modern-nav-muted","--modern-nav",4.5),("--modern-nav-active-ink","--modern-nav-active",4.5),("--modern-hero-ink","--modern-hero",4.5),
+            for foreground,background,threshold in [
+                ("--ink","#ffffff",4.5),("--muted","#ffffff",4.5),("--ink","--canvas",4.5),("--muted","--canvas",4.5),
+                ("--link-ink","--info-bg",4.5),("--success-ink","--success-bg",4.5),("--warning-ink","--warning-bg",4.5),("--danger-ink","--danger-bg",4.5),
+                ("--control-line","#ffffff",3.0),("#14364e","#a4d0fa",4.5),("#142f45","#a7d2fb",4.5)
             ]:
-                light,dark = sorted([luminance(tokens.get(foreground,foreground)),luminance(tokens.get(background,background))],reverse=True)
+                light,dark=sorted([luminance(tokens.get(foreground,foreground)),luminance(tokens.get(background,background))],reverse=True)
                 ratio=(light+0.05)/(dark+0.05)
-                check("Theme contrast "+foreground+" / "+background,ratio>=threshold,f"{ratio:.2f}:1")
-            for route in ["/dashboard","/modules/patients","/modules/invoices","/bed-board","/accounting"]:
-                check("Imperial Fluent light final stylesheet: "+route, '/assets/imperial-fluent.css?v=3' in client.request(route)[1] and '/assets/workspace-2030.css' not in client.request(route)[1])
+                check("Reference contrast "+foreground+" / "+background,ratio>=threshold,f"{ratio:.2f}:1")
             bed_page=client.request("/modules/beds")[1]
-            check("Refined workspace styles and bed directory semantics", '/assets/workspace-refinement.css?v=3' in bed_page and 'class="status-card-label"' in bed_page and 'class="demo-message"' in bed_page and 'data-language-menu' in bed_page and 'Physical bed status' in bed_page)
+            check("Reference workspace retains bed directory semantics", '/assets/reference-ui.css?v=1' in bed_page and 'class="status-card-label"' in bed_page and 'class="demo-message"' in bed_page and 'data-language-menu' in bed_page and 'Physical bed status' in bed_page)
             check("2030 print shortcut from invoice list", bool(re.search(r'/printing/document/invoice/[1-9][0-9]*', client.request("/modules/invoices")[1])))
             check("2030 print shortcut from patient cards", bool(re.search(r'/printing/document/patient/[1-9][0-9]*', client.request("/modules/patients?view=cards")[1])))
             check("2030 print shortcut from dashboard", "/reports?" in client.request("/dashboard")[1] and "Print daily summary" in client.request("/dashboard")[1])
@@ -319,10 +307,10 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Patient form has accessible section navigation",'href="#form-section-1"' in patient_form and 'id="form-section-1"' in patient_form and 'aria-labelledby="form-title-1"' in patient_form)
             invoice_form=client.request("/modules/invoices/create")[1]
             check("Invoice line inputs have associated labels",'for="invoice-service-0"' in invoice_form and 'id="invoice-service-0"' in invoice_form and 'for="invoice-quantity-0"' in invoice_form)
-            for asset in ["workspace.css","cmyk.css","hci.css","hci.js","workspace.js","bed-board.js","intake.css","intake.js","imperial-fluent.css","loading.css","ios-workspace.css","sidebar-state.js","care-anatomy.svg"]:
+            for asset in ["workspace.css","reference-ui.css","reference-ui.js","hci.css","hci.js","workspace.js","bed-board.js","intake.css","intake.js","loading.css","sidebar-state.js","care-anatomy.svg"]:
                 check("Stage 3 local asset is served: "+asset, client.request("/assets/"+asset)[0]==200)
             if shutil.which("node"):
-                for asset in ["workspace.js","bed-board.js","hci.js","app.js","finance.js","intake.js","sidebar-state.js"]:
+                for asset in ["workspace.js","bed-board.js","hci.js","app.js","finance.js","intake.js","sidebar-state.js","reference-ui.js"]:
                     result=subprocess.run(["node","--check",str(ROOT/"public"/"assets"/asset)],capture_output=True,text=True)
                     check("Stage 3 JavaScript syntax: "+asset,result.returncode==0,result.stderr)
             # Put a real appointment and surgery in the isolated fixture.
@@ -353,10 +341,10 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Patient profile shows actual measured and billing context",profile[0]==200 and "Latest recorded vitals" in profile[1] and "73" in profile[1] and "Patient billing" in profile[1])
             health=client.request("/modules/patients/1/health?days=7")
             check("Patient health plots recorded values with date selection",health[0]==200 and "Patient health overview" in health[1] and "clinical-chart-point" in health[1] and "118" in health[1])
-            check("Reference clinical health layout uses real patient observations and local illustration", health[0]==200 and "care-health-stage" in health[1] and "care-observation-column" in health[1] and "data-care-mini-plot" in health[1] and "/assets/care-anatomy.svg" in health[1] and "Illustration only" in health[1] and "care-consultations" in health[1])
+            check("Reference clinical health layout uses real patient observations and local illustration", health[0]==200 and "care-health-stage" in health[1] and "care-observation-column" in health[1] and "data-care-mini-plot" in health[1] and "/assets/care-anatomy.svg" in health[1] and "Illustration only" in health[1] and "care-consultations" in health[1] and "reference-pulse-gauge" in health[1] and "data-anatomy-zoom" in health[1])
             dashboard_markup=client.request("/dashboard")[1]
             check("Operational dashboard excludes anatomy and keeps summary, schedule and queues", "care-anatomy.svg" not in dashboard_markup and "care-dashboard-stage" not in dashboard_markup and 'id="hospital-summary"' in dashboard_markup and 'id="daily-operations"' in dashboard_markup and 'id="work-queues"' in dashboard_markup)
-            check("All authenticated modules use the clinical operations workspace and stable navigation state", all(re.search(r'/assets/ios-workspace\.css\?v=\d+', markup) and re.search(r'/assets/sidebar-state\.js\?v=\d+', markup) and '/assets/clinical-glass.js' not in markup for markup in (client.request(route)[1] for route in ["/dashboard","/modules/patients","/accounting","/hr","/users"])))
+            check("All authenticated modules use the clinical operations workspace and stable navigation state", all(re.search(r'/assets/reference-ui\.css\?v=\d+', markup) and re.search(r'/assets/sidebar-state\.js\?v=\d+', markup) and '/assets/clinical-glass.js' not in markup for markup in (client.request(route)[1] for route in ["/dashboard","/modules/patients","/accounting","/hr","/users"])))
             check("Vitals direct route denies users without vital permission",manager.request("/modules/patients/1/health")[0]==403 and lab.request("/modules/patients/1/health")[0]==403)
             filtered=client.request("/modules/vitals?patient_id=1&q=unmatched-filter")[1]
             check("2028 ordinary filter clearing preserves patient scope",

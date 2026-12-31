@@ -5,7 +5,9 @@
   const drawer = document.getElementById('sidebar');
   const shell = document.querySelector('.app-shell');
   const close = document.querySelector('[data-drawer-close]');
-  const mobile = window.matchMedia('(max-width: 760px)');
+  // All viewports use the complete module drawer; primary tabs remain native links.
+  const mobile = window.matchMedia('(min-width: 0px)');
+  if (toggle && drawer) toggle.hidden = false;
   const setSidebar = (open, restore = false) => {
     if (!drawer || !shell) return;
     open = open && mobile.matches;

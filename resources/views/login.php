@@ -11,6 +11,7 @@
             <div class="login-feature"><?=icon('shield')?><span>Role-based access and recorded activity</span></div>
             </div>
         </div>
+        <img class="reference-login-art" src="/assets/care-anatomy.svg?v=2" width="480" height="620" alt="" aria-hidden="true">
         <p class="login-disclaimer">Evaluation release. Clinical validation and production hardening are required before use with real patients.</p>
     </section>
     <section class="login-card" aria-labelledby="login-title">

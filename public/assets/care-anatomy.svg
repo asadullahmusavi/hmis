@@ -1,67 +1,70 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 620" width="480" height="620">
-<title>Stylized generic anatomical silhouette</title>
-<desc>Decorative blue schematic, not a diagnostic image or a depiction of a patient.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="620" viewBox="0 0 480 620">
+<title>Generic digestive system illustration</title>
+<desc>Original stylized educational artwork showing a translucent upper torso, lungs, liver, stomach and intestinal tract. Not a diagnostic scan or patient anatomy.</desc>
 <defs>
-  <linearGradient id="skin" x1="0" y1="0" x2="1" y2=".85"><stop stop-color="#5589bb"/><stop offset=".44" stop-color="#102b58"/><stop offset=".65" stop-color="#123968"/><stop offset="1" stop-color="#8bc0e7"/></linearGradient>
-  <radialGradient id="halo"><stop stop-color="#fff" stop-opacity=".93"/><stop offset=".58" stop-color="#d7eaff" stop-opacity=".58"/><stop offset="1" stop-color="#dceefd" stop-opacity="0"/></radialGradient>
-  <linearGradient id="bone"><stop stop-color="#93bcdf"/><stop offset=".46" stop-color="#f4fbff"/><stop offset="1" stop-color="#6499cd"/></linearGradient>
-  <linearGradient id="plinth" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#a9c6dc"/></linearGradient>
-  <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <radialGradient id="back"><stop stop-color="#ffffff"/><stop offset=".72" stop-color="#e0f3f6"/><stop offset="1" stop-color="#cde8ef"/></radialGradient>
+ <linearGradient id="body" x1="0" y1="0" x2="1" y2=".5"><stop stop-color="#6fa8bd" stop-opacity=".74"/><stop offset=".18" stop-color="#e0f4fa" stop-opacity=".85"/><stop offset=".42" stop-color="#88bac9" stop-opacity=".42"/><stop offset=".67" stop-color="#f3feff" stop-opacity=".6"/><stop offset="1" stop-color="#6b9daf" stop-opacity=".75"/></linearGradient>
+ <radialGradient id="lung" cx=".38" cy=".24" r=".8"><stop stop-color="#f1feff"/><stop offset=".38" stop-color="#a5dce7"/><stop offset=".78" stop-color="#5b93ad"/><stop offset="1" stop-color="#3f738b"/></radialGradient>
+ <radialGradient id="liver" cx=".37" cy=".23" r=".9"><stop stop-color="#ec9d91"/><stop offset=".44" stop-color="#ac635e"/><stop offset=".83" stop-color="#763b4b"/><stop offset="1" stop-color="#572f41"/></radialGradient>
+ <radialGradient id="stomach" cx=".34" cy=".23" r=".85"><stop stop-color="#ffe3d9"/><stop offset=".38" stop-color="#e8a1a9"/><stop offset=".75" stop-color="#b86172"/><stop offset="1" stop-color="#8a405b"/></radialGradient>
+ <linearGradient id="tube" x1="0" x2="1" y1="0" y2="0"><stop stop-color="#ad5d72"/><stop offset=".42" stop-color="#ffc0c1"/><stop offset=".68" stop-color="#e794a1"/><stop offset="1" stop-color="#9e5267"/></linearGradient>
+ <linearGradient id="colon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6b0b5"/><stop offset=".45" stop-color="#c66c84"/><stop offset=".75" stop-color="#f2a4ac"/><stop offset="1" stop-color="#a65b77"/></linearGradient>
+ <radialGradient id="intestineBed"><stop stop-color="#eab0ae"/><stop offset="1" stop-color="#a95770"/></radialGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="7"/></filter>
+ <filter id="depth" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="1" dy="5" stdDeviation="5" flood-color="#264d60" flood-opacity=".25"/></filter>
+ <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <clipPath id="torso"><path d="M202 0h76l4 48c3 23 16 37 47 44l61 18c39 12 52 48 56 85l18 137 15 181-44 16-33-129-28-130-2 93c1 39 20 84 25 127l9 130H74l9-130c5-43 24-88 25-127l-2-93-28 130-33 129-44-16 15-181 18-137c4-37 17-73 56-85l61-18c31-7 44-21 47-44z"/></clipPath>
 </defs>
-<ellipse cx="240" cy="293" rx="226" ry="281" fill="url(#halo)"/>
-<g fill="none" stroke="#7da7cf" opacity=".28">
-  <ellipse cx="240" cy="495" rx="154" ry="30"/><ellipse cx="240" cy="422" rx="133" ry="24"/>
-  <ellipse cx="240" cy="349" rx="110" ry="20" stroke-dasharray="3 8"/>
-</g>
-<ellipse cx="240" cy="574" rx="153" ry="27" fill="#7396b9" opacity=".18"/>
-<path d="M87 558v9c0 15 69 29 153 29s153-14 153-29v-9" fill="url(#plinth)" stroke="#b9cedf"/>
-<ellipse cx="240" cy="558" rx="153" ry="25" fill="#f5fbff" stroke="#c7ddeb"/>
-<!-- Original stylized, deliberately non-diagnostic anatomy illustration. -->
-<g fill="url(#skin)" stroke="#7daed7" stroke-width="2" stroke-linejoin="round">
-  <path d="M215 100c-3 16-10 21-25 26l-35 12c-18 7-27 21-38 39L74 237l-32 26-19 10-7 12 8 4 21-9-13 15 7 5 26-18 22-22 55-49 22-33 11 47c7 23 8 47 6 69l-6 44c-6 30-5 47 2 74l16 66 0 40-12 22c-5 10 5 16 16 13l27-6 12-16-3-48 4-65 12-72 12 72 4 65-3 48 12 16 27 6c11 3 21-3 16-13l-12-22v-40l16-66c7-27 8-44 2-74l-6-44c-2-22-1-46 6-69l11-47 22 33 55 49 22 22 26 18 7-5-13-15 21 9 8-4-7-12-19-10-32-26-43-60c-11-18-20-32-38-39l-35-12c-15-5-22-10-25-26z"/>
-  <path d="M240 18c-27 0-40 22-40 48 0 20 5 32 15 41l9 13h32l9-13c10-9 15-21 15-41 0-26-13-48-40-48z"/>
-</g>
-<g stroke="#b6d8ef" stroke-width="1.3" fill="none" opacity=".60">
-  <path d="M217 27c-12 9-17 23-17 39m63-39c12 9 17 23 17 39M155 145q15-9 34-9m136 9q-15-9-34-9M174 182q5 30 15 48m117-48q-5 30-15 48"/>
-  <path d="M182 341q-6 33 5 69m111-69q6 33-5 69M200 462v55m80-55v55"/>
-</g>
-<g fill="none" stroke="url(#bone)" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
-  <!-- Skull, jaw and facial outlines. -->
-  <path d="M240 29c-23 0-33 18-33 37l2 14 8 7 4 17 19 8 19-8 4-17 8-7 2-14c0-19-10-37-33-37z" stroke-width="2"/>
-  <path d="M213 58q9-9 21 1l-2 13-14 1zm54 0q-9-9-21 1l2 13 14 1zM240 65l-5 16 5 4 5-4zM225 89q15 5 30 0l-3 11h-24z" stroke-width="2"/>
-  <path d="M229 91v7m7-6v8m8-8v8m7-9v7" stroke-width="1"/>
-  <!-- Spine and collar bones. -->
-  <path d="M240 111v200M237 137q-19-3-36-13l-31 19m73-6q19-3 36-13l31 19" stroke-width="5"/>
-  <g stroke-width="2.7">
-    <path d="M234 116h12m-12 8h12m-12 8h12m-12 8h12m-12 8h12m-12 9h12m-12 9h12m-12 9h12m-12 9h12m-12 9h12m-12 9h12m-12 9h12m-12 9h12m-12 9h12m-12 9h12m-12 9h12m-12 9h12m-12 9h12m-12 9h12m-12 9h12m-12 9h12"/>
+<rect width="480" height="620" fill="url(#back)"/>
+<ellipse cx="240" cy="315" rx="210" ry="290" fill="#b8dfe9" opacity=".26" filter="url(#soft)"/>
+<g clip-path="url(#torso)">
+ <path d="M202 0h76l4 48c3 23 16 37 47 44l61 18c39 12 52 48 56 85l18 137 15 181-44 16-33-129-28-130-2 93c1 39 20 84 25 127l9 130H74l9-130c5-43 24-88 25-127l-2-93-28 130-33 129-44-16 15-181 18-137c4-37 17-73 56-85l61-18c31-7 44-21 47-44z" fill="url(#body)"/>
+ <g stroke="#e9f9fb" stroke-width="10" opacity=".44" fill="none" filter="url(#soft)">
+  <path d="M205 37q1 43-41 67L96 123q-32 19-41 66L26 457M275 37q-1 43 41 67l68 19q32 19 41 66l29 268"/>
+  <path d="M112 253q21 88 8 163t-11 148M368 253q-21 88-8 163t11 148"/>
+ </g>
+ <g opacity=".23" fill="none" stroke="#e5faff" stroke-width="4">
+  <path d="M122 170q54-45 113-12M358 170q-54-45-113-12"/>
+  <path d="M116 197q56-37 120-18M364 197q-56-37-120-18"/>
+  <path d="M115 222q55-28 120-13M365 222q-55-28-120-13"/>
+  <path d="M117 247q48-21 118-8M363 247q-48-21-118-8"/>
+ </g>
+ <path d="M238 76v93" stroke="#c6e4e9" stroke-width="16" opacity=".65" stroke-linecap="round"/>
+ <path d="M220 124C196 93 158 111 129 154c-32 48-43 110-22 151 15 29 56 43 87 25 24-14 28-37 24-64l-4-83c0-21 12-39 6-59z" fill="url(#lung)" stroke="#d9f4f5" stroke-width="2.8" filter="url(#depth)"/>
+ <path d="M260 124c24-31 62-13 91 30 32 48 43 110 22 151-15 29-56 43-87 25-24-14-28-37-24-64l4-83c0-21-12-39-6-59z" fill="url(#lung)" stroke="#d9f4f5" stroke-width="2.8" filter="url(#depth)"/>
+ <g fill="none" stroke="#d9f5f6" stroke-width="1.3" opacity=".66">
+  <path d="M215 184q-31 15-58 30l-25 34m26-33-19-12m19 12-6 37m23-47-5-33m5 33 28 15M265 184q31 15 58 30l25 34m-26-33 19-12m-19 12 6 37m-23-47 5-33m-5 33-28 15"/>
+  <path d="M150 250q-6 18-15 27m17-25 12 17m165-19 15 27m-16-25-12 17"/>
+ </g>
+ <!-- Esophagus with soft rounded highlights. -->
+ <path d="M244 0C242 61 242 100 242 152s5 91 26 133" fill="none" stroke="#9b6071" stroke-width="16" stroke-linecap="round" opacity=".5"/>
+ <path d="M244 0C242 61 242 100 242 152s5 91 26 133" fill="none" stroke="url(#tube)" stroke-width="12" stroke-linecap="round" filter="url(#glow)"/>
+ <g stroke="#ffe8e3" stroke-width="1.6" opacity=".73">
+  <path d="M236.0 6q6 4 12 0"/><path d="M236.0 15q6 4 12 0"/><path d="M236.0 24q6 4 12 0"/><path d="M236.0 33q6 4 12 0"/><path d="M236.0 42q6 4 12 0"/><path d="M236.0 51q6 4 12 0"/><path d="M236.0 60q6 4 12 0"/><path d="M236.0 69q6 4 12 0"/><path d="M236.0 78q6 4 12 0"/><path d="M236.0 87q6 4 12 0"/><path d="M236.0 96q6 4 12 0"/><path d="M236.0 105q6 4 12 0"/><path d="M236.0 114q6 4 12 0"/><path d="M236.0 123q6 4 12 0"/><path d="M236.0 132q6 4 12 0"/><path d="M236.0 141q6 4 12 0"/><path d="M236.0 150q6 4 12 0"/><path d="M236.0 159q6 4 12 0"/><path d="M236.2 168q6 4 12 0"/><path d="M236.4 177q6 4 12 0"/><path d="M236.8 186q6 4 12 0"/><path d="M237.2 195q6 4 12 0"/><path d="M237.7 204q6 4 12 0"/><path d="M238.3 213q6 4 12 0"/><path d="M239.0 222q6 4 12 0"/>
+ </g>
+ <!-- Liver and stomach. -->
+ <path d="M104 281c17-38 58-55 106-40 20 6 43 13 51 34 8 19-5 43-30 55-32 15-65 12-84 36-19 6-43-8-48-31-5-19-4-36 5-54z" fill="url(#liver)" stroke="#e1a1a4" stroke-width="2.5" filter="url(#depth)"/>
+ <path d="M208 249c-8 25-1 46 16 63" stroke="#f1b7b0" stroke-width="2" fill="none" opacity=".75"/>
+ <path d="M129 282q34-32 67-24" stroke="#f7c2bb" stroke-width="5" stroke-linecap="round" fill="none" opacity=".5" filter="url(#soft)"/>
+ <path d="M262 268c10-24 36-35 65-26 39 13 44 48 30 82-16 38-44 66-81 61-22-3-48-17-55-32-8-16 2-28 17-28 20 0 33-7 31-24-1-11-9-23-7-33z" fill="url(#stomach)" stroke="#ffe3df" stroke-width="2.6" filter="url(#depth)"/>
+ <path d="M273 258q28-20 55 0" stroke="#fff0e9" stroke-width="5" fill="none" stroke-linecap="round" opacity=".6" filter="url(#soft)"/>
+ <path d="M231 346q-22 5-24 29t22 33" stroke="#b86b80" stroke-width="19" fill="none" stroke-linecap="round"/>
+ <path d="M231 346q-22 5-24 29t22 33" stroke="#f2b1b4" stroke-width="13" fill="none" stroke-linecap="round"/>
+ <!-- Intestinal tract, softly modeled rather than a diagnostic diagram. -->
+ <path d="M142 369q91-31 189 0l-2 167q-72 44-184 1z" fill="url(#intestineBed)" opacity=".55"/>
+ <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M163 397c-20 0-27 18-6 29h122c26 0 28 29 0 31H179c-28 0-34 27-5 32h110c28 0 33 27 6 32H184c-25 0-25 25-3 31h103" stroke="#94445c" stroke-width="25" filter="url(#depth)"/>
+  <path d="M163 397c-20 0-27 18-6 29h122c26 0 28 29 0 31H179c-28 0-34 27-5 32h110c28 0 33 27 6 32H184c-25 0-25 25-3 31h103" stroke="#f1a6ac" stroke-width="20"/>
+  <path d="M163 397c-20 0-27 18-6 29h122c26 0 28 29 0 31H179c-28 0-34 27-5 32h110c28 0 33 27 6 32H184c-25 0-25 25-3 31h103" stroke="#ffded5" stroke-width="5" opacity=".64"/>
+  <path d="M150 550q-33-1-34-34V396q0-35 32-35h170q34 0 34 34v117q0 38-39 39l-33 8q-22 6-22 31v30" stroke="#984c68" stroke-width="36" filter="url(#depth)"/>
+  <path d="M150 550q-33-1-34-34V396q0-35 32-35h170q34 0 34 34v117q0 38-39 39l-33 8q-22 6-22 31v30" stroke="url(#colon)" stroke-width="30"/>
+  <path d="M150 550q-33-1-34-34V396q0-35 32-35h170q34 0 34 34v117q0 38-39 39l-33 8q-22 6-22 31v30" stroke="#ffe6dc" stroke-width="7" opacity=".58"/>
+  <g stroke="#a3536d" stroke-width="2.1" opacity=".52">
+    <path d="M157 349q-5 13 0 26"/><path d="M178 349q-5 13 0 26"/><path d="M199 349q-5 13 0 26"/><path d="M220 349q-5 13 0 26"/><path d="M241 349q-5 13 0 26"/><path d="M262 349q-5 13 0 26"/><path d="M283 349q-5 13 0 26"/><path d="M304 349q-5 13 0 26"/>
+    <path d="M102 403q14 5 28 0M338 403q14 5 28 0"/><path d="M102 423q14 5 28 0M338 423q14 5 28 0"/><path d="M102 443q14 5 28 0M338 443q14 5 28 0"/><path d="M102 463q14 5 28 0M338 463q14 5 28 0"/><path d="M102 483q14 5 28 0M338 483q14 5 28 0"/><path d="M102 503q14 5 28 0M338 503q14 5 28 0"/>
   </g>
-  <path d="M240 147v86" stroke-width="4"/>
-  <!-- Rib cage curves, reflected about the spine. -->
-  <g stroke-width="2.3" id="ribs">
-    <path d="M236 145q-38-18-48 0t8 24q19 11 40-8"/>
-    <path d="M236 155q-45-14-48 4t13 24q18 8 35-11"/>
-    <path d="M236 169q-46-12-48 5t18 22q17 7 30-10"/>
-    <path d="M236 182q-44-11-46 7t20 23q15 4 26-12"/>
-    <path d="M236 197q-43-10-40 8t19 20q13 2 21-11"/>
-    <path d="M236 213q-34-7-34 8t18 19l14-11"/>
-    <path d="M234 231q-23 0-25 12l21 9"/>
-  </g>
-  <use href="#ribs" transform="translate(480 0) scale(-1 1)"/>
-  <!-- Pelvic ring and long bones; stylized rather than anatomically validated. -->
-  <path d="M239 272l-9 20-20-12q-22-4-22 15l4 28 25 17 23-16 23 16 25-17 4-28q0-19-22-15l-20 12-10-20M209 305q-12 2-9 13l18 9 9-12-18-10zm62 0q12 2 9 13l-18 9-9-12 18-10z" stroke-width="3.6"/>
-  <g id="limbs">
-    <circle cx="166" cy="147" r="9" stroke-width="2.4"/>
-    <path d="M162 158L121 219" stroke-width="5"/><path d="M169 162L129 224" stroke-width="2.2"/>
-    <circle cx="123" cy="226" r="6" stroke-width="2.5"/>
-    <path d="M117 231L70 268m51-34-44 39" stroke-width="3.5"/>
-    <path d="M72 269l-20 7-24 10m27-9-18 16m24-15-15 18m19-20-10 15" stroke-width="1.6"/>
-    <circle cx="209" cy="337" r="8" stroke-width="2.5"/>
-    <path d="M211 345l-8 96m14-94-8 94" stroke-width="4.3"/>
-    <circle cx="205" cy="449" r="8" stroke-width="2.8"/>
-    <path d="M203 458l4 70m8-70-2 70" stroke-width="3.8"/>
-    <path d="M207 529l-7 12-12 10m20-8-9 12m14-12-5 12m6-23 6 13" stroke-width="2.2"/>
-  </g>
-  <use href="#limbs" transform="translate(480 0) scale(-1 1)"/>
+ </g>
+ <path d="M88 577q72 27 152 13t152-13" fill="none" stroke="#d6eff3" stroke-width="11" opacity=".33" filter="url(#soft)"/>
 </g>
-<g fill="none" stroke="#e8f6ff" stroke-width="1" opacity=".52"><path d="M240 29c-20 0-30 18-30 36M169 142l-16 21-38 58m196-79 16 21 38 58M180 283q12-27 9-51m111 51q-12-27-9-51M196 354l-4 52m92-52 4 52"/></g>
+<path d="M202 0l-4 48c-3 23-16 37-47 44l-61 18c-39 12-52 48-56 85L16 332 1 513m277-513 4 48c3 23 16 37 47 44l61 18c39 12 52 48 56 85l18 137 15 181" stroke="#f7ffff" stroke-width="3" fill="none" opacity=".7"/>
 </svg>

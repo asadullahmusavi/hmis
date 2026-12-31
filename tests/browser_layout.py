@@ -80,31 +80,25 @@ def run_browser_checks(base, cookies, check):
         viewport(1366, 900)
         navigate("/dashboard")
         desktop = execute("""
-            const c=document.querySelector('.command-center');
-            if(!c)return null;
+            const nav=document.querySelector('.reference-primary-nav');
+            const sidebar=document.querySelector('.sidebar');
             const metrics=document.querySelector('.command-metrics');
             const ops=document.querySelector('.command-operational');
-            return {
-                rail:getComputedStyle(document.querySelector('.sidebar')).backgroundColor,
-                railText:getComputedStyle(document.querySelector('.sidebar .nav-item.active')).color,
+            const main=document.querySelector('.main');
+            const selected=nav?.querySelector('[aria-current="page"]');
+            const loaded=[...document.styleSheets].map(s=>s.href||'');
+            return {nav:!!nav,selected:selected?.getAttribute('href'),
+                horizontal:nav&&getComputedStyle(nav).display==='flex',
+                drawerClosed:getComputedStyle(sidebar).visibility==='hidden'&&sidebar.inert,
+                surface:getComputedStyle(document.querySelector('.command-heading')).backgroundImage,
                 cards:getComputedStyle(metrics).gridTemplateColumns.split(' ').length,
                 panels:getComputedStyle(ops).gridTemplateColumns.split(' ').length,
-                fits:document.documentElement.scrollWidth<=innerWidth+2,
-                cyan:getComputedStyle(document.querySelector('.command-heading .primary')).backgroundColor,
-                controlRadius:getComputedStyle(document.querySelector('.command-heading .primary')).borderTopLeftRadius,
-                panelRadius:getComputedStyle(document.querySelector('.command-metric')).borderTopLeftRadius,
-                primaryText:getComputedStyle(document.querySelector('.command-heading .primary')).color,
-                hero:getComputedStyle(document.querySelector('.command-heading')).backgroundImage,
-                heroBackground:getComputedStyle(document.querySelector('.command-heading')).backgroundColor,
-                canvas:getComputedStyle(document.body).backgroundColor,
-                cardBackground:getComputedStyle(document.querySelector('.command-metric')).backgroundColor,
-                categoryAccents:[...document.querySelectorAll('.command-metric')].map(el=>getComputedStyle(el).borderTopColor),
-                theme:[...document.styleSheets].some(s=>s.href&&s.href.includes('/assets/ios-workspace.css')),
-                metricAccent:getComputedStyle(document.querySelector('.command-metric[data-metric-kind="capacity"]')).borderTopColor
-            };
+                mainWidth:main.getBoundingClientRect().width,
+                theme:loaded.some(s=>s.includes('/assets/reference-ui.css'))&&!loaded.some(s=>['ios-workspace','cmyk','imperial-fluent','fluent-light','clinical-glass'].some(n=>s.includes('/assets/'+n+'.css'))),
+                fits:document.documentElement.scrollWidth<=innerWidth+2};
         """)
-        check("Browser desktop: 2026 workspace, navy navigation and operational metrics",
-              bool(desktop and desktop["rail"]=="rgb(21, 35, 59)" and desktop["railText"]=="rgb(41, 59, 153)" and desktop["cyan"]=="rgb(64, 83, 197)" and desktop["primaryText"]=="rgb(255, 255, 255)" and desktop["controlRadius"]=="10px" and desktop["panelRadius"]=="16px" and "gradient" in desktop["hero"] and desktop["heroBackground"]=="rgb(25, 41, 75)" and desktop["canvas"]=="rgb(243, 245, 250)" and desktop["cardBackground"]=="rgb(255, 255, 255)" and desktop["theme"] and desktop["metricAccent"]=="rgb(220, 226, 236)" and set(desktop["categoryAccents"])=={"rgb(220, 226, 236)"} and desktop["cards"]==4 and desktop["panels"]==2 and desktop["fits"]), str(desktop))
+        check("Reference desktop: horizontal navigation, hidden module drawer and full-width glass workspace",
+              bool(desktop and desktop["nav"] and desktop["selected"]=="/dashboard" and desktop["horizontal"] and desktop["drawerClosed"] and "gradient" in desktop["surface"] and desktop["cards"]==4 and desktop["panels"]==2 and desktop["mainWidth"]>1150 and desktop["theme"] and desktop["fits"]),str(desktop))
         check("2026 dashboard has a dedicated quick-action group and greeting",bool(execute("""
             const hero=document.querySelector('.command-heading');
             const zone=hero?.querySelector('.command-action-zone');
@@ -114,7 +108,7 @@ def run_browser_checks(base, cookies, check):
                 getComputedStyle(zone.querySelector('.heading-actions')).display==='grid';
         """)))
         check("Clinical workspace: visible keyboard focus and active navigation state", bool(execute("""
-            const link=document.querySelector('.sidebar .nav-item[aria-current="page"]');
+            const link=document.querySelector('.reference-primary-nav [aria-current="page"]');
             if(!link)return false;
             link.focus();
             const style=getComputedStyle(link);
@@ -164,7 +158,7 @@ def run_browser_checks(base, cookies, check):
             dialog.querySelector('[data-workspace-close]').click();
             return found&&moved&&empty&&!dialog.open&&document.activeElement===launch;
         """)))
-        check("2028 display preference and desktop focus mode are reversible",bool(execute("""
+        check("Display density and complete module drawer are reversible",bool(execute("""
             const launcher=document.querySelector('[data-workspace-launch]');
             const dialog=document.querySelector('[data-workspace-command]');
             launcher.click();
@@ -173,12 +167,12 @@ def run_browser_checks(base, cookies, check):
             const changed=document.body.dataset.workspaceDensity==='compact'&&compact.getAttribute('aria-pressed')==='true';
             dialog.querySelector('[data-workspace-density="comfortable"]').click();
             dialog.querySelector('[data-workspace-close]').click();
-            const button=document.querySelector('[data-workspace-focus]');
+            const button=document.querySelector('[data-sidebar-toggle]');
             const sidebar=document.querySelector('.sidebar');
             button.click();
-            const hidden=getComputedStyle(sidebar).display==='none'&&button.getAttribute('aria-pressed')==='true';
-            button.click();
-            return changed&&document.body.dataset.workspaceDensity==='comfortable'&&hidden&&getComputedStyle(sidebar).display!=='none';
+            const opened=button.getAttribute('aria-expanded')==='true'&&!sidebar.inert&&document.querySelector('.app-shell').inert;
+            document.querySelector('[data-drawer-close]').click();
+            return changed&&document.body.dataset.workspaceDensity==='comfortable'&&opened&&sidebar.inert&&!document.querySelector('.app-shell').inert&&document.activeElement===button;
         """)))
         tab = execute("""
             const buttons=document.querySelectorAll('[data-schedule-select]');
@@ -198,6 +192,7 @@ def run_browser_checks(base, cookies, check):
         """)))
 
         sidebar_before=execute("""
+            document.querySelector('[data-sidebar-toggle]').click();
             const nav=document.getElementById('module-navigation');
             const group=nav.querySelector('details[data-nav-group]');
             if(group)group.open=true;
@@ -206,6 +201,7 @@ def run_browser_checks(base, cookies, check):
         """)
         navigate("/users")
         sidebar_after=execute("""
+            document.querySelector('[data-sidebar-toggle]').click();
             const nav=document.getElementById('module-navigation');
             const selected=nav.querySelector('.nav-item[aria-current="page"]');
             const group=nav.querySelector('details[data-nav-group]');
@@ -222,6 +218,7 @@ def run_browser_checks(base, cookies, check):
                    sidebar_after["pageScroll"]<=2),str([sidebar_before,sidebar_after]))
         navigate("/users")
         check("Sidebar preserves selected destination and scroll after reload",bool(execute("""
+            document.querySelector('[data-sidebar-toggle]').click();
             const nav=document.getElementById('module-navigation');
             const active=nav.querySelector('.nav-item[aria-current="page"]');
             const row=active?.getBoundingClientRect(),bounds=nav.getBoundingClientRect();
@@ -235,16 +232,26 @@ def run_browser_checks(base, cookies, check):
         """)
         navigate("/dashboard")
         check("Sidebar retains the user's scroll even when active item is outside the viewport",bool(execute("""
+            document.querySelector('[data-sidebar-toggle]').click();
             const nav=document.getElementById('module-navigation');
             return nav.scrollTop>0 && document.querySelector('.nav-item[aria-current="page"]')?.getAttribute('href')==='/dashboard' &&
                 window.scrollY<=2;
         """)) and scroll_before>0)
         navigate("/modules/patients/1/health")
-        check("Anatomy is retained only in the patient health page",bool(execute("""
+        check("Reference health: anatomy at left, real measurements at right, and usable zoom controls",bool(execute("""
             const art=document.querySelector('.care-health-stage .care-anatomy-art img');
-            return !!art&&art.complete&&art.naturalWidth>0&&
+            const left=document.querySelector('.reference-health-left'),right=document.querySelector('.care-observation-column');
+            const zoomIn=document.querySelector('[data-anatomy-zoom="in"]'),zoomOut=document.querySelector('[data-anatomy-zoom="out"]');
+            if(!art||!left||!right||!zoomIn||!zoomOut)return false;
+            const loaded=art.complete&&art.naturalWidth>0;
+            const layout=left.getBoundingClientRect().left<right.getBoundingClientRect().left;
+            zoomIn.click();
+            const zoomed=parseFloat(art.style.width)>100&&!zoomOut.disabled;
+            zoomOut.click();
+            return loaded&&layout&&zoomed&&zoomOut.disabled&&
                 document.querySelector('.care-art-note')?.textContent.includes('Not patient imaging')&&
-                !!document.querySelector('[data-care-mini-plot]')&&document.documentElement.scrollWidth<=innerWidth+2;
+                !!document.querySelector('[data-care-mini-plot]')&&!!document.querySelector('.reference-pulse-gauge')&&
+                !!document.querySelector('.reference-pulse-range')&&document.documentElement.scrollWidth<=innerWidth+2;
         """)))
         navigate("/modules/beds")
         bed_directory = execute("""

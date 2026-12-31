@@ -20,7 +20,7 @@
     };
     const mode = () => mobile.matches ? 'mobile' : 'desktop';
     const save = () => {
-        if (filtering || signingOut || nav.clientHeight <= 0 || (mobile.matches && !document.body.classList.contains('sidebar-open'))) return;
+        if (filtering || signingOut || nav.clientHeight <= 0 || !document.body.classList.contains('sidebar-open')) return;
         const state = read();
         state[mode()] = {scroll: Math.max(0, nav.scrollTop),
             open: groups.filter(group => group.open).map(group => group.dataset.navGroup)};
@@ -39,7 +39,7 @@
         else if (row.bottom > bottom) nav.scrollTop += row.bottom - bottom;
     };
     const restore = () => {
-        if (filtering || nav.clientHeight <= 0) return;
+        if (filtering || nav.clientHeight <= 0 || !document.body.classList.contains('sidebar-open')) return;
         const stored = read()[mode()];
         if (stored && Array.isArray(stored.open)) {
             const opened = new Set(stored.open.filter(value => typeof value === 'string'));
@@ -58,6 +58,9 @@
     nav.addEventListener('click', event => {
         if (event.target instanceof Element && event.target.closest('a.nav-item[href]')) save();
     }, true);
+    document.querySelector('[data-drawer-close]')?.addEventListener('click', save, true);
+    document.querySelector('[data-sidebar-close]')?.addEventListener('click', save, true);
+    document.addEventListener('keydown', event => { if(event.key==='Escape') save(); }, true);
     window.addEventListener('pagehide', save);
     window.addEventListener('pageshow', event => { if (event.persisted) restore(); });
     search?.addEventListener('input', () => {
