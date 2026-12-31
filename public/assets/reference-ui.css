@@ -192,7 +192,7 @@
     .reference-shell .main .command-center .workspace-jump-nav {background:transparent;border:0;padding:0;gap:6px;flex-wrap:wrap}
     .reference-shell .main .command-center .workspace-jump-nav a {background:#f8fcfb;border:1px solid #fff;min-height:34px;padding:7px 12px}
     .reference-shell .main .workspace-section-heading h2 {font-size:18px;color:var(--ink)}
-    .reference-shell.hmis-shell .main .command-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px}
+    .reference-shell.hmis-shell .main .command-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
     .reference-shell.hmis-shell .main .command-metric[data-metric-kind] {min-height:145px;padding:14px;background:#f9fdfc;border:1px solid #fff;border-radius:14px}
     .reference-shell .main .command-metric>header h2 {color:var(--muted);font-size:13px;font-weight:600}
     .reference-shell .main .command-metric>header h2 .icon {box-sizing:content-box;width:18px;height:18px;padding:7px;border-radius:50%;background:#dceefa;color:var(--primary)}
@@ -311,6 +311,9 @@
     @media(min-width:761px) {
         .reference-shell .main .form-workbench.has-form-rail {grid-template-columns:190px minmax(0,1fr)}
     }
+    @container (max-width:1050px) {
+        .reference-shell.hmis-shell .main .command-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
     @container (max-width:670px) {
         .reference-shell.hmis-shell .main .command-heading {grid-template-columns:1fr}
         .reference-shell .main .command-operational,.reference-shell .main .command-secondary {grid-template-columns:minmax(0,1fr)}
@@ -356,7 +359,7 @@
         .reference-guest .login-card {padding:24px}
     }
     @media(max-width:350px) {
-        .reference-shell .main .command-metrics,.reference-shell .care-vitals-grid {grid-template-columns:minmax(0,1fr)}
+        .reference-shell.hmis-shell .main .command-metrics,.reference-shell .care-vitals-grid {grid-template-columns:minmax(0,1fr)}
         .reference-shell .main .command-heading .heading-actions {grid-template-columns:minmax(0,1fr)}
     }
     @media(pointer:coarse) {
