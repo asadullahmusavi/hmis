@@ -52,11 +52,10 @@ $greeting=match(true){(int)date('G')<12=>'Good morning',(int)date('G')<18=>'Good
         <?php if($attention):
         $renderQueue=static function(array $item):void { ?>
         <a class="attention-tile" data-queue-tone="<?=e($item['tone'])?>" href="<?=e($item['url'])?>">
-            <span class="attention-icon"><?=icon($item['icon'])?></span><span class="attention-tile-copy"><strong><?=e(t($item['label']))?></strong></span><b class="priority-count numeric"><?=number_format($item['count'])?></b><?=icon('chevron','priority-arrow')?>
+            <span class="attention-tile-top"><span class="attention-icon"><?=icon($item['icon'])?></span><b class="priority-count numeric"><?=number_format($item['count'])?></b><?=icon('chevron','priority-arrow')?></span><span class="attention-tile-copy"><strong><?=e(t($item['label']))?></strong></span>
         </a>
         <?php }; ?>
-        <div class="attention-strip-items"><?php foreach(array_slice($attention,0,4) as $item)$renderQueue($item); ?></div>
-        <?php if(count($attention)>4): ?><details class="attention-more"><summary><?=e(t('More queues'))?> (<?=count($attention)-4?>) <?=icon('chevron')?></summary><div class="attention-strip-items"><?php foreach(array_slice($attention,4) as $item)$renderQueue($item); ?></div></details><?php endif; ?>
+        <div class="attention-strip-items attention-single-row" data-attention-count="<?=count($attention)?>" role="region" aria-label="<?=e(t('Needs attention'))?>" tabindex="0"><?php foreach($attention as $item)$renderQueue($item); ?></div>
         <?php if(array_filter($attention,static fn($item)=>$item['tone']==='critical')): ?><p class="panel-note"><?=e(t('Critical-flagged results are also included in results awaiting release.'))?></p><?php endif; ?>
         <?php endif; ?>
     </section>

@@ -127,6 +127,15 @@ def run_browser_checks(base, cookies, check):
                 getComputedStyle(schedule).gridColumnStart==='1' &&
                 document.documentElement.scrollWidth<=innerWidth+2;
         """)))
+        check("All attention queues share one compact desktop row",bool(execute("""
+            const row=document.querySelector('.attention-single-row');
+            if(!row)return false;
+            const tiles=[...row.querySelectorAll('.attention-tile')];
+            const top=tiles[0]?.getBoundingClientRect().top;
+            return tiles.length===Number(row.dataset.attentionCount)&&tiles.length>0&&
+                tiles.every(tile=>Math.abs(tile.getBoundingClientRect().top-top)<2)&&
+                !document.querySelector('.attention-more')&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         check("Task navigation groups and dashboard jump links", bool(execute("""
             const groups=[...document.querySelectorAll('#module-navigation [data-nav-section]')].filter(g=>!g.hidden);
             const jumps=[...document.querySelectorAll('.command-center .workspace-jump-nav a')];
@@ -419,6 +428,16 @@ def run_browser_checks(base, cookies, check):
         """)
         check("Register search is clear by default with optional advanced controls",
               bool(search_disclosure and all(search_disclosure.values())),str(search_disclosure))
+        check("Register search has one border, one focus boundary and aligned actions",bool(execute("""
+            const input=document.querySelector('#list-search'),shell=input?.closest('.search-input');
+            const button=document.querySelector('.register-search-actions .primary');
+            if(!input||!shell||!button)return false;
+            input.focus();
+            const a=getComputedStyle(input),b=getComputedStyle(shell);
+            return a.borderTopWidth==='0px'&&a.boxShadow==='none'&&a.outlineStyle==='none'&&
+                b.borderTopWidth==='1px'&&b.boxShadow!=='none'&&
+                Math.abs(shell.getBoundingClientRect().height-button.getBoundingClientRect().height)<2;
+        """)))
         check("Search/filter loading feedback is reversible",bool(execute("""
             const form=document.querySelector('.records-panel .search-form');
             const button=form?.querySelector('button[type="submit"]');

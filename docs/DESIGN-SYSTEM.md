@@ -127,3 +127,16 @@ phone. No new permissions, external calls, data retention or schema
 changes. All output continues to be escaped and the server remains
 authoritative. Existing thermal-printing and cashier workflows remain
 available.
+
+## Compact attention strip and daily training data
+
+All nonempty permission-scoped attention queues are rendered in one
+horizontal desktop row, with a scrollable strip when space is insufficient
+and two-column reflow on phones. The shared search container is the sole
+visible input/focus boundary; search, status and submit controls align.
+For local demo installations only, scripts/seed-dashboard-today.php creates
+an explicit synthetic batch for the current application date. The script
+requires --apply, local/testing mode, DEMO_MODE=true and no non-demo
+patients; it never runs migrations, resets records or posts finance journals.
+An atomic transaction and unique dated department marker prevent duplicate
+batches. Existing source records and administrator credentials are unchanged.

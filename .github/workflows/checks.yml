@@ -23,6 +23,8 @@ jobs:
         run: php tests/installer_credentials.php
       - name: Domain and security checks
         run: php tests/run.php
+      - name: Today's dashboard synthetic seed regression
+        run: php tests/dashboard_today.php
       - name: Fingerprint attendance domain regression
         run: php tests/fingerprint.php
       - name: Fingerprint attendance HTTP regression
