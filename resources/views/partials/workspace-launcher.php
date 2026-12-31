@@ -37,7 +37,7 @@ if(Auth::can('audit.view')||Auth::can('accounting.audit')){
     </header>
     <div class="workspace-command-search">
         <?=icon('search')?><label for="workspace-command-query" class="sr-only"><?=e(t('Find a page or action'))?></label>
-        <input id="workspace-command-query" data-workspace-query type="search" maxlength="100" autocomplete="off" placeholder="<?=e(t('Find a page or action'))?>">
+        <input id="workspace-command-query" data-workspace-query type="search" maxlength="100" autocomplete="off" placeholder="<?=e(t('Example: Patients, billing, printing'))?>">
         <kbd aria-hidden="true">Esc</kbd>
     </div>
     <p data-workspace-count class="workspace-command-count" role="status"></p>

@@ -100,3 +100,30 @@ source prices, idempotency and permission checks remain authoritative.
 The existing accounting maximum is enforced on new invoice subtotals
 before multiplication; invalid nested invoice inputs restore a bounded
 safe editable form. No new schema or actual database changes.
+
+
+## Priority-first dashboard and search refinement
+
+The operations home presents a small role-scoped action toolbar, recorded
+attention queues first, compact headline metrics, care queue and ward
+capacity, then exact schedule times. The duplicate segmented bed gauge
+and decorative ward columns are replaced with concise measured figures.
+The existing visual timeline, secondary role queues and seven-day
+activity chart remain available through native disclosures. Recorded
+critical flags precede routine queues, but the display is not a medical
+triage or severity algorithm. A critical-flagged result is a subset of
+results awaiting release, not an additional result. The dashboard
+explicitly describes this overlap and links to the underlying filtered
+registers, including partially paid invoices. No records are removed.
+
+Register searches use explicit module-specific instructions, visible
+status and a primary search action. Less-used date, sort, page size and
+other filters are grouped under More filters, automatically expanded
+when applied. Native GET forms and patient/invoice scope are preserved.
+Search queries are Unicode-safe and literal in module registers and
+reference lookups; SQL wildcards entered by staff are treated as text.
+Authorized patient-reference searches also support family name and
+phone. No new permissions, external calls, data retention or schema
+changes. All output continues to be escaped and the server remains
+authoritative. Existing thermal-printing and cashier workflows remain
+available.

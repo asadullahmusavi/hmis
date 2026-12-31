@@ -144,6 +144,9 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Status filter retains matching records and clamps out-of-range pagination", code == 200 and "Synthetic service" in html and 'value="active" selected' in html and 'Page 1 / 1' in html)
             code, html, _, _ = client.request("/modules/services?status=active&q=nonexistent-search")
             check("Combined filters produce a useful empty state", code == 200 and "No matching records" in html and "Synthetic service" not in html)
+            for literal in ["%","_","!"]:
+                literal_result=client.request("/modules/services?"+urllib.parse.urlencode({"q":literal}))
+                check("Literal search does not expand wildcard "+literal,literal_result[0]==200 and "No matching records" in literal_result[1] and "Synthetic service" not in literal_result[1])
             code, html, _, _ = client.request("/modules/services?status%5B%5D=active")
             check("Malformed filter values are ignored safely", code == 200 and "Synthetic service" in html)
             code, html, _, _ = client.request("/modules/appointments?today=1")
@@ -313,7 +316,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             obsolete=["app.css","workspace.css","hci.css","interface.css","clinical-workspaces.css","workspace-2028.css","workspace-refinement.css","reference-ui.css","appearance.css","theme-preferences.js","reference-ui.js"]
             for route in ["/dashboard","/modules/patients","/modules/invoices","/bed-board","/accounting","/hr","/users","/account","/reports"]:
                 code,markup,_,_=client.request(route)
-                check("Single hospital design system on "+route, code==200 and '/assets/hospital-ui.css?v=4' in markup and '/assets/hospital-layout.css?v=1' in markup and 'class="topbar hospital-header"' in markup and not any('/assets/'+asset in markup for asset in obsolete))
+                check("Single hospital design system on "+route, code==200 and '/assets/hospital-ui.css?v=5' in markup and '/assets/hospital-layout.css?v=1' in markup and 'class="topbar hospital-header"' in markup and not any('/assets/'+asset in markup for asset in obsolete))
             check("Former screen themes are removed from source",all(not (ROOT/"public"/"assets"/asset).exists() for asset in obsolete))
             palette_source=(ROOT/"public"/"assets"/"hospital-ui.css").read_text(encoding="utf-8")
             tokens=dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;",palette_source))
@@ -339,7 +342,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Print shortcut from dashboard", "/reports?" in client.request("/dashboard")[1] and "Print daily summary" in client.request("/dashboard")[1])
             for route in ["/dashboard","/workspace","/modules/patients","/modules/patients/create","/bed-board","/accounting","/reports","/users","/audit","/account"]:
                 status_code,markup,_,_=client.request(route)
-                check("Shared HCI shell: "+route,status_code==200 and '/assets/hospital-ui.css?v=4' in markup and re.search(r'/assets/hci\.js\?v=\d+',markup) is not None and '/assets/interface.js?v=1' in markup and '/assets/workstation.js?v=1' in markup and '/assets/display-preferences.js?v=1' in markup)
+                check("Shared HCI shell: "+route,status_code==200 and '/assets/hospital-ui.css?v=5' in markup and re.search(r'/assets/hci\.js\?v=\d+',markup) is not None and '/assets/interface.js?v=1' in markup and '/assets/workstation.js?v=1' in markup and '/assets/display-preferences.js?v=1' in markup)
             settings=client.request("/account")[1]
             check("Accessibility settings remain but theme customization is removed", 'data-display-settings' in settings and 'data-display-reset' in settings and 'data-theme-selector' not in settings and all('data-display-key="'+key+'"' in settings for key in ["density","text","scroll"]))
             patient_form=client.request("/modules/patients/create")[1]
@@ -402,14 +405,17 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             code, html, _, _ = client.request("/dashboard")
             check("Command center renders real capacity and schedule", code==200 and 'class="command-center"' in html and 'Bed occupancy' in html and 'Ward capacity' in html and 'Today’s schedule' in html and 'Synthetic test ward' in html and 'class="command-action-zone"' in html)
             check("Command center contains real appointment and surgery events", 'href="/modules/appointments/1"' in html and 'href="/modules/surgeries/1"' in html and "Synthetic surgery schedule" in html)
-            check("Schedule has a true time-positioned timeline and exact agenda", 'class="schedule-timeline tl-hours-' in html and 'timeline-event' in html and 'View exact event times' in html and '09:00–09:30' in html)
-            check("Dashboard has segmented gauge and real ward columns", 'segmented-gauge' in html and 'ward-column-chart' in html and 'class="ward-column"' in html)
+            check("Schedule has a true time-positioned timeline and exact agenda", 'class="schedule-timeline tl-hours-' in html and 'timeline-event' in html and 'Timeline view' in html and 'compact-agenda' in html and '09:00–09:30' in html)
+            check("Dashboard removes decorative duplicate gauges and keeps actual ward figures", 'segmented-gauge' not in html and 'ward-compact-list' in html and 'class="ward-compact-row"' in html)
+            check("Attention comes before summary and secondary sections are optional",html.index('id="attention"')<html.index('id="hospital-summary"') and 'secondary-dashboard-panel" id="work-queues"' in html and 'schedule-timeline-disclosure' in html)
+            check("Arrived patients and partially paid invoices remain actionable", 'Arrived today' in html and 'Partially paid invoices' in html and '/modules/invoices?status=partial' in html)
+            check("Patient search names supported fields and keeps advanced filters optional", 'Find a patient' in client.request("/modules/patients")[1] and 'Name, patient ID (MRN), family name or phone' in client.request("/modules/patients")[1] and 'data-register-advanced' in client.request("/modules/patients?per_page=50")[1])
             check("Command center reports true occupied-bed count", 'aria-label="1 Occupied, 0 Available, 2 Cleaning, 0 Unavailable"' in html)
             code, html, _, _ = manager.request("/dashboard")
             check("Manager command center omits unauthorized patient queue", code==200 and 'Ward capacity' in html and 'care-queue-panel' not in html and 'HTTP synthetic' not in html)
             code, html, _, _ = lab.request("/dashboard")
             check("Lab command center uses permitted metrics only", code==200 and 'Laboratory workspace' in html and 'Bed occupancy' not in html and 'care-queue-panel' not in html)
-            check("All modules share the hospital workstation design asset", all('/assets/hospital-ui.css?v=4' in client.request(route)[1] and '/assets/workspace.css' not in client.request(route)[1] for route in ["/modules/patients","/bed-board"]))
+            check("All modules share the hospital workstation design asset", all('/assets/hospital-ui.css?v=5' in client.request(route)[1] and '/assets/workspace.css' not in client.request(route)[1] for route in ["/modules/patients","/bed-board"]))
             # Finance accounting runs only against this temporary SQLite database.
             code, html, _, _=client.request("/finance")
             check("Finance workspace and chart installed",code==200 and 'Chart of accounts' in html)

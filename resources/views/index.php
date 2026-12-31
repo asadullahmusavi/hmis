@@ -18,7 +18,7 @@ if(isset($sectionFilters['invoice_id']))$clearParameters['invoice_id']=$sectionF
 if(isset($sectionFilters['registry']))$clearParameters['registry']=$sectionFilters['registry'];
 $clearHref='/modules/'.$key.'?'.http_build_query($clearParameters);
 $filterChips=[];
-if($q!=='')$filterChips['q']=t('Search records');
+if($q!=='')$filterChips['q']=t('Search').': '.$q;
 if($status!=='')$filterChips['status']=t('Status').': '.t(ucwords(str_replace('_',' ',$status)));
 if($todayOnly)$filterChips['today']=t('Today (Kabul)');
 if($sort!=='default')$filterChips['sort']=t($sort==='newest'?'Newest records':'Oldest records');
@@ -32,6 +32,21 @@ foreach(['department_id'=>'Department','priority'=>'Priority','day'=>'Order date
     $filterChips[$filterKey]=t($filterLabel).': '.($filterKey==='department_id'?$filterValue:t(ucwords(str_replace('_',' ',$filterValue))));
 }
 $printKind=match($key){'invoices'=>'invoice','payments'=>'receipt','prescriptions'=>'prescription','labs'=>'lab','radiology'=>'imaging','admissions'=>'admission','patients'=>'patient','vitals'=>'vitals','encounters'=>'encounter',default=>null};
+$searchLabel=match($key){
+    'patients'=>'Find a patient','invoices'=>'Find an invoice','payments'=>'Find a payment',
+    'staff'=>'Find a staff member','labs'=>'Find a lab order','radiology'=>'Find an imaging order',
+    default=>'Find a record',
+};
+$searchHint=match($key){
+    'patients'=>'Name, patient ID (MRN), family name or phone',
+    'invoices'=>Auth::can('patients.view')?'Invoice number, patient name or MRN':'Invoice number',
+    'payments'=>Auth::can('patients.view')?'Receipt, invoice, patient name, MRN or transaction reference':'Receipt, invoice or transaction reference',
+    'staff'=>'Name, code, job or department',
+    'labs'=>'Patient name, MRN or test name','radiology'=>'Patient name, MRN or imaging study',
+    default=>isset($m['fields']['patient_id'])?'Patient name or MRN':(!empty($m['search'])?implode(', ',array_map([View::class,'label'],$m['search'])):(isset($m['fields']['name'])?'Name':'Record ID')),
+};
+$advancedKeys=array_intersect_key($filterChips,array_flip(['sort','department_id','priority','day','flag','today','from','through']));
+$advancedCount=count($advancedKeys)+($pageSize!==20?1:0);
 $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appointment','admissions'=>'Admit patient','staff'=>'Add staff','beds'=>'Create bed','labs'=>'New lab order','radiology'=>'New imaging order','invoices'=>'Create invoice','payments'=>'Record payment',default=>'Create record'};
 ?>
 <section class="page-heading module-heading">
@@ -113,13 +128,14 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
             <input type="hidden" name="view" value="<?=e($view)?>"><?php if(isset($sectionFilters['registry'])): ?><input type="hidden" name="registry" value="<?=e($sectionFilters['registry'])?>"><?php endif; ?>
             <?php if(isset($sectionFilters['patient_id'])): ?><input type="hidden" name="patient_id" value="<?=e($sectionFilters['patient_id'])?>"><?php endif; ?>
             <?php if(isset($sectionFilters['invoice_id'])): ?><input type="hidden" name="invoice_id" value="<?=e($sectionFilters['invoice_id'])?>"><?php endif; ?>
-            <div class="filter-field">
-                <label for="list-search"><?=e(t('Search records'))?></label>
-                <div class="search-input"><?=icon('search')?>
-                    <input id="list-search" name="q" maxlength="150" value="<?=e($q)?>" placeholder="<?=e(t($key==='invoices'?'Invoice number, patient name or MRN':($key==='payments'?'Receipt, invoice or transaction reference':($key==='staff'?'Name, code, job or department':($diagnostics!==null?'Patient, ID or requested test':(isset($m['fields']['patient_id'])?'Patient name or ID':(isset($m['search'])||isset($m['fields']['name'])?'Search records':'Record ID')))))))?>">
-                    <button type="button" class="icon-button hci-clear-search" data-clear-search aria-label="<?=e(t('Clear search'))?>" hidden>×</button>
+            <div class="register-search-main">
+                <div class="filter-field register-query-field">
+                    <label for="list-search"><?=e(t($searchLabel))?></label>
+                    <div class="search-input"><?=icon('search')?>
+                        <input id="list-search" name="q" type="search" maxlength="150" value="<?=e($q)?>" placeholder="<?=e(t($searchHint))?>" aria-describedby="list-search-help" autocomplete="off">
+                        <button type="button" class="icon-button hci-clear-search" data-clear-search aria-label="<?=e(t('Clear typed search'))?>" hidden>×</button>
+                    </div>
                 </div>
-            </div>
             <?php if($statuses): ?>
                 <div class="filter-field"><label for="status-filter"><?=e(t('Status'))?></label>
                     <select id="status-filter" name="status">
@@ -128,6 +144,16 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                     </select>
                 </div>
             <?php endif; ?>
+
+                <div class="register-search-actions">
+                    <button class="button primary" type="submit"><?=icon('search')?><?=e(t('Search'))?></button>
+                    <?php if($filterChips): ?><a class="button" href="<?=e($clearHref)?>"><?=e(t('Reset filters'))?></a><?php endif; ?>
+                </div>
+                <p class="register-search-help" id="list-search-help"><?=e(t('Search by'))?>: <?=e(t($searchHint))?>.</p>
+            </div>
+            <details class="register-advanced" data-register-advanced <?=$advancedCount?'open':''?>>
+                <summary><?=icon('filter')?><span><?=e(t('More filters'))?></span><?php if($advancedCount): ?><span class="filter-count numeric"><?=$advancedCount?></span><?php endif; ?><?=icon('chevron','filter-chevron')?></summary>
+                <div class="register-advanced-fields">
             <?php if($staffOverview!==null): ?>
                 <div class="filter-field"><label for="staff-department">Department</label><select id="staff-department" name="department_id"><option value="">All departments</option><?php foreach($staffOverview['departments'] as $dep): ?><option value="<?=e($dep['id'])?>" <?=($sectionFilters['department_id']??'')===(string)$dep['id']?'selected':''?>><?=e($dep['name'])?></option><?php endforeach; ?></select></div>
             <?php endif; ?>
@@ -157,8 +183,10 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
                 </select>
             </div>
             <div class="filter-field page-size-field"><label for="page-size"><?=e(t('Rows per page'))?></label><select name="per_page" id="page-size"><?php foreach([20,50,100] as $size): ?><option value="<?=$size?>" <?=$pageSize===$size?'selected':''?>><?=$size?></option><?php endforeach; ?></select></div>
-            <button class="button primary compact" type="submit"><?=e(t('Apply filters'))?></button>
-            <?php if($filterChips): ?><a class="button compact" href="<?=e($clearHref)?>"><?=e(t('Clear'))?></a><?php endif; ?>
+
+                    <button class="button compact" type="submit"><?=e(t('Apply filters'))?></button>
+                </div>
+            </details>
         </form>
     </div>
 
@@ -212,10 +240,10 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
             <?php endforeach; ?>
         </div>
     <?php else: ?>
-        <div class="empty-state">
+        <div class="empty-state register-empty-state">
             <span class="icon-tile soft"><?=icon($m['icon'])?></span>
             <h3><?=e(t($filtered?'No matching records':'No records yet'))?></h3>
-            <p><?=e(t($filtered?'Try a different search or clear the filter.':'There are no records to display.'))?></p>
+            <p><?=e(t($filtered?'Check the spelling, use a shorter search, or reset the filters.':'There are no records to display.'))?></p>
             <?php if($filterChips): ?><a class="button" href="<?=e($clearHref)?>"><?=e(t('Clear'))?></a>
             <?php elseif(Auth::can($key.'.write')): ?><a class="button primary" href="/modules/<?=e($key)?>/create<?=e(isset($sectionFilters['patient_id'])?'?'.http_build_query(['patient_id'=>$sectionFilters['patient_id']]):(isset($sectionFilters['invoice_id'])?'?'.http_build_query(['invoice_id'=>$sectionFilters['invoice_id']]):''))?>"><?=icon('plus')?><?=e(t($createLabel))?></a><?php endif; ?>
         </div>

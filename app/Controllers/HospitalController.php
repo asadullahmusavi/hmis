@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace App\Controllers;
-use App\Support\{Auth,Audit,Database,View,ValidationException};
+use App\Support\{Auth,Audit,Database,View,ValidationException,SearchInput};
 use App\Services\{HospitalService,WorkspaceService,CommandCenterService,ClinicalWorkspace};
 final class HospitalController {
     private HospitalService $service; private Database $db;
@@ -16,7 +16,7 @@ final class HospitalController {
         Auth::require($key.'.view');
         $workspaceConfig=require ROOT.'/config/workspace.php';
         $description=$workspaceConfig['modules'][$key]['description']??'Manage and review records';
-        $q=is_string($_GET['q']??null)?trim(substr($_GET['q'],0,150)):'';
+        $q=SearchInput::text($_GET['q']??null);
         $pageSize=in_array($_GET['per_page']??null,['20','50','100'],true)?(int)$_GET['per_page']:20;
         $pageRaw=$_GET['page']??'1';
         $page=is_string($pageRaw)&&ctype_digit($pageRaw)?max(1,min(100000,(int)$pageRaw)):1;
@@ -71,7 +71,7 @@ final class HospitalController {
         if($q!=='') {
             $search=$m['search']??[];
             if($key==='invoices'||$key==='payments'){
-                $pattern='%'.$q.'%';
+                $pattern=SearchInput::pattern($q);
                 $patientMatch=Auth::can('patients.view');
                 $invoiceMatch='number LIKE ?';$invoiceParams=[$pattern];
                 if($patientMatch){$invoiceMatch.=' OR patient_id IN (SELECT id FROM patients WHERE name LIKE ? OR mrn LIKE ?)';array_push($invoiceParams,$pattern,$pattern);}
@@ -82,23 +82,23 @@ final class HospitalController {
                 }
             } elseif($key==='staff') {
                 $where[]='(name LIKE ? OR staff_code LIKE ? OR job_title LIKE ? OR department_id IN (SELECT id FROM departments WHERE name LIKE ?))';
-                array_push($params,...array_fill(0,4,'%'.$q.'%'));
+                array_push($params,...array_fill(0,4,SearchInput::pattern($q)));
             } elseif($diagnostics!==null) {
                 $label=$key==='labs'?'test_name':'study';
                 $where[]='('.$label.' LIKE ? OR patient_id IN (SELECT id FROM patients WHERE name LIKE ? OR mrn LIKE ?))';
-                array_push($params,...array_fill(0,3,'%'.$q.'%'));
+                array_push($params,...array_fill(0,3,SearchInput::pattern($q)));
             } elseif(isset($m['fields']['patient_id'])) {
                 $where[]='patient_id IN (SELECT id FROM patients WHERE name LIKE ? OR mrn LIKE ?)';
-                $params[]='%'.$q.'%';$params[]='%'.$q.'%';
+                $params[]=SearchInput::pattern($q);$params[]=SearchInput::pattern($q);
             } elseif($search) {
                 $ors=[];
                 foreach($search as $column) {
                     $ors[]=$column.' LIKE ?';
-                    $params[]='%'.$q.'%';
+                    $params[]=SearchInput::pattern($q);
                 }
                 $where[]='('.implode(' OR ',$ors).')';
             } elseif(isset($m['fields']['name'])) {
-                $where[]='name LIKE ?';$params[]='%'.$q.'%';
+                $where[]='name LIKE ?';$params[]=SearchInput::pattern($q);
             } else {
                 // Non-numeric searches should never become record #0.
                 $where[]='id=?';$params[]=ctype_digit($q)?(int)$q:0;
@@ -115,6 +115,7 @@ final class HospitalController {
         // The base query is shared by the status summary and the record list.
         // Summary counts retain the search/date filters but ignore the chosen status.
         $table=$m['table'];
+        $where=array_map([SearchInput::class,'literal'],$where);
         $baseWhere=$where?' WHERE '.implode(' AND ',$where):'';
         $statuses=[];
         $statusCounts=[];
@@ -256,7 +257,7 @@ final class HospitalController {
         redirect('/modules/'.$key.'/'.$id);
     }
     public function references(): void {
-        $key=(string)($_GET['module']??'');$field=(string)($_GET['field']??'');$q=is_string($_GET['q']??null)?substr($_GET['q'],0,100):'';
+        $key=(string)($_GET['module']??'');$field=(string)($_GET['field']??'');$q=SearchInput::text($_GET['q']??null,100);
         $selected=null;
         if($key==='payments'&&$field==='invoice_id'&&isset($_GET['selected'])){
             Auth::require('payments.write');

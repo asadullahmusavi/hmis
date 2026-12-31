@@ -5,6 +5,15 @@
  * without JavaScript. No patient fields are persisted to browser storage.
  */
 (() => {
+    // Jumping to an optional dashboard section reveals it, without altering data.
+    const revealDetails=hash=>{
+        if(!hash||hash.length<2)return;
+        const target=document.getElementById(hash.slice(1));
+        if(target instanceof HTMLDetailsElement)target.open=true;
+    };
+    document.querySelectorAll('.workspace-jump-nav a[href^="#"]').forEach(link=>link.addEventListener('click',()=>revealDetails(link.hash)));
+    window.addEventListener('hashchange',()=>revealDetails(location.hash));
+    revealDetails(location.hash);
     // The schedule is usable without scripting: all permitted groups are
     // initially visible. Tabs only enhance the view, never alter records.
     const tabs = document.querySelector('[data-schedule-tabs]');

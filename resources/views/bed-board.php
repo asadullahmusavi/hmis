@@ -234,7 +234,7 @@ $boardUrl=static function(array $changes=[])use($boardParams):string {
     </div>
     <form method="get" action="/bed-board" class="board-filter-form">
         <input type="hidden" name="view" value="<?=e($boardView)?>">
-        <div class="field bed-search-field"><label for="bed-query">Search</label><div class="search-input"><?=icon('search')?><input id="bed-query" name="q" type="search" maxlength="120" value="<?=e($search)?>" placeholder="<?=$board['canSeePatient']?'Bed, ward, patient or ID':'Bed or ward'?>" autocomplete="off"></div></div>
+        <div class="field bed-search-field"><label for="bed-query"><?=e(t('Find a bed'))?></label><div class="search-input"><?=icon('search')?><input id="bed-query" name="q" type="search" maxlength="120" value="<?=e($search)?>" placeholder="<?=e(t($board['canSeePatient']?'Bed, ward, patient or ID':'Bed or ward'))?>" autocomplete="off"></div></div>
         <?php if ($source): ?>
             <input type="hidden" name="admission" value="<?=e($source['admission_id'])?>">
             <input type="hidden" name="source" value="<?=$source['id']?>">

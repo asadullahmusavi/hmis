@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace App\Services;
-use App\Support\{Database,Auth,Audit,Validator,ValidationException};
+use App\Support\{Database,Auth,Audit,Validator,ValidationException,SearchInput};
 final class HospitalService {
     private Database $db;
     private array $modules;
@@ -297,6 +297,7 @@ final class HospitalService {
         Audit::log('dispense','prescriptions',(int)$rx['id'],['status','quantity']);
     }
     public function options(string $key,string $field,string $search='',?int $selected=null): array {
+        $search=SearchInput::text($search,100);
         $m=$this->module($key);
         if(!Auth::can($key.'.write')&&!Auth::can($key.'.view')) Auth::require($key.'.view');
         $f=$m['fields'][$field]??null;
@@ -310,10 +311,10 @@ final class HospitalService {
             $columns='i.id,i.number AS label,(i.total_minor-i.paid_minor) AS remaining_minor'.($identity?',p.name AS patient_name,p.mrn AS patient_mrn':'');
             if($search!==''){
                 $clauses[]=$identity?'(i.number LIKE ? OR p.name LIKE ? OR p.mrn LIKE ?)':'i.number LIKE ?';
-                $params=array_fill(0,$identity?3:1,'%'.$search.'%');
+                $params=array_fill(0,$identity?3:1,SearchInput::pattern($search));
             }
             $base="SELECT ".$columns." FROM invoices i".$join." WHERE ";
-            $rows=$this->db->all($base.implode(' AND ',$clauses).' ORDER BY i.id DESC LIMIT 100',$params);
+            $rows=$this->db->all($base.implode(' AND ',array_map([SearchInput::class,'literal'],$clauses)).' ORDER BY i.id DESC LIMIT 100',$params);
             if($selected&&!in_array($selected,array_map('intval',array_column($rows,'id')),true)){
                 $r=$this->db->one($base."i.id=? AND i.status IN ('unpaid','partial') AND i.total_minor>i.paid_minor",[$selected]);
                 if($r)array_unshift($rows,$r);
@@ -328,11 +329,20 @@ final class HospitalService {
         $table=$f['table'];$display=$f['display'];$clauses=[];$params=[];
         $patientStateFilter=$table==='patients'&&PatientRegistry::ready();
         if($patientStateFilter)$clauses[]='id NOT IN (SELECT patient_id FROM patient_registry_states)';
-        if($search!=='') {$clauses[]='(`'.$display.'` LIKE ?'.($table==='patients'?' OR mrn LIKE ?':'').')';$params[]='%'.$search.'%';if($table==='patients') $params[]='%'.$search.'%';}
+        if($search!==''){
+            $clause='(`'.$display.'` LIKE ?';$params[]=SearchInput::pattern($search);
+            if($table==='patients'){
+                $clause.=' OR mrn LIKE ?';$params[]=SearchInput::pattern($search);
+                if(Auth::can('patients.view')){
+                    $clause.=' OR father_name LIKE ? OR phone LIKE ?';array_push($params,SearchInput::pattern($search),SearchInput::pattern($search));
+                }
+            }
+            $clauses[]=$clause.')';
+        }
         if(($f['filter']??'')==='doctor') $clauses[]="role='doctor' AND active=1";
         if(($f['filter']??'')==='available_bed') $clauses[]="status='available' AND id NOT IN (SELECT current_bed_id FROM admissions WHERE current_bed_id IS NOT NULL)";
         if($table==='service_catalog'||$table==='medicines') $clauses[]="status='active'";
-        $sql='SELECT id, `'.$display.'` AS label'.($table==='patients'?',mrn':'').' FROM `'.$table.'`'.($clauses?' WHERE '.implode(' AND ',$clauses):'').' ORDER BY `'.$display.'` LIMIT 100';
+        $sql='SELECT id, `'.$display.'` AS label'.($table==='patients'?',mrn':'').' FROM `'.$table.'`'.($clauses?' WHERE '.implode(' AND ',array_map([SearchInput::class,'literal'],$clauses)):'').' ORDER BY `'.$display.'` LIMIT 100';
         $rows=$this->db->all($sql,$params);
         if($selected && !in_array($selected,array_map('intval',array_column($rows,'id')),true)) {
             $r=$this->db->one('SELECT id,`'.$display.'` AS label'.($table==='patients'?',mrn':'').' FROM `'.$table.'` WHERE id=?'.($patientStateFilter?' AND id NOT IN (SELECT patient_id FROM patient_registry_states)':''),[$selected]);if($r) array_unshift($rows,$r);

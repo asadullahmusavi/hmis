@@ -89,19 +89,20 @@ final class PatientIntake
     }
     /** Admission labels are identity-specific; beds include real organizational context. */
     public function admissionOptions(string $field,string $search='',?int $selected=null): array {
+        $search=\App\Support\SearchInput::text($search,100);
         if(!Auth::can('admissions.write'))Auth::require('admissions.view');
         if($field==='patient_id') {
             $where='';$params=[];
             if($search!==''){
                 $where=' WHERE (name LIKE ? OR mrn LIKE ?';
-                $params=array_fill(0,2,'%'.$search.'%');
-                if(Auth::can('admissions.write')){$where.=' OR father_name LIKE ? OR phone LIKE ?';$params=[...$params,...array_fill(0,2,'%'.$search.'%')];}
+                $params=array_fill(0,2,\App\Support\SearchInput::pattern($search));
+                if(Auth::can('admissions.write')){$where.=' OR father_name LIKE ? OR phone LIKE ?';$params=[...$params,...array_fill(0,2,\App\Support\SearchInput::pattern($search))];}
                 $where.=')';
             }
             $query='SELECT id,mrn,name,date_of_birth,birth_date_estimated FROM patients';
             $registryFilter=PatientRegistry::ready()?'id NOT IN (SELECT patient_id FROM patient_registry_states)':'';
             if($registryFilter!=='')$where.=$where===''?' WHERE '.$registryFilter:' AND '.$registryFilter;
-            $rows=$this->db->all($query.$where.' ORDER BY name,id LIMIT 100',$params);
+            $rows=$this->db->all($query.\App\Support\SearchInput::literal($where).' ORDER BY name,id LIMIT 100',$params);
             if($selected&&!in_array($selected,array_map('intval',array_column($rows,'id')),true)){
                 $row=$this->db->one($query.' WHERE id=?'.($registryFilter!==''?' AND '.$registryFilter:''),[$selected]);
                 if($row)array_unshift($rows,$row);
@@ -116,9 +117,9 @@ final class PatientIntake
         $where='';$params=[];
         if($search!==''){
             $where=' AND (b.label LIKE ? OR w.name LIKE ? OR d.name LIKE ?)';
-            $params=array_fill(0,3,'%'.$search.'%');
+            $params=array_fill(0,3,\App\Support\SearchInput::pattern($search));
         }
-        $rows=$this->db->all($base.$where.' ORDER BY d.name,w.name,b.label,b.id LIMIT 100',$params);
+        $rows=$this->db->all($base.\App\Support\SearchInput::literal($where).' ORDER BY d.name,w.name,b.label,b.id LIMIT 100',$params);
         // Unlike generic references, do not insert an unavailable preselected bed.
         if($selected&&!in_array($selected,array_map('intval',array_column($rows,'id')),true)){
             $row=$this->db->one($base.' AND b.id=?',[$selected]);

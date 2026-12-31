@@ -6,6 +6,17 @@ $eventName=static fn(array $event):string=>(string)($isSurgery?$event['procedure
 <?php if(!$entries): ?>
     <p class="command-empty">Nothing scheduled for today.</p>
 <?php else: ?>
+    <div class="schedule-agenda compact-agenda" aria-label="<?=e(t('Recorded schedule'))?>">
+        <?php foreach($entries as $entry): ?>
+            <a class="schedule-event <?=$isSurgery?'surgery-event':''?>" href="/modules/<?=$route?>/<?=$entry['id']?>">
+                <span class="event-time numeric" dir="ltr"><?=e(date('H:i',strtotime($entry['starts_at'])))?><small><?=e(date('H:i',strtotime($entry['ends_at'])))?><?=date('Y-m-d',strtotime($entry['ends_at']))!==date('Y-m-d',strtotime($entry['starts_at']))?' +1d':''?></small></span>
+                <span class="event-block"><strong dir="auto"><?=e($eventName($entry))?></strong><small dir="auto"><?=e($isSurgery?$entry['theatre']:$entry['department'])?> · <?=e(ucwords(str_replace('_',' ',$entry['status'])))?></small></span>
+            </a>
+        <?php endforeach; ?>
+
+    </div>
+    <details class="schedule-timeline-disclosure">
+        <summary><?=e(t('Timeline view'))?> <?=icon('chevron')?></summary>
     <div class="timeline-scroll" tabindex="0" role="region" aria-label="<?=$isSurgery?'Surgery timeline':'Appointment timeline'?>">
         <div class="schedule-timeline tl-hours-<?=$timeline['hours']?>" dir="ltr">
             <div class="timeline-row timeline-axis">
@@ -36,13 +47,7 @@ $eventName=static fn(array $event):string=>(string)($isSurgery?$event['procedure
         </div>
     </div>
     <div class="timeline-caption"><span><i class="timeline-key"></i>Recorded schedule</span><small>15-minute visual intervals</small></div>
-    <details class="schedule-agenda">
-        <summary>View exact event times <?=icon('chevron')?></summary>
-        <?php foreach($entries as $entry): ?>
-            <a class="schedule-event <?=$isSurgery?'surgery-event':''?>" href="/modules/<?=$route?>/<?=$entry['id']?>">
-                <span class="event-time numeric" dir="ltr"><?=e(date('H:i',strtotime($entry['starts_at'])))?><small><?=e(date('H:i',strtotime($entry['ends_at'])))?><?=date('Y-m-d',strtotime($entry['ends_at']))!==date('Y-m-d',strtotime($entry['starts_at']))?' +1d':''?></small></span>
-                <span class="event-block"><strong dir="auto"><?=e($eventName($entry))?></strong><small dir="auto"><?=e($isSurgery?$entry['theatre']:$entry['department'])?> · <?=e(ucwords(str_replace('_',' ',$entry['status'])))?></small></span>
-            </a>
-        <?php endforeach; ?>
+
     </details>
+
 <?php endif; ?>

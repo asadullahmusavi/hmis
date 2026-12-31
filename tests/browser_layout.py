@@ -113,13 +113,17 @@ def run_browser_checks(base, cookies, check):
             const style=getComputedStyle(link);
             return document.activeElement===link && style.outlineStyle!=='none' && parseFloat(style.outlineWidth)>=2;
         """)))
-        check("Operational dashboard has no anatomy and gives the schedule a full-width row",bool(execute("""
+        check("Priority-first dashboard keeps recorded attention before compact metrics and schedule",bool(execute("""
             const summary=document.querySelector('#hospital-summary');
             const attention=document.querySelector('#attention');
             const schedule=document.querySelector('.command-operational .schedule-panel');
             return !!summary && !!attention && !!schedule &&
                 !document.querySelector('.care-anatomy,.care-dashboard-stage,[data-care-rail-toggle]') &&
-                !!(summary.compareDocumentPosition(attention)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+                !!(attention.compareDocumentPosition(summary)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+                !document.querySelector('.segmented-gauge,.ward-column-chart') &&
+                document.querySelector('#work-queues') instanceof HTMLDetailsElement &&
+                !document.querySelector('#work-queues').open &&
+                !!document.querySelector('.compact-agenda') &&
                 getComputedStyle(schedule).gridColumnStart==='1' &&
                 document.documentElement.scrollWidth<=innerWidth+2;
         """)))
@@ -180,7 +184,10 @@ def run_browser_checks(base, cookies, check):
         """)
         check("Browser schedule switches to the authorized surgery tab", bool(tab))
         check("Browser schedule timeline positions recorded events on the grid", bool(execute("""
-            const event=document.querySelector('[data-schedule-group="1"] .timeline-event');
+            const disclosure=document.querySelector('[data-schedule-group="1"] .schedule-timeline-disclosure');
+            if(!disclosure||disclosure.open)return false;
+            disclosure.querySelector('summary').click();
+            const event=disclosure.querySelector('.timeline-event');
             if(!event)return false;
             const style=getComputedStyle(event);
             return style.gridColumnStart==='9'&&style.gridColumnEnd==='span 2'&&
@@ -396,6 +403,17 @@ def run_browser_checks(base, cookies, check):
             return invalid&&changed&&!form.hasAttribute('data-hci-dirty');
         """)))
         navigate("/modules/patients")
+        check("Register search is clear by default with optional advanced controls",bool(execute("""
+            const form=document.querySelector('.records-panel .search-form'),advanced=form?.querySelector('[data-register-advanced]');
+            const query=form?.querySelector('#list-search'),hint=document.querySelector('#list-search-help');
+            if(!advanced||!query||!hint||advanced.open)return false;
+            const closed=form.querySelector('#page-size').getClientRects().length===0;
+            advanced.querySelector('summary').click();
+            const visible=form.querySelector('#page-size').getClientRects().length>0;
+            advanced.querySelector('summary').click();
+            return closed&&visible&&!advanced.open&&hint.textContent.includes('MRN')&&hint.textContent.includes('phone')&&
+                query.getAttribute('aria-describedby')===hint.id&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         check("Search/filter loading feedback is reversible",bool(execute("""
             const form=document.querySelector('.records-panel .search-form');
             const button=form?.querySelector('button[type="submit"]');

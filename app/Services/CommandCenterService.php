@@ -37,7 +37,7 @@ final class CommandCenterService
             $metrics[] = [
                 'kind'=>'capacity', 'icon'=>'bed', 'label'=>'Bed occupancy',
                 'value'=>$capacity['total'] ? (string)round(100*$capacity['occupied']/$capacity['total']) : '0',
-                'unit'=>'%', 'detail'=>$capacity['occupied'].' / '.$capacity['total'].' '.t('In use'),
+                'unit'=>'%', 'detail'=>$capacity['available'].' '.t('Beds available').' · '.$capacity['occupied'].' / '.$capacity['total'].' '.t('In use'),
                 'url'=>'/bed-board',
             ];
         }
@@ -62,7 +62,7 @@ final class CommandCenterService
             $metrics[] = [
                 'kind'=>'finance', 'icon'=>'wallet', 'label'=>'Today’s collections',
                 'value'=>number_format($collected/100,2), 'unit'=>'AFN', 'detail'=>t('Recorded payments today'),
-                'url'=>Auth::can('payments.view')?'/modules/payments':'/reports',
+                'url'=>Auth::can('payments.view')?'/modules/payments?'.http_build_query(['from'=>$this->today,'through'=>$this->today]):'/reports',
             ];
         }
         // Roles without hospital-wide access see only their own permitted queues.
@@ -76,25 +76,37 @@ final class CommandCenterService
             ];
         }
 
+        // Priority is a display order, not an inferred medical severity.
+        // Critical flags are explicitly recorded by authorized staff.
         $attention=[];
+        if(Auth::can('labs.view')){
+            $critical=(int)$this->db->value("SELECT COUNT(*) FROM lab_orders WHERE status='resulted' AND result_flag='critical'");
+            if($critical>0)$attention[]=['label'=>'Critical-flagged results awaiting release','count'=>$critical,'icon'=>'alert','url'=>'/modules/labs?status=resulted&flag=critical','tone'=>'critical'];
+        }
+        if($appointments!==null&&$appointments['arrived']>0)
+            $attention[]=['label'=>'Arrived today','count'=>$appointments['arrived'],'icon'=>'clock','url'=>'/modules/appointments?today=1&status=arrived','tone'=>'action'];
         $queues=[
             ['labs','resulted','Results awaiting release','lab'],
             ['radiology','resulted','Imaging reports awaiting release','scan'],
             ['prescriptions','prescribed','Prescriptions to dispense','pill'],
-            ['invoices','unpaid','Unpaid invoices','wallet'],
-            ['purchases','draft','Purchase orders to approve','box'],
         ];
-        $tables=['labs'=>'lab_orders','radiology'=>'radiology_orders','prescriptions'=>'prescriptions','invoices'=>'invoices','purchases'=>'purchases'];
-        foreach ($queues as [$module,$status,$label,$icon]) {
-            if (!Auth::can($module.'.view')) continue;
+        $tables=['labs'=>'lab_orders','radiology'=>'radiology_orders','prescriptions'=>'prescriptions'];
+        foreach($queues as [$module,$status,$label,$icon]){
+            if(!Auth::can($module.'.view'))continue;
             $count=(int)$this->db->value('SELECT COUNT(*) FROM '.$tables[$module].' WHERE status=?',[$status]);
-            if ($count>0) $attention[]=['label'=>$label,'count'=>$count,'icon'=>$icon,'url'=>'/modules/'.$module.'?status='.$status];
+            if($count>0)$attention[]=['label'=>$label,'count'=>$count,'icon'=>$icon,'url'=>'/modules/'.$module.'?status='.$status,'tone'=>'action'];
         }
-        if ($capacity!==null && $capacity['cleaning']>0) {
-            $attention[]=['label'=>'Beds awaiting cleaning','count'=>$capacity['cleaning'],'icon'=>'bed','url'=>'/bed-board?state=cleaning'];
+        if($capacity!==null&&$capacity['cleaning']>0)
+            $attention[]=['label'=>'Beds awaiting cleaning','count'=>$capacity['cleaning'],'icon'=>'bed','url'=>'/bed-board?state=cleaning','tone'=>'action'];
+        if(Auth::can('invoices.view')){
+            foreach(['unpaid'=>'Unpaid invoices','partial'=>'Partially paid invoices'] as $status=>$label){
+                $count=(int)$this->db->value('SELECT COUNT(*) FROM invoices WHERE status=? AND total_minor>paid_minor',[$status]);
+                if($count>0)$attention[]=['label'=>$label,'count'=>$count,'icon'=>'wallet','url'=>'/modules/invoices?status='.$status,'tone'=>'neutral'];
+            }
         }
-        if ($appointments!==null && $appointments['arrived']>0) {
-            $attention[]=['label'=>'Arrived today','count'=>$appointments['arrived'],'icon'=>'clock','url'=>'/modules/appointments?today=1&status=arrived'];
+        if(Auth::can('purchases.view')){
+            $count=(int)$this->db->value("SELECT COUNT(*) FROM purchases WHERE status='draft'");
+            if($count>0)$attention[]=['label'=>'Purchase orders to approve','count'=>$count,'icon'=>'box','url'=>'/modules/purchases?status=draft','tone'=>'neutral'];
         }
 
         $activity=[];

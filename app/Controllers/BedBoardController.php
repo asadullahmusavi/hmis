@@ -29,7 +29,7 @@ final class BedBoardController
             ? $_GET['state'] : '';
 
         $boardView = ($_GET['view'] ?? '') === 'list' ? 'list' : 'map';
-        $search = is_string($_GET['q'] ?? null) ? trim(substr($_GET['q'], 0, 120)) : '';
+        $search = \App\Support\SearchInput::text($_GET['q']??null,120);
 
         $admissionId = $this->positiveId($_GET['admission'] ?? null);
         $bedId = $this->positiveId($_GET['bed'] ?? null);

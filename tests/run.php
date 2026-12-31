@@ -25,6 +25,8 @@ foreach(['admin','doctor','doctor2','reception','nurse','lab','lab2','radiology'
  $users[$role]=$db->insert('users',['name'=>'Test '.ucfirst($role),'email'=>$role.'@example.test','password_hash'=>$hash,'role'=>rtrim($role,'2'),'active'=>1,'must_change_password'=>0,'created_at'=>now(),'updated_at'=>now()]);
 }
 actor('admin');
+test('Search input keeps Unicode characters intact at the boundary',function(){equal(\App\Support\SearchInput::text(str_repeat('ز',151)),str_repeat('ز',150));});
+test('Search input escapes SQL wildcard and escape characters',function(){equal(\App\Support\SearchInput::pattern('a%_!'),'%a!%!_!!%');});
 $patientData=['name'=>'زهرا — Synthetic patient','father_name'=>'Synthetic','sex'=>'female','date_of_birth'=>'1998-05-12','birth_date_estimated'=>'exact','phone'=>'','province'=>'Kabul','district'=>'Test district','address'=>'Test only','national_id'=>'FAKE-TEST-ID','emergency_contact'=>'','preferred_language'=>'Dari','consent_status'=>'not_recorded'];
 $p1=saveRecord('patients',$patientData);$p2=saveRecord('patients',[...$patientData,'name'=>'Second synthetic patient','national_id'=>'']);
 $department=saveRecord('departments',['name'=>'Test OPD','code'=>'T-OPD','status'=>'active']);
