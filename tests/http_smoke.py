@@ -316,7 +316,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             obsolete=["app.css","workspace.css","hci.css","interface.css","clinical-workspaces.css","workspace-2028.css","workspace-refinement.css","reference-ui.css","appearance.css","theme-preferences.js","reference-ui.js"]
             for route in ["/dashboard","/modules/patients","/modules/invoices","/bed-board","/accounting","/hr","/users","/account","/reports"]:
                 code,markup,_,_=client.request(route)
-                check("Single hospital design system on "+route, code==200 and '/assets/hospital-ui.css?v=5' in markup and '/assets/hospital-layout.css?v=1' in markup and 'class="topbar hospital-header"' in markup and not any('/assets/'+asset in markup for asset in obsolete))
+                check("Single hospital design system on "+route, code==200 and '/assets/hospital-ui.css?v=6' in markup and '/assets/hospital-layout.css?v=1' in markup and 'class="topbar hospital-header"' in markup and not any('/assets/'+asset in markup for asset in obsolete))
             check("Former screen themes are removed from source",all(not (ROOT/"public"/"assets"/asset).exists() for asset in obsolete))
             palette_source=(ROOT/"public"/"assets"/"hospital-ui.css").read_text(encoding="utf-8")
             tokens=dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;",palette_source))
@@ -342,7 +342,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Print shortcut from dashboard", "/reports?" in client.request("/dashboard")[1] and "Print daily summary" in client.request("/dashboard")[1])
             for route in ["/dashboard","/workspace","/modules/patients","/modules/patients/create","/bed-board","/accounting","/reports","/users","/audit","/account"]:
                 status_code,markup,_,_=client.request(route)
-                check("Shared HCI shell: "+route,status_code==200 and '/assets/hospital-ui.css?v=5' in markup and re.search(r'/assets/hci\.js\?v=\d+',markup) is not None and '/assets/interface.js?v=1' in markup and '/assets/workstation.js?v=1' in markup and '/assets/display-preferences.js?v=1' in markup)
+                check("Shared HCI shell: "+route,status_code==200 and '/assets/hospital-ui.css?v=6' in markup and re.search(r'/assets/hci\.js\?v=\d+',markup) is not None and '/assets/interface.js?v=1' in markup and '/assets/workstation.js?v=1' in markup and '/assets/display-preferences.js?v=1' in markup)
             settings=client.request("/account")[1]
             check("Accessibility settings remain but theme customization is removed", 'data-display-settings' in settings and 'data-display-reset' in settings and 'data-theme-selector' not in settings and all('data-display-key="'+key+'"' in settings for key in ["density","text","scroll"]))
             patient_form=client.request("/modules/patients/create")[1]
@@ -415,7 +415,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Manager command center omits unauthorized patient queue", code==200 and 'Ward capacity' in html and 'care-queue-panel' not in html and 'HTTP synthetic' not in html)
             code, html, _, _ = lab.request("/dashboard")
             check("Lab command center uses permitted metrics only", code==200 and 'Laboratory workspace' in html and 'Bed occupancy' not in html and 'care-queue-panel' not in html)
-            check("All modules share the hospital workstation design asset", all('/assets/hospital-ui.css?v=5' in client.request(route)[1] and '/assets/workspace.css' not in client.request(route)[1] for route in ["/modules/patients","/bed-board"]))
+            check("All modules share the hospital workstation design asset", all('/assets/hospital-ui.css?v=6' in client.request(route)[1] and '/assets/workspace.css' not in client.request(route)[1] for route in ["/modules/patients","/bed-board"]))
             # Finance accounting runs only against this temporary SQLite database.
             code, html, _, _=client.request("/finance")
             check("Finance workspace and chart installed",code==200 and 'Chart of accounts' in html)

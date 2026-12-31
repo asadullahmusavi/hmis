@@ -786,6 +786,10 @@
  .hospital-shell .main .register-advanced-fields .filter-field{width:100%;min-width:0}
  .hospital-shell .main .register-advanced-fields :is(select,input){width:100%;max-width:100%;min-height:40px}
  .hospital-shell .main .register-advanced-fields>.button{min-height:40px}
+ /* Explicit display state avoids measuring hidden details content as visible
+    in browsers that implement the native disclosure with content-visibility. */
+ .hospital-shell .main .register-advanced:not([open])>.register-advanced-fields{display:none}
+
  .hospital-shell .main .workspace-filter-chip{max-width:100%;overflow-wrap:anywhere;white-space:normal}
  .hospital-shell .main .register-empty-state{padding:32px 20px}
  .hospital-shell .main .reference-select-caption{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-block:2px 0}

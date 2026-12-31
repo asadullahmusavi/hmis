@@ -403,17 +403,22 @@ def run_browser_checks(base, cookies, check):
             return invalid&&changed&&!form.hasAttribute('data-hci-dirty');
         """)))
         navigate("/modules/patients")
-        check("Register search is clear by default with optional advanced controls",bool(execute("""
+        search_disclosure=execute("""
             const form=document.querySelector('.records-panel .search-form'),advanced=form?.querySelector('[data-register-advanced]');
             const query=form?.querySelector('#list-search'),hint=document.querySelector('#list-search-help');
-            if(!advanced||!query||!hint||advanced.open)return false;
+            if(!advanced||!query||!hint)return {found:false};
+            const initialClosed=!advanced.open;
             const closed=form.querySelector('#page-size').getClientRects().length===0;
             advanced.querySelector('summary').click();
-            const visible=form.querySelector('#page-size').getClientRects().length>0;
+            const visible=advanced.open&&form.querySelector('#page-size').getClientRects().length>0;
             advanced.querySelector('summary').click();
-            return closed&&visible&&!advanced.open&&hint.textContent.includes('MRN')&&hint.textContent.includes('phone')&&
-                query.getAttribute('aria-describedby')===hint.id&&document.documentElement.scrollWidth<=innerWidth+2;
-        """)))
+            return {found:true,initialClosed,closed,visible,reclosed:!advanced.open,
+                hint:hint.textContent.includes('MRN')&&hint.textContent.includes('phone'),
+                described:query.getAttribute('aria-describedby')===hint.id,
+                fits:document.documentElement.scrollWidth<=innerWidth+2};
+        """)
+        check("Register search is clear by default with optional advanced controls",
+              bool(search_disclosure and all(search_disclosure.values())),str(search_disclosure))
         check("Search/filter loading feedback is reversible",bool(execute("""
             const form=document.querySelector('.records-panel .search-form');
             const button=form?.querySelector('button[type="submit"]');

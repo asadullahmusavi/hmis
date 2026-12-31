@@ -38,7 +38,7 @@ foreach(['admin','doctor','financial_auditor'] as $role)$db->insert('users',['na
                 for route in ['/users','/users/1','/roles','/audit']:
                     r=admin.request(route);check('Render '+route,r[0]==200 and 'Warning:' not in r[1])
                 themed=admin.request('/users')[1]
-                check('Latest shared palette loads after access stylesheet', '/assets/hospital-ui.css?v=5' in themed and themed.index('/assets/hospital-access.css') < themed.index('/assets/hospital-ui.css') and '/assets/appearance.css' not in themed)
+                check('Latest shared palette loads after access stylesheet', '/assets/hospital-ui.css?v=6' in themed and themed.index('/assets/hospital-access.css') < themed.index('/assets/hospital-ui.css') and '/assets/appearance.css' not in themed)
                 check('Custom-role migration is never applied by HTTP', 'not installed' in admin.request('/roles')[1])
                 check('CSRF rejects privileged changes',admin.request('/roles',{'code':'custom_attack'})[0]==419)
                 php_run(r"require 'app/bootstrap.php';\App\Support\AccessRoles::migrate();")
