@@ -52,3 +52,26 @@ the navigation, illustration, zoom, observations, role boundaries and
 mobile fitting. Human review with representative staff and testing on
 the target Windows/XAMPP browser remain required. No database migration,
 reseeding or credentials reset is required.
+
+
+## HCI validation and theme preferences
+
+Clinical Glass remains the default. The optional MediFlex Concept is a
+second visual treatment of the same working interface; choose it under
+account → Appearance settings. Only an allowlisted appearance value is
+stored in localStorage, before paint. Both themes are local and respect
+the same clinical data, permissions, validation, print rules and status
+meanings. The preference is browser-specific, not account-synchronized.
+
+HCI corrections address navigation orientation, modal focus recovery,
+actual header-height scroll offsets, horizontal overflow hints, table
+header visibility, mobile-first clinical reading order, direct section
+links, localized new controls and safe reference search feedback. The
+pulse dial is now neutral and decorative rather than a relative colored
+fill that could be mistaken for risk. Original observations and numeric
+min/max remain available. No new clinical thresholds or data changes.
+
+This is a source and automated browser heuristic audit, not an ISO or
+WCAG certification. Complete localization, screen-reader/manual testing,
+representative clinical user validation and deployment-specific checks
+remain necessary before live clinical use.

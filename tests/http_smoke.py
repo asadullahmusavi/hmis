@@ -278,7 +278,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             # Verify the reference theme, not the discontinued design palettes.
             for route in ["/dashboard","/modules/patients","/modules/invoices","/bed-board","/accounting","/hr"]:
                 markup=client.request(route)[1]
-                check("Reference visual theme on "+route, '/assets/reference-ui.css?v=1' in markup and 'class="reference-primary-nav"' in markup and not re.search(r'/assets/(?:ios-workspace|cmyk|imperial-fluent|fluent-light|clinical-glass)\.css',markup))
+                check("Reference visual theme on "+route, '/assets/reference-ui.css?v=2' in markup and 'class="reference-primary-nav"' in markup and not re.search(r'/assets/(?:ios-workspace|cmyk|imperial-fluent|fluent-light|clinical-glass)\.css',markup))
             theme_source=(ROOT/"public"/"assets"/"reference-ui.css").read_text(encoding="utf-8")
             tokens=dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;",theme_source))
             def luminance(value):
@@ -294,7 +294,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
                 ratio=(light+0.05)/(dark+0.05)
                 check("Reference contrast "+foreground+" / "+background,ratio>=threshold,f"{ratio:.2f}:1")
             bed_page=client.request("/modules/beds")[1]
-            check("Reference workspace retains bed directory semantics", '/assets/reference-ui.css?v=1' in bed_page and 'class="status-card-label"' in bed_page and 'class="demo-message"' in bed_page and 'data-language-menu' in bed_page and 'Physical bed status' in bed_page)
+            check("Reference workspace retains bed directory semantics", '/assets/reference-ui.css?v=2' in bed_page and 'class="status-card-label"' in bed_page and 'class="demo-message"' in bed_page and 'data-language-menu' in bed_page and 'Physical bed status' in bed_page)
             check("2030 print shortcut from invoice list", bool(re.search(r'/printing/document/invoice/[1-9][0-9]*', client.request("/modules/invoices")[1])))
             check("2030 print shortcut from patient cards", bool(re.search(r'/printing/document/patient/[1-9][0-9]*', client.request("/modules/patients?view=cards")[1])))
             check("2030 print shortcut from dashboard", "/reports?" in client.request("/dashboard")[1] and "Print daily summary" in client.request("/dashboard")[1])
@@ -302,15 +302,17 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             for route in ["/dashboard","/workspace","/modules/patients","/modules/patients/create","/bed-board","/accounting","/reports","/users","/audit","/account"]:
                 status_code, markup, _, _ = client.request(route)
                 check("Shared HCI shell: "+route,status_code==200 and '/assets/hci.css?v=1' in markup and re.search(r'/assets/hci\.js\?v=\d+', markup) is not None and '/assets/interface.css?v=1' in markup and '/assets/interface.js?v=1' in markup and '/assets/workspace-2028.css?v=1' in markup and '/assets/workspace-2028.js?v=1' in markup)
+            appearance=client.request("/account")[1]
+            check("Both local themes and explicit default are available in Settings", 'data-theme-selector' in appearance and 'value="reference" checked' in appearance and 'value="mediflex"' in appearance and '/assets/theme-preferences.js?v=1' in appearance and '/assets/mediflex-theme.css?v=1' in appearance)
             patient_form=client.request("/modules/patients/create")[1]
             check("Patient form has an editing workbench", 'class="form-workbench has-form-rail"' in patient_form and 'class="form-workbench-body"' in patient_form)
             check("Patient form has accessible section navigation",'href="#form-section-1"' in patient_form and 'id="form-section-1"' in patient_form and 'aria-labelledby="form-title-1"' in patient_form)
             invoice_form=client.request("/modules/invoices/create")[1]
             check("Invoice line inputs have associated labels",'for="invoice-service-0"' in invoice_form and 'id="invoice-service-0"' in invoice_form and 'for="invoice-quantity-0"' in invoice_form)
-            for asset in ["workspace.css","reference-ui.css","reference-ui.js","hci.css","hci.js","workspace.js","bed-board.js","intake.css","intake.js","loading.css","sidebar-state.js","care-anatomy.svg"]:
+            for asset in ["workspace.css","reference-ui.css","reference-ui.js","theme-preferences.js","mediflex-theme.css","hci.css","hci.js","workspace.js","bed-board.js","intake.css","intake.js","loading.css","sidebar-state.js","care-anatomy.svg"]:
                 check("Stage 3 local asset is served: "+asset, client.request("/assets/"+asset)[0]==200)
             if shutil.which("node"):
-                for asset in ["workspace.js","bed-board.js","hci.js","app.js","finance.js","intake.js","sidebar-state.js","reference-ui.js"]:
+                for asset in ["workspace.js","bed-board.js","hci.js","app.js","finance.js","intake.js","sidebar-state.js","reference-ui.js","theme-preferences.js"]:
                     result=subprocess.run(["node","--check",str(ROOT/"public"/"assets"/asset)],capture_output=True,text=True)
                     check("Stage 3 JavaScript syntax: "+asset,result.returncode==0,result.stderr)
             # Put a real appointment and surgery in the isolated fixture.
@@ -342,6 +344,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             health=client.request("/modules/patients/1/health?days=7")
             check("Patient health plots recorded values with date selection",health[0]==200 and "Patient health overview" in health[1] and "clinical-chart-point" in health[1] and "118" in health[1])
             check("Reference clinical health layout uses real patient observations and local illustration", health[0]==200 and "care-health-stage" in health[1] and "care-observation-column" in health[1] and "data-care-mini-plot" in health[1] and "/assets/care-anatomy.svg" in health[1] and "Illustration only" in health[1] and "care-consultations" in health[1] and "reference-pulse-gauge" in health[1] and "data-anatomy-zoom" in health[1])
+            check("Clinical health has direct section navigation and no pulse risk fill", 'href="#latest-observations"' in health[1] and 'id="recorded-measurements"' in health[1] and "The dial is decorative" in health[1] and health[1].count('stroke="#91b7c4"')==60)
             dashboard_markup=client.request("/dashboard")[1]
             check("Operational dashboard excludes anatomy and keeps summary, schedule and queues", "care-anatomy.svg" not in dashboard_markup and "care-dashboard-stage" not in dashboard_markup and 'id="hospital-summary"' in dashboard_markup and 'id="daily-operations"' in dashboard_markup and 'id="work-queues"' in dashboard_markup)
             check("All authenticated modules use the clinical operations workspace and stable navigation state", all(re.search(r'/assets/reference-ui\.css\?v=\d+', markup) and re.search(r'/assets/sidebar-state\.js\?v=\d+', markup) and '/assets/clinical-glass.js' not in markup for markup in (client.request(route)[1] for route in ["/dashboard","/modules/patients","/accounting","/hr","/users"])))

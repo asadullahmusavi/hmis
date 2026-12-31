@@ -6,36 +6,40 @@
   const shell = document.querySelector('.app-shell');
   const close = document.querySelector('[data-drawer-close]');
   // All viewports use the complete module drawer; primary tabs remain native links.
-  const mobile = window.matchMedia('(min-width: 0px)');
+  let returnFocus = null;
   if (toggle && drawer) toggle.hidden = false;
   const setSidebar = (open, restore = false) => {
     if (!drawer || !shell) return;
-    open = open && mobile.matches;
+    if (open && !document.body.classList.contains('sidebar-open')) returnFocus = document.activeElement;
     document.body.classList.toggle('sidebar-open', open);
     toggle?.setAttribute('aria-expanded', String(open));
     if (backdrop) backdrop.hidden = !open;
-    drawer.inert = mobile.matches && !open;
+    drawer.inert = !open;
     shell.inert = open;
     if (open) {
       drawer.setAttribute('role', 'dialog');
       drawer.setAttribute('aria-modal', 'true');
-      close?.focus();
+      close?.focus({preventScroll:true});
     } else {
       drawer.removeAttribute('role');
       drawer.removeAttribute('aria-modal');
-      if (restore && mobile.matches) toggle?.focus();
+      if (restore) {
+        const target = returnFocus instanceof HTMLElement && returnFocus.isConnected && returnFocus.getClientRects().length && !drawer.contains(returnFocus) && returnFocus !== document.body ? returnFocus : toggle;
+        target?.focus({preventScroll:true});
+      }
+      returnFocus = null;
     }
   };
-  toggle?.addEventListener('click', () => setSidebar(!document.body.classList.contains('sidebar-open'), true));
+  toggle?.addEventListener('click', () => { if(!document.body.classList.contains('sidebar-open')) toggle.focus({preventScroll:true}); setSidebar(!document.body.classList.contains('sidebar-open'), true); });
   backdrop?.addEventListener('click', () => setSidebar(false, true));
   close?.addEventListener('click', () => setSidebar(false, true));
-  mobile.addEventListener('change', () => setSidebar(false));
+  window.addEventListener('pageshow', event => { if (event.persisted) setSidebar(false); });
   setSidebar(false);
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || !document.body.classList.contains('sidebar-open')) return;
     if (event.key === 'Escape') { event.preventDefault(); setSidebar(false, true); }
     if (event.key === 'Tab') {
-      const items = [...drawer.querySelectorAll('a[href],button,input,summary')].filter(el => !el.disabled && el.tabIndex >= 0 && !el.closest('[hidden],[inert]') && el.getClientRects().length);
+      const items = [...drawer.querySelectorAll('a[href],button,input,summary')].filter(el => !el.disabled && el.tabIndex >= 0 && !el.closest('[hidden],[inert]') && getComputedStyle(el).visibility !== 'hidden' && el.getClientRects().length);
       if (!items.length) return;
       if (event.shiftKey && (document.activeElement === items[0] || !drawer.contains(document.activeElement))) {
         event.preventDefault(); items[items.length - 1].focus();
@@ -79,15 +83,18 @@
   }
   document.querySelectorAll('[data-password-toggle]').forEach(button => {
     button.setAttribute('aria-controls', button.dataset.passwordToggle);
-    button.setAttribute('aria-pressed', 'false');
+    button.removeAttribute('aria-pressed');
+    button.hidden = false;
     button.addEventListener('click', () => {
       const input = document.getElementById(button.dataset.passwordToggle);
       if (!input) return;
       const show = input.type === 'password';
       input.type = show ? 'text' : 'password';
-      button.textContent = show ? 'Hide' : 'Show';
-      button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-      button.setAttribute('aria-pressed', String(show));
+      const labels=document.body.dataset;
+      button.textContent = show ? (labels.passwordHideShort || 'Hide') : (labels.passwordShowShort || 'Show');
+      // A changing action label describes the next action, rather than mixing
+      // an action label with a toggle state that has the opposite meaning.
+      button.setAttribute('aria-label', show ? (labels.passwordHide || 'Hide password') : (labels.passwordShow || 'Show password'));
     });
   });
   document.querySelectorAll('[data-confirm]').forEach(button => {
@@ -108,15 +115,21 @@
     const search = wrapper.querySelector('input');
     const select = wrapper.querySelector('select');
     const status = wrapper.querySelector('.reference-status');
+    if (!search || !select || !status) return;
+    const copy=(key,fallback)=>wrapper.dataset[key]||fallback;
     let timer;
     let activeRequest;
-    search?.addEventListener('input', () => {
+    let sequence=0;
+    search.addEventListener('input', () => {
+      const version=++sequence;
       window.clearTimeout(timer);
       activeRequest?.abort();
+      wrapper.setAttribute('aria-busy','true');
+      status.textContent=copy('searchPending','Searching… Current selection is unchanged.');
       timer = window.setTimeout(async () => {
         const controller = new AbortController(); activeRequest = controller;
         const query = new URLSearchParams({module: wrapper.dataset.module, field: wrapper.dataset.field, q: search.value});
-        status.textContent = 'Searching…';
+        status.textContent = copy('searchPending','Searching… Current selection is unchanged.');
         try {
           const intake = wrapper.closest('[data-intake="admissions"]');
           if (intake) query.set('_csrf', intake.querySelector('[name="_csrf"]').value);
@@ -125,18 +138,21 @@
             : await fetch('/references?' + query, {signal: controller.signal, headers: {'Accept': 'application/json'}});
           if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) throw new Error('Unable to search');
           const options = await response.json();
-          if (controller.signal.aborted || activeRequest !== controller) return;
+          if (controller.signal.aborted || activeRequest !== controller || version !== sequence) return;
           if (!Array.isArray(options)) throw new Error('Unexpected search result');
           const previous = select.selectedOptions[0];
           const previousValue = select.value;
           const preserve = previousValue && !options.some(option => String(option.id) === previousValue);
-          select.replaceChildren(new Option('Select a record', ''));
+          select.replaceChildren(new Option(copy('chooseRecord','Select a record'), ''));
           if (preserve && previous) select.add(new Option(previous.textContent, previousValue));
           options.forEach(option => select.add(new Option(String(option.label), String(option.id))));
           select.value = previousValue;
-          status.textContent = options.length ? `${options.length} matching records. Select a record below.` : 'No matches. Refine your search.';
+          const result=options.length ? String(options.length)+' '+copy('searchResults','matching records. Select a record below.') : copy('searchEmpty','No matches. Refine your search.');
+          status.textContent = result + (previousValue ? ' '+copy('selectionPreserved','Current selection is unchanged until you select another record.') : '');
         } catch (error) {
-          if (error.name !== 'AbortError') status.textContent = 'Search failed. Your selection was preserved; try again.';
+          if (error.name !== 'AbortError' && version === sequence) status.textContent = copy('searchFailed','Search failed. Your selection was preserved; try again.');
+        } finally {
+          if(version === sequence) wrapper.removeAttribute('aria-busy');
         }
       }, 300);
     });

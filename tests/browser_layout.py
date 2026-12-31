@@ -79,6 +79,7 @@ def run_browser_checks(base, cookies, check):
             post("/cookie", {"cookie": {"name": cookie.name, "value": cookie.value, "path": cookie.path or "/"}})
         viewport(1366, 900)
         navigate("/dashboard")
+        check("Default theme remains Clinical Glass",bool(execute("return document.documentElement.dataset.theme==='reference';")))
         desktop = execute("""
             const nav=document.querySelector('.reference-primary-nav');
             const sidebar=document.querySelector('.sidebar');
@@ -252,6 +253,46 @@ def run_browser_checks(base, cookies, check):
                 document.querySelector('.care-art-note')?.textContent.includes('Not patient imaging')&&
                 !!document.querySelector('[data-care-mini-plot]')&&!!document.querySelector('.reference-pulse-gauge')&&
                 !!document.querySelector('.reference-pulse-range')&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+        check("Health HCI: neutral pulse gauge, section destinations and measured header offset",bool(execute("""
+            const header=document.querySelector('.reference-header');
+            const jump=document.querySelector('.reference-health-jumps');
+            const lines=[...document.querySelectorAll('.reference-pulse-gauge line')];
+            const offset=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+            const level=document.querySelector('[data-zoom-level]');
+            return !!jump&&[...jump.querySelectorAll('a')].every(a=>!!document.querySelector(a.hash))&&
+                lines.length===60&&new Set(lines.map(l=>l.getAttribute('stroke'))).size===1&&
+                offset>=header.getBoundingClientRect().height&&level?.textContent==='100%';
+        """)))
+        navigate("/account")
+        check("Settings: both themes, native radio controls and immediate appearance change",bool(execute("""
+            const group=document.querySelector('[data-theme-selector]');
+            const original=group?.querySelector('input[value="reference"]');
+            const concept=group?.querySelector('input[value="mediflex"]');
+            if(!original||!concept||!original.checked)return false;
+            concept.click();
+            return concept.checked&&document.documentElement.dataset.theme==='mediflex'&&
+                localStorage.getItem('sehat-workspace-theme-v1')==='mediflex'&&
+                !!group.querySelector('[data-theme-status]').textContent;
+        """)))
+        navigate("/modules/patients/1/health")
+        check("MediFlex theme persists across pages and fits desktop",bool(execute("""
+            const root=document.documentElement;
+            return root.dataset.theme==='mediflex'&&!!document.querySelector('.reference-health-grid')&&
+                !!document.querySelector('.reference-pulse-gauge')&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+        viewport(390,844)
+        navigate("/modules/patients/1/health")
+        check("MediFlex mobile: clinical data precedes illustration and no page overflow",bool(execute("""
+            const a=document.querySelector('.care-observation-column'),b=document.querySelector('.reference-health-left');
+            return !!a&&!!b&&a.getBoundingClientRect().top<b.getBoundingClientRect().top&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+        viewport(1366,900)
+        navigate("/account")
+        check("Settings: restore default theme",bool(execute("""
+            const r=document.querySelector('[data-theme-selector] input[value="reference"]');
+            if(!r)return false;r.click();
+            return r.checked&&document.documentElement.dataset.theme==='reference'&&localStorage.getItem('sehat-workspace-theme-v1')==='reference';
         """)))
         navigate("/modules/beds")
         bed_directory = execute("""
@@ -504,6 +545,11 @@ def run_browser_checks(base, cookies, check):
                 document.documentElement.scrollWidth<=innerWidth+2;
         """)
         check("Browser mobile: responsive dashboard and working navigation drawer", bool(mobile))
+        navigate("/modules/patients/1/health")
+        check("Default mobile: clinical data precedes illustration",bool(execute("""
+            const a=document.querySelector('.care-observation-column'),b=document.querySelector('.reference-health-left');
+            return !!a&&!!b&&a.getBoundingClientRect().top<b.getBoundingClientRect().top&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         navigate("/modules/patients?view=cards")
         check("Browser mobile: patient cards stay within the viewport", bool(execute("""
             return !!document.querySelector('.module-record-card') &&
