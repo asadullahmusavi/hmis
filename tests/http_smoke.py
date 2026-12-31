@@ -375,7 +375,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Manager command center omits unauthorized patient queue", code==200 and 'Ward capacity' in html and 'care-queue-panel' not in html and 'HTTP synthetic' not in html)
             code, html, _, _ = lab.request("/dashboard")
             check("Lab command center uses permitted metrics only", code==200 and 'Laboratory workspace' in html and 'Bed occupancy' not in html and 'care-queue-panel' not in html)
-            check("All modules share the command center design asset", 'workspace.css?v=6' in client.request("/modules/patients")[1] and 'workspace.css?v=6' in client.request("/bed-board")[1])
+            check("All modules share the hospital workstation design asset", all('/assets/hospital-ui.css?v=1' in client.request(route)[1] and '/assets/workspace.css' not in client.request(route)[1] for route in ["/modules/patients","/bed-board"]))
             # Finance accounting runs only against this temporary SQLite database.
             code, html, _, _=client.request("/finance")
             check("Finance workspace and chart installed",code==200 and 'Chart of accounts' in html)
