@@ -33,7 +33,7 @@
 
     // Make overflow regions reachable without adding a tab stop to every
     // small table. Keep explicit labels/roles already supplied by templates.
-    const tables = [...document.querySelectorAll('.table-scroll')];
+    const tables = [...document.querySelectorAll('.table-scroll,.hr-table')];
     const generatedTab = new WeakSet();
     const updateTable = region => {
         if (!region.getClientRects().length) return;

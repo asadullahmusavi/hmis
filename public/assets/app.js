@@ -30,10 +30,10 @@
   mobile.addEventListener('change', () => setSidebar(false));
   setSidebar(false);
   document.addEventListener('keydown', event => {
-    if (!document.body.classList.contains('sidebar-open')) return;
+    if (event.defaultPrevented || !document.body.classList.contains('sidebar-open')) return;
     if (event.key === 'Escape') { event.preventDefault(); setSidebar(false, true); }
     if (event.key === 'Tab') {
-      const items = [...drawer.querySelectorAll('a[href],button,input,summary')].filter(el => !el.disabled && el.getClientRects().length);
+      const items = [...drawer.querySelectorAll('a[href],button,input,summary')].filter(el => !el.disabled && el.tabIndex >= 0 && !el.closest('[hidden],[inert]') && el.getClientRects().length);
       if (!items.length) return;
       if (event.shiftKey && (document.activeElement === items[0] || !drawer.contains(document.activeElement))) {
         event.preventDefault(); items[items.length - 1].focus();
@@ -94,7 +94,12 @@
     });
   });
   const toast = document.querySelector('[data-toast]');
-  document.querySelector('[data-dismiss-toast]')?.addEventListener('click', () => toast?.remove());
+  document.querySelector('[data-dismiss-toast]')?.addEventListener('click', event => {
+    const focused = document.activeElement === event.currentTarget;
+    toast?.remove();
+    // Do not strand keyboard users on the body when the focused button disappears.
+    if (focused) document.getElementById('main')?.focus({preventScroll:true});
+  });
   // Keep save confirmations available until dismissed or navigation.
   document.querySelectorAll('[data-print]').forEach(button => button.addEventListener('click', () => window.print()));
   document.querySelectorAll('[data-reference]').forEach(wrapper => {

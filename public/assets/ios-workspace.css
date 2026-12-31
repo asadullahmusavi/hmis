@@ -1,16 +1,16 @@
 /*
- * Sehat HMIS — iOS-inspired professional workspace.
+ * Sehat HMIS — clinical operations design system.
  * Screen-only visual system; preserve functional module geometry,
  * clinical status meanings, authorization and print layouts.
  */
 @media screen {
     :root {
-        --ios-canvas:#f2f2f7; --ios-rail:#f7f7fa; --ios-surface:#ffffff;
-        --ios-ink:#1c1c1e; --ios-muted:#515158; --ios-blue:#005ecb;
-        --ios-blue-hover:#004a9f; --ios-blue-soft:#e7f0ff; --ios-line:#d9d9e1;
-        --ios-control:#85858e; --ios-subtle:#f7f7fa;
-        --ios-radius:16px; --ios-control-radius:10px;
-        --ios-shadow:0 1px 3px rgb(28 28 30 / 4%); --ios-raised:0 12px 34px rgb(28 28 30 / 12%);
+        --ios-canvas:#f3f6f8; --ios-rail:#ffffff; --ios-surface:#ffffff;
+        --ios-ink:#172c3a; --ios-muted:#4d606d; --ios-blue:#006c73;
+        --ios-blue-hover:#005259; --ios-blue-soft:#e3f3f1; --ios-line:#d9e3e8;
+        --ios-control:#71838d; --ios-subtle:#f5f8fa;
+        --ios-radius:12px; --ios-control-radius:8px;
+        --ios-shadow:0 1px 3px rgb(23 44 58 / 5%); --ios-raised:0 16px 48px rgb(23 44 58 / 14%);
         --fluent-canvas:var(--ios-canvas);--fluent-rail:var(--ios-rail);--fluent-surface:var(--ios-surface);
         --fluent-subtle:var(--ios-subtle);--fluent-ink:var(--ios-ink);--fluent-secondary:var(--ios-muted);
         --fluent-cyan:var(--ios-blue);--fluent-cyan-hover:var(--ios-blue-hover);--fluent-cyan-soft:var(--ios-blue-soft);
@@ -26,7 +26,7 @@
         --care-canvas:var(--ios-canvas);--care-blue:var(--ios-blue);--care-blue-hover:var(--ios-blue-hover);
         --care-ink:var(--ios-ink);--care-muted:var(--ios-muted);--care-border:var(--ios-line);--care-shadow:var(--ios-shadow);
         --primary:var(--ios-blue);--primary-hover:var(--ios-blue-hover);--primary-light:var(--ios-blue-soft);
-        --link-ink:var(--ios-blue);--focus:var(--ios-blue);--sidebar:248px;
+        --link-ink:var(--ios-blue);--focus:var(--ios-blue);--hci-focus:var(--ios-blue);--sidebar:248px;
         --ui-card-radius:var(--ios-radius);--radius:var(--ios-radius);--sehat-2028-radius:var(--ios-radius);
         --ui-gutter:clamp(12px,1.65vw,28px);--ui-gap:16px;--sehat-2028-elevation:var(--ios-shadow);
         accent-color:var(--ios-blue);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",Tahoma,Arial,sans-serif;
@@ -51,7 +51,7 @@
     .hmis-shell .sidebar .nav-section .nav-item {min-height:40px;margin:2px 0;padding:8px 10px;gap:9px}
     .hmis-shell .sidebar .nav-item .icon {color:var(--ios-muted);width:19px;height:19px;flex-shrink:0}
     .hmis-shell .sidebar .nav-item>span {min-width:0;overflow-wrap:anywhere}
-    .hmis-shell .sidebar :is(.nav-item,.nav-group summary):hover {background:#e9e9ef;color:var(--ios-ink)}
+    .hmis-shell .sidebar :is(.nav-item,.nav-group summary):hover {background:var(--ios-subtle);color:var(--ios-ink)}
     .hmis-shell .sidebar .nav-item.active {background:var(--ios-blue-soft);color:var(--ios-blue);font-weight:650;box-shadow:none}
     .hmis-shell .sidebar .nav-item.active .icon {color:var(--ios-blue)}
     .hmis-shell .sidebar .nav-item.active::before {background:var(--ios-blue);width:3px;inset-block:9px}
@@ -61,7 +61,7 @@
     .hmis-shell .sidebar .user-card {background:#fff;border:1px solid var(--ios-line);border-radius:12px;box-shadow:none}
     .hmis-shell .sidebar .avatar {background:var(--ios-blue-soft);color:var(--ios-blue);border-radius:50%}
     /* Shared toolbar and grouped surfaces. */
-    .hmis-shell .topbar {top:0;min-height:64px;margin:0;padding-block:10px;border:0;border-block-end:1px solid var(--ios-line);border-radius:0;background:#fafafc;box-shadow:none}
+    .hmis-shell .topbar {top:0;min-height:64px;margin:0;padding-block:10px;border:0;border-block-end:1px solid var(--ios-line);border-radius:0;background:#fff;box-shadow:none}
     .hmis-shell .topbar .breadcrumb {font-size:13px;color:var(--ios-muted)}
     .hmis-shell .topbar .breadcrumb strong {color:var(--ios-ink);font-weight:650}
     .hmis-shell .topbar :is(.workspace-launch-button,.global-search,.language-menu>summary) {border-radius:10px;background:#fff;color:var(--ios-ink);border-color:var(--ios-control)}
@@ -81,7 +81,7 @@
     .hmis-shell .main .status-summary-card.selected .status-card-label {color:var(--ios-blue)}
     .hmis-shell .main .patient-banner {background:#fff;border:1px solid var(--ios-line);border-radius:var(--ios-radius);box-shadow:none}
     .hmis-shell .main :is(.patient-avatar,.clinical-avatar,.queue-avatar) {border-radius:50%}
-    .hmis-shell .main :is(.clinical-tabs,.workspace-jump-nav,.finance-navigation,.capacity-tabs) {background:#e9e9ef;border-color:var(--ios-line);border-radius:12px;box-shadow:none}
+    .hmis-shell .main :is(.clinical-tabs,.workspace-jump-nav,.finance-navigation,.capacity-tabs) {background:#eaf0f3;border-color:var(--ios-line);border-radius:12px;box-shadow:none}
     .hmis-shell .main :is(.workspace-jump-nav a,.clinical-tabs a,.finance-nav-sub a,.capacity-tabs a,.schedule-tabs button,.view-switch a) {border-radius:8px}
     .hmis-shell .main .clinical-tabs a[aria-current=page] {background:#fff;color:var(--ios-blue);box-shadow:var(--ios-shadow)}
     .hmis-shell .main .workspace-jump-nav a:is(:hover,:focus-visible) {background:#fff;color:var(--ios-blue)}
@@ -97,12 +97,12 @@
     .hmis-shell .main .command-heading .heading-actions .button:not(.primary):not(.danger-outline):hover {color:var(--ios-blue);background:var(--ios-blue-soft);border-color:var(--ios-blue)}
     .hmis-shell :is(.field,.reference-control,.filter-field,.hr-form,.hr-filter,.hr-inline,.password-wrap) :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
     .guest-body :is(.field,.password-wrap) :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {border-radius:var(--ios-control-radius)}
-    .hmis-shell .main .table-scroll thead th {background:#f1f1f6;color:var(--ios-ink);border-block-end-color:var(--ios-line)}
-    .hmis-shell .main .table-scroll tbody tr:nth-child(even) td {background:#fafafc}
-    .hmis-shell .main .table-scroll tbody tr:hover td,.hmis-shell .main .table-scroll tbody tr:focus-within td {background:#eaf2ff}
-    .hmis-shell .main .records-panel .list-toolbar,.hmis-shell .main .workspace-table-tools {background:#f9f9fb;border-color:var(--ios-line)}
+    .hmis-shell .main .table-scroll thead th {background:#edf3f5;color:var(--ios-ink);border-block-end-color:var(--ios-line)}
+    .hmis-shell .main .table-scroll tbody tr:nth-child(even) td {background:#f8fafb}
+    .hmis-shell .main .table-scroll tbody tr:hover td,.hmis-shell .main .table-scroll tbody tr:focus-within td {background:var(--ios-blue-soft)}
+    .hmis-shell .main .records-panel .list-toolbar,.hmis-shell .main .workspace-table-tools {background:var(--ios-subtle);border-color:var(--ios-line)}
     .hmis-shell .workspace-command {border-radius:20px;box-shadow:var(--ios-raised)}
-    .hmis-shell .workspace-command-footer {background:#f7f7fa}
+    .hmis-shell .workspace-command-footer {background:var(--ios-subtle)}
     /* Dashboard: predictable operational hierarchy and responsive grids. */
     .hmis-shell .main .command-center {container-type:inline-size;gap:16px;min-width:0}
     .hmis-shell .main .command-heading {margin:0;align-items:center}
@@ -228,7 +228,7 @@
     .care-mini-empty {margin-block-start:auto;padding-block:5px}
     @media(max-width:370px) {.care-health-stage .clinical-vitals-grid {grid-template-columns:minmax(0,1fr)}}
 
-    .care-stage {background:#eaeaf0;border:1px solid var(--ios-line);border-radius:20px}
+     .care-stage {background:#edf3f5;border:1px solid var(--ios-line);border-radius:20px}
     .care-anatomy {padding:13px 9px;background:#fff;border:1px solid var(--ios-line);border-radius:16px}
     .care-float,.care-organ-nav a,.care-consult-row,.care-empty,.care-health-stage .care-observation {border-color:var(--ios-line)}
     .care-float,.care-consult-row,.care-empty {background:#fff}
@@ -255,14 +255,15 @@
         .care-health-stage .care-consult-list {grid-template-columns:minmax(0,1fr)}
         .care-anatomy-art {max-width:410px}
     }
-    .guest-body .login-story {background:#e8e8ef;background-image:none;color:var(--ios-ink);border-color:var(--ios-line)}
-    .guest-body .login-story .brand {background-image:none;color:var(--ios-ink)}
-    .guest-body .login-story .login-copy h1 {color:var(--ios-ink)}
-    .guest-body .login-story :is(.brand-sub,.login-copy .eyebrow,.login-copy>p,.login-feature,.login-feature .icon,.login-disclaimer) {color:var(--ios-muted)}
+    .guest-body .login-story {background:#123442;background-image:linear-gradient(145deg,#123442,#0d4851);color:#fff;border-color:var(--ios-line)}
+    .guest-body .login-story .brand {background-image:none;color:#fff}
+    .guest-body .login-story .login-copy h1 {color:#fff;line-height:1.13;letter-spacing:-.8px}
+    .guest-body .login-story :is(.brand-sub,.login-copy .eyebrow,.login-copy>p,.login-feature,.login-feature .icon,.login-disclaimer) {color:#e0f2f1}
     .guest-body .login-layout {border:1px solid var(--ios-line);border-radius:22px;box-shadow:var(--ios-raised)}
     .guest-body .login-card h2 {color:var(--ios-ink)}
     .guest-body .login-card .button.primary {border-radius:var(--ios-control-radius)}
-    .guest-body .login-story .brand:focus-visible,.hmis-shell .main .command-heading :is(a,button):focus-visible {outline:2px solid var(--ios-blue);outline-offset:3px}
+    .guest-body .login-story .brand:focus-visible {outline:3px solid #fff;outline-offset:3px}
+    .hmis-shell .main .command-heading :is(a,button):focus-visible {outline:3px solid var(--ios-blue);outline-offset:3px}
     html[dir=rtl] .hmis-shell .main :is(h1,h2,h3,.care-kicker,.metric-value strong),html[dir=rtl] .hmis-shell .sidebar :is(.brand,.nav-heading) {letter-spacing:normal}
     html[dir=rtl] :is(.care-row-action,.care-action-link) .icon {transform:scaleX(-1)}
     @media(min-width:1600px) {:root {--sidebar:266px}}
@@ -340,5 +341,58 @@
         .hmis-shell .main .command-center {gap:16px}
         .hmis-shell .main .command-heading .heading-actions {justify-content:flex-start;width:100%}
         .hmis-shell .main .command-heading .heading-actions .button {min-height:44px;white-space:normal}
+    }
+}
+
+/* Clinical operations refinement: shared, screen-only; no clinical state color changes. */
+@media screen {
+    .hmis-shell .sidebar .nav-section>.nav-heading {letter-spacing:.055em;line-height:1.4}
+    .hmis-shell .sidebar .nav-item.active {border:1px solid #c2e4df;padding-inline-start:9px}
+    .hmis-shell .sidebar .nav-item.active::before {inset-block:7px}
+    .hmis-shell .sidebar .workspace-label {background:var(--ios-subtle)}
+    .hmis-shell .topbar .workspace-launch-button kbd {background:var(--ios-subtle);color:var(--ios-muted);border-color:var(--ios-line)}
+    .hmis-shell .main :is(.page-heading h1,.command-heading h1,.finance-page-heading h1) {font-weight:700;line-height:1.2}
+    .hmis-shell .main :is(.panel-heading h2,.records-panel-heading h2,.command-panel-heading h2,.finance-panel-heading h2) {font-size:16px}
+    .hmis-shell .main .command-metric[data-metric-kind] {padding:16px;box-shadow:var(--ios-shadow)}
+    .hmis-shell .main .command-metric .metric-value strong {font-weight:700;font-variant-numeric:tabular-nums}
+    .hmis-shell .main :is(.directory-card,.module-record-card,.clinical-staff-card,.hr-flow-card,.ward-nav-card):focus-within {border-color:var(--ios-blue)}
+    .hmis-shell .main :is(.record-details,.patient-banner,.form-block,.workflow-panel) {min-width:0}
+    .hmis-shell .main :is(.table-scroll,.hr-table) {max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-color:var(--ios-control) var(--ios-subtle)}
+    .hmis-shell .main .hr-table thead th {background:#edf3f5;color:var(--ios-ink);font-weight:650}
+    .hmis-shell .main .hr-table tbody tr:nth-child(even) td {background:#f8fafb}
+    .hmis-shell .main .hr-table tbody tr:focus-within td,.hmis-shell .main .hr-table tbody tr:hover td {background:var(--ios-blue-soft)}
+    .hmis-shell .main :is(.table-scroll,.hr-table) :is(th,td) {line-height:1.45}
+    .hmis-shell .main :is(.table-scroll,.hr-table) .table-link {text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+    .hmis-shell .main :is(.field,.filter-field,.hr-form,.hr-filter,.hr-inline) :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {border-color:var(--ios-control)}
+    .hmis-shell .main :is(.field,.filter-field,.hr-form,.hr-filter,.hr-inline) :is(input,select,textarea)[aria-invalid=true] {border-color:#a10043}
+    .hmis-shell .main :is(.table-scroll,.hr-table):focus-visible {outline:3px solid var(--ios-blue);outline-offset:-3px}
+    .hmis-shell :is(.button,.icon-button,.table-action,.small-link,.nav-item,.workspace-command-link,.workspace-launch-button,.workspace-density-choice button,.language-menu>summary):focus-visible,
+    .guest-body :is(.button,.password-wrap button):focus-visible {outline:3px solid var(--ios-blue);outline-offset:2px}
+    .hmis-shell .sidebar :is(.nav-item,.nav-group summary):focus-visible {outline:3px solid var(--ios-blue);outline-offset:-3px}
+    .hmis-shell .main :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible {scroll-margin-block:88px 20px}
+    .hmis-shell .main .notice.error:focus {outline:3px solid #a10043;outline-offset:2px}
+    .hmis-shell .main .record-help {border-color:var(--ios-line)}
+    .hmis-shell .main .empty-state {padding-block:clamp(28px,5vw,56px)}
+    .hmis-shell[data-workspace-density=compact] .main .command-metric[data-metric-kind] {padding:12px}
+    .guest-body .login-card .field label {font-size:14px;font-weight:650}
+    .guest-body .login-card .field input {min-height:46px;border-color:var(--ios-control)}
+    .guest-body .login-card .button.primary {min-height:46px}
+    .guest-body .login-card .password-wrap button {min-height:36px}
+    .guest-body .login-story .login-disclaimer {border-block-start:1px solid #6e959a;padding-block-start:14px}
+    @media(max-width:760px) {
+        .hmis-shell .main :is(.hr-form,.hr-filter,.hr-inline) :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {font-size:16px;min-height:44px}
+        .hmis-shell .topbar :is(.mobile-menu,.language-menu>summary,.topbar-signout .icon-button) {min-height:44px;min-width:44px}
+        .hmis-shell .main .command-metric[data-metric-kind] {padding:14px}
+        .hmis-shell .main :is(.hr-tabs,.hr-pagination) .button {min-height:44px}
+        .guest-body .login-card .field input {font-size:16px}
+    }
+    @media(pointer:coarse) {
+        .hmis-shell :is(.icon-button,.workspace-command-link,.workspace-density-choice button) {min-height:44px;min-width:44px}
+    }
+    @media(forced-colors:active) {
+        .hmis-shell .main :is(.table-scroll,.hr-table):focus-visible,.hmis-shell :is(.button,.icon-button,.nav-item,.workspace-command-link):focus-visible,.guest-body :is(.button,.password-wrap button):focus-visible {outline-color:Highlight}
+        .hmis-shell .sidebar .nav-item.active {border-color:Highlight}
+        .guest-body .login-story {background:Canvas;color:CanvasText}
+        .guest-body .login-story :is(.brand,.brand-sub,.login-copy h1,.login-copy .eyebrow,.login-copy>p,.login-feature,.login-feature .icon,.login-disclaimer) {color:CanvasText}
     }
 }

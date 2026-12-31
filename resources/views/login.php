@@ -11,9 +11,9 @@
         </div>
         <p class="login-disclaimer">Evaluation release. Clinical validation and production hardening are required before use with real patients.</p>
     </section>
-    <section class="login-card">
+    <section class="login-card" aria-labelledby="login-title">
         <span class="eyebrow"><?=e(t('Welcome'))?></span>
-        <h2><?=e(t('Sign in to your workspace'))?></h2>
+        <h2 id="login-title"><?=e(t('Sign in to your workspace'))?></h2>
         <p class="muted">Use the staff account created during installation.</p>
         <form method="post" action="/login" class="stack-form">
             <?=csrf()?>

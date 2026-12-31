@@ -298,7 +298,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
                 ("--fluent-control","#ffffff",3.0),
                 ("#ffffff","--imperial-accent",4.5),("--imperial-ink","#ffffff",4.5),
                 ("--imperial-muted","--imperial-rail",4.5),("--imperial-control","#ffffff",3.0),
-                ("#ffffff","--ios-blue",4.5),("#ffffff","--ios-blue-hover",4.5),("--ios-muted","--ios-canvas",4.5),("--ios-control","#ffffff",3.0),
+                ("#ffffff","--ios-blue",4.5),("#ffffff","--ios-blue-hover",4.5),("--ios-muted","--ios-canvas",4.5),("--ios-control","#ffffff",3.0),("--ios-blue","--ios-blue-soft",4.5),("--ios-ink","--ios-canvas",4.5),("--ios-muted","--ios-rail",4.5),("#e0f2f1","#0d4851",4.5),
             ]:
                 light,dark = sorted([luminance(tokens.get(foreground,foreground)),luminance(tokens.get(background,background))],reverse=True)
                 ratio=(light+0.05)/(dark+0.05)
@@ -356,7 +356,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Reference clinical health layout uses real patient observations and local illustration", health[0]==200 and "care-health-stage" in health[1] and "care-observation-column" in health[1] and "data-care-mini-plot" in health[1] and "/assets/care-anatomy.svg" in health[1] and "Illustration only" in health[1] and "care-consultations" in health[1])
             dashboard_markup=client.request("/dashboard")[1]
             check("Operational dashboard excludes anatomy and keeps summary, schedule and queues", "care-anatomy.svg" not in dashboard_markup and "care-dashboard-stage" not in dashboard_markup and 'id="hospital-summary"' in dashboard_markup and 'id="daily-operations"' in dashboard_markup and 'id="work-queues"' in dashboard_markup)
-            check("All authenticated modules use the iOS workspace and stable navigation state", all(re.search(r'/assets/ios-workspace\.css\?v=\d+', markup) and re.search(r'/assets/sidebar-state\.js\?v=\d+', markup) and '/assets/clinical-glass.js' not in markup for markup in (client.request(route)[1] for route in ["/dashboard","/modules/patients","/accounting","/hr","/users"])))
+            check("All authenticated modules use the clinical operations workspace and stable navigation state", all(re.search(r'/assets/ios-workspace\.css\?v=\d+', markup) and re.search(r'/assets/sidebar-state\.js\?v=\d+', markup) and '/assets/clinical-glass.js' not in markup for markup in (client.request(route)[1] for route in ["/dashboard","/modules/patients","/accounting","/hr","/users"])))
             check("Vitals direct route denies users without vital permission",manager.request("/modules/patients/1/health")[0]==403 and lab.request("/modules/patients/1/health")[0]==403)
             filtered=client.request("/modules/vitals?patient_id=1&q=unmatched-filter")[1]
             check("2028 ordinary filter clearing preserves patient scope",

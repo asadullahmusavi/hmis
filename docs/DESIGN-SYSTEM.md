@@ -208,3 +208,25 @@ focus indicators and control styling across existing modules.
   scope separately. Constrained tables can expand the current page only.
 - Print previews have their own independent screen presentation; the actual
   paper size, settings and audited request pipeline must remain authoritative.
+
+
+## Clinical operations visual and accessibility refresh
+
+The final screen-only `ios-workspace.css` layer now uses a restrained clinical
+palette (teal #006c73, ink #172c3a, canvas #f3f6f8, white rail and panels),
+12px surface corners and 8px controls. Its existing filename and legacy token
+names remain for compatibility. It supersedes the historical palette above,
+not semantic clinical statuses. Login has a high-contrast deep-teal identity
+panel. Dashboard, patient records, diagnostics, wards, finance, employee
+management and account pages use the shared surface and action system.
+
+Keyboard focus is made more visible, focus scroll margins account for the
+sticky toolbar, record links are recognizable without color, and mobile HR
+controls are larger. HR overflow regions now use the existing table labeling
+and keyboard access logic. The navigation trap excludes non-tabbable elements;
+dismissing a focused notification returns focus to the main landmark. Native
+validation, confirmation, unsaved-change safeguards, language directions,
+role permissions, database schema, record actions and print rules are retained.
+No new dependency or database migration is required. This is a design and HCI
+improvement, not a claim of WCAG conformance or clinical certification. Browser
+regressions and representative-user testing are required before live use.
