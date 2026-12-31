@@ -265,7 +265,7 @@ def run_browser_checks(base, cookies, check):
                 offset>=header.getBoundingClientRect().height&&level?.textContent==='100%';
         """)))
         navigate("/account")
-        check("Settings: both themes, native radio controls and immediate appearance change",bool(execute("""
+        check("Settings: native theme controls and immediate appearance change",bool(execute("""
             const group=document.querySelector('[data-theme-selector]');
             const original=group?.querySelector('input[value="reference"]');
             const concept=group?.querySelector('input[value="mediflex"]');
@@ -273,17 +273,17 @@ def run_browser_checks(base, cookies, check):
             concept.click();
             return concept.checked&&document.documentElement.dataset.theme==='mediflex'&&
                 localStorage.getItem('sehat-workspace-theme-v1')==='mediflex'&&
-                !!group.querySelector('[data-theme-status]').textContent;
+                !!document.querySelector('[data-theme-status]').textContent;
         """)))
         navigate("/modules/patients/1/health")
-        check("MediFlex theme persists across pages and fits desktop",bool(execute("""
+        check("Violet Analytics theme persists across pages and fits desktop",bool(execute("""
             const root=document.documentElement;
             return root.dataset.theme==='mediflex'&&!!document.querySelector('.reference-health-grid')&&
                 !!document.querySelector('.reference-pulse-gauge')&&document.documentElement.scrollWidth<=innerWidth+2;
         """)))
         viewport(390,844)
         navigate("/modules/patients/1/health")
-        check("MediFlex mobile: clinical data precedes illustration and no page overflow",bool(execute("""
+        check("Violet Analytics mobile: clinical data precedes illustration and no page overflow",bool(execute("""
             const a=document.querySelector('.care-observation-column'),b=document.querySelector('.reference-health-left');
             return !!a&&!!b&&a.getBoundingClientRect().top<b.getBoundingClientRect().top&&document.documentElement.scrollWidth<=innerWidth+2;
         """)))
@@ -293,6 +293,60 @@ def run_browser_checks(base, cookies, check):
             const r=document.querySelector('[data-theme-selector] input[value="reference"]');
             if(!r)return false;r.click();
             return r.checked&&document.documentElement.dataset.theme==='reference'&&localStorage.getItem('sehat-workspace-theme-v1')==='reference';
+        """)))
+        check("Appearance: select CMYK and independent element preferences",bool(execute("""
+            const root=document.documentElement;
+            const theme=document.querySelector('[data-theme-selector] input[value="cmyk"]');
+            const select=(key,value)=>{
+                const input=document.querySelector('[data-appearance-key="'+key+'"]');
+                if(!input)return false;input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));return input.value===value;
+            };
+            if(!theme)return false;
+            theme.click();
+            const preview=document.querySelector('.appearance-demo-panel');
+            if(!select('panel','tinted')||getComputedStyle(preview).backgroundColor!=='rgb(238, 246, 249)')return false;
+            if(!select('panel','elevated')||getComputedStyle(preview).boxShadow==='none')return false;
+            const ok=select('corners','sharp')&&select('buttons','soft')&&
+                select('density','compact')&&select('text','large')&&select('contrast','high')&&
+                select('table','plain')&&select('scroll','page');
+            const primary=document.querySelector('.appearance-sample-primary');
+            const state=JSON.parse(localStorage.getItem('sehat-appearance-elements-v1')||'{}');
+            return ok&&root.dataset.theme==='cmyk'&&root.dataset.appearanceCorners==='sharp'&&
+                root.dataset.appearanceContrast==='high'&&root.dataset.appearanceText==='large'&&
+                document.body.dataset.workspaceDensity==='compact'&&state.scroll==='page'&&
+                getComputedStyle(preview).borderTopLeftRadius==='4px'&&
+                getComputedStyle(primary).color==='rgb(0, 100, 127)'&&
+                getComputedStyle(root).getPropertyValue('--primary').trim()==='#00647f'&&
+                document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+        navigate("/modules/patients")
+        check("Appearance: CMYK, large text, plain rows and page scrolling persist",bool(execute("""
+            const root=document.documentElement, table=document.querySelector('.records-panel .table-scroll');
+            const control=document.querySelector('.main .search-form input[name=q]');
+            const rows=[...table?.querySelectorAll('tbody tr')||[]].filter(row=>!row.matches(':hover,:focus-within'));
+            const equalRows=rows.length<2||getComputedStyle(rows[0].querySelector('td')).backgroundColor===getComputedStyle(rows[1].querySelector('td')).backgroundColor;
+            return root.dataset.theme==='cmyk'&&root.dataset.appearanceScroll==='page'&&root.dataset.appearancePanel==='elevated'&&
+                !!table&&getComputedStyle(table).maxHeight==='none'&&
+                getComputedStyle(table.querySelector('th')).position==='static'&&equalRows&&
+                !!control&&document.body.dataset.workspaceDensity==='compact'&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+        viewport(390,844)
+        navigate("/account")
+        check("Appearance settings fit mobile with high contrast and larger text",bool(execute("""
+            return document.documentElement.dataset.theme==='cmyk'&&
+                document.querySelector('[data-appearance-key="text"]').value==='large'&&
+                document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+        viewport(1366,900)
+        navigate("/account")
+        check("Appearance: reset restores every default, including existing density setting",bool(execute("""
+            const button=document.querySelector('[data-appearance-reset]');
+            if(!button)return false;button.click();
+            const root=document.documentElement;
+            return root.dataset.theme==='reference'&&root.dataset.appearancePanel==='outlined'&&root.dataset.appearanceCorners==='soft'&&
+                root.dataset.appearanceButtons==='filled'&&root.dataset.appearanceText==='standard'&&
+                root.dataset.appearanceContrast==='standard'&&root.dataset.appearanceTable==='striped'&&root.dataset.appearanceScroll==='contained'&&
+                document.body.dataset.workspaceDensity==='comfortable'&&localStorage.getItem('sehat-display-density')==='comfortable';
         """)))
         navigate("/modules/beds")
         bed_directory = execute("""

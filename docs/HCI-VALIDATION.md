@@ -31,3 +31,15 @@ review does not certify clinical safety, WCAG conformance or exact
 pixel equivalence to a third-party mockup. Manual assistive technology
 checks, full translation review, clinician task completion/error rates,
 print review and production deployment validation are still required.
+
+
+## Appearance refinement
+
+Three distinct presets and independent element controls are now
+implemented. The appearance studio separates account security from visual
+preferences, includes native radio/select controls, a noninteractive live
+preview, status feedback and a complete default reset. Source contrast
+pairs are checked for each preset and regression tests exercise the
+effective settings, persistence, mobile fit and table scrolling. Clinical
+status colors are independent of accent selection. Representative-user
+testing and complete manual assistive-technology checks remain necessary.

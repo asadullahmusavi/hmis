@@ -301,15 +301,39 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             # All module routes share the HCI shell; no JavaScript is required for form submission.
             for route in ["/dashboard","/workspace","/modules/patients","/modules/patients/create","/bed-board","/accounting","/reports","/users","/audit","/account"]:
                 status_code, markup, _, _ = client.request(route)
-                check("Shared HCI shell: "+route,status_code==200 and '/assets/hci.css?v=1' in markup and re.search(r'/assets/hci\.js\?v=\d+', markup) is not None and '/assets/interface.css?v=1' in markup and '/assets/interface.js?v=1' in markup and '/assets/workspace-2028.css?v=1' in markup and '/assets/workspace-2028.js?v=1' in markup)
+                check("Shared HCI shell: "+route,status_code==200 and '/assets/hci.css?v=1' in markup and re.search(r'/assets/hci\.js\?v=\d+', markup) is not None and '/assets/interface.css?v=1' in markup and '/assets/interface.js?v=1' in markup and '/assets/workspace-2028.css?v=1' in markup and '/assets/workspace-2028.js?v=2' in markup)
+            # Test all three effective palette source blocks, including category
+            # colors and primary / soft-action companions. Browser tests below
+            # also check the rendered preferences.
+            palette_source=(ROOT/"public"/"assets"/"appearance.css").read_text(encoding="utf-8")
+            def palette_tokens(block):
+                return dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;",block))
+            base_palette=palette_tokens(re.search(r":root\s*\{([^}]+)\}",palette_source).group(1))
+            for theme in ["reference","cmyk","mediflex"]:
+                palette=base_palette.copy()
+                if theme!="reference":
+                    palette.update(palette_tokens(re.search(r'html\[data-theme="'+theme+r'"\]\s*\{([^}]+)\}',palette_source).group(1)))
+                for foreground,background,threshold in [
+                    ("--ink","--surface",4.5),("--muted","--surface",4.5),
+                    ("--ink","--ui-panel-tint",4.5),("--muted","--ui-panel-tint",4.5),
+                    ("#ffffff","--primary",4.5),("#ffffff","--primary-hover",4.5),
+                    ("--primary","--primary-light",4.5),("--primary","--ui-row-hover",4.5),
+                    ("--link-ink","--surface",4.5),("--control-line","--surface",3.0),
+                    ("--category-cyan","--category-cyan-bg",4.5),("--category-magenta","--category-magenta-bg",4.5),
+                    ("--category-yellow","--category-yellow-bg",4.5),("--category-key","--category-key-bg",4.5),
+                    ("--status-info-ink","--info-bg",4.5),("--danger-ink","--danger-bg",4.5),
+                    ("--success-ink","--success-bg",4.5),("--warning-ink","--warning-bg",4.5)]:
+                    light,dark=sorted([luminance(palette.get(foreground,foreground)),luminance(palette.get(background,background))],reverse=True)
+                    ratio=(light+.05)/(dark+.05)
+                    check("Appearance "+theme+" contrast "+foreground+" / "+background,ratio>=threshold,f"{ratio:.2f}:1")
             appearance=client.request("/account")[1]
-            check("Both local themes and explicit default are available in Settings", 'data-theme-selector' in appearance and 'value="reference" checked' in appearance and 'value="mediflex"' in appearance and '/assets/theme-preferences.js?v=1' in appearance and '/assets/mediflex-theme.css?v=1' in appearance)
+            check("Three local themes, element preferences and explicit default are available in Settings", 'data-theme-selector' in appearance and 'value="reference" checked' in appearance and 'value="mediflex"' in appearance and 'value="cmyk"' in appearance and '/assets/theme-preferences.js?v=2' in appearance and '/assets/appearance.css?v=1' in appearance and 'data-appearance-reset' in appearance and all('data-appearance-key="'+key+'"' in appearance for key in ["panel","corners","buttons","density","text","contrast","table","scroll"]))
             patient_form=client.request("/modules/patients/create")[1]
             check("Patient form has an editing workbench", 'class="form-workbench has-form-rail"' in patient_form and 'class="form-workbench-body"' in patient_form)
             check("Patient form has accessible section navigation",'href="#form-section-1"' in patient_form and 'id="form-section-1"' in patient_form and 'aria-labelledby="form-title-1"' in patient_form)
             invoice_form=client.request("/modules/invoices/create")[1]
             check("Invoice line inputs have associated labels",'for="invoice-service-0"' in invoice_form and 'id="invoice-service-0"' in invoice_form and 'for="invoice-quantity-0"' in invoice_form)
-            for asset in ["workspace.css","reference-ui.css","reference-ui.js","theme-preferences.js","mediflex-theme.css","hci.css","hci.js","workspace.js","bed-board.js","intake.css","intake.js","loading.css","sidebar-state.js","care-anatomy.svg"]:
+            for asset in ["workspace.css","reference-ui.css","reference-ui.js","theme-preferences.js","appearance.css","hci.css","hci.js","workspace.js","bed-board.js","intake.css","intake.js","loading.css","sidebar-state.js","care-anatomy.svg"]:
                 check("Stage 3 local asset is served: "+asset, client.request("/assets/"+asset)[0]==200)
             if shutil.which("node"):
                 for asset in ["workspace.js","bed-board.js","hci.js","app.js","finance.js","intake.js","sidebar-state.js","reference-ui.js","theme-preferences.js"]:

@@ -53,7 +53,8 @@ if(Auth::can('audit.view')||Auth::can('accounting.audit')){
         <p class="workspace-command-empty" data-command-empty hidden><?=e(t('No matching modules'))?></p>
     </div>
     <footer class="workspace-command-footer">
-        <div><strong><?=e(t('Workspace preferences'))?></strong><p><?=e(t('Only display density is saved on this browser.'))?></p></div>
+        <div><strong><?=e(t('Workspace preferences'))?></strong><p><?=e(t('Display preferences are saved on this browser.'))?></p></div>
+        <a class="text-link" href="/account#appearance"><?=e(t('Appearance settings'))?></a>
         <div class="workspace-density-choice" role="group" aria-label="<?=e(t('Display density'))?>">
             <button type="button" data-workspace-density="comfortable" aria-pressed="true"><?=e(t('Comfortable'))?></button>
             <button type="button" data-workspace-density="compact" aria-pressed="false"><?=e(t('Compact'))?></button>

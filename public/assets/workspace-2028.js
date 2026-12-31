@@ -58,16 +58,17 @@
             empty.hidden = visible().length !== 0;
         };
         const densityButtons = [...dialog.querySelectorAll('[data-workspace-density]')];
-        const setDensity = (value, save = false) => {
-            const safe = value === 'compact' ? 'compact' : 'comfortable';
+        const updateDensity = () => {
+            const safe = window.SehatAppearance?.get('density') === 'compact' ? 'compact' : 'comfortable';
             body.dataset.workspaceDensity = safe;
             densityButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.workspaceDensity === safe)));
-            if (save) try { localStorage.setItem('sehat-display-density', safe); } catch (_) { /* private browsing */ }
         };
-        let density = 'comfortable';
-        try { density = localStorage.getItem('sehat-display-density') || density; } catch (_) {}
-        setDensity(density);
-        densityButtons.forEach(button => button.addEventListener('click', () => setDensity(button.dataset.workspaceDensity, true)));
+        document.addEventListener('sehat:appearancechange',updateDensity);
+        updateDensity();
+        densityButtons.forEach(button => button.addEventListener('click', () => {
+            window.SehatAppearance?.set('density',button.dataset.workspaceDensity);
+            updateDensity();
+        }));
         let returnFocus = null;
         const open = () => {
             if (dialog.open || document.querySelector('dialog[open]') || body.classList.contains('sidebar-open')) return;

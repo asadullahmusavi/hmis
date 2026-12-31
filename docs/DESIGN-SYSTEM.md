@@ -75,3 +75,36 @@ This is a source and automated browser heuristic audit, not an ISO or
 WCAG certification. Complete localization, screen-reader/manual testing,
 representative clinical user validation and deployment-specific checks
 remain necessary before live clinical use.
+
+
+## Professional palette and appearance studio
+
+The three selectable presets are Clinical Glass (the existing default,
+refined toward opaque white surfaces and solid cyan actions), CMYK
+Professional (neutral surfaces, deep cyan primary actions and labeled
+cyan/magenta/ochre/key category accents), and Violet Analytics (the earlier
+mediflex preference value is retained for compatibility, but its design
+now uses the requested violet and cool-gray concept).
+
+The colors are screen-oriented sRGB approximations of CMYK, not a printer
+color profile. Saturated process colors are decorative, and darker
+companion colors carry text and actions. Success, warning, critical and
+information labels preserve their own semantic palettes independently of
+the selected accent.
+
+The account Appearance Settings workspace offers native theme radios,
+panel style, corner style, filled/soft buttons, compact/comfortable
+density, standard/large text, standard/high contrast, striped/plain tables
+and independent/full-page desktop table scrolling. High contrast takes priority over decorative panel tint and elevation. All settings update
+the actual interface and read-only preview immediately. Restore defaults
+resets the complete appearance state. The command palette shares the same
+density preference. Existing theme/density storage keys migrate without
+losing the selected values; only allowlisted display preferences are
+stored in the browser. No database migration or external asset requests.
+
+The appearance stylesheet is the final screen-only palette/component
+layer. The separate old mediflex stylesheet is removed. Existing clinical
+and financial workflow geometry, status labels, native controls, keyboard
+focus, mobile page scrolling and audited print layouts remain intact.
+Automated source-palette contrast checks and actual browser regression
+tests are included; this is not certification of WCAG conformance.
