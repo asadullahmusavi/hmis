@@ -168,7 +168,7 @@
         background:var(--surface);color:var(--link-ink);border:1px solid var(--control-line);box-shadow:none;
     }
     .hospital-shell.hmis-shell .main .button.primary:not(.danger-outline),.hospital-guest .button.primary:not(.danger-outline){
-        background:var(--primary);color:#fff;border:1px solid var(--primary);box-shadow:0 2px 5px rgb(50 85 183 / 20%);
+        background:var(--primary);color:#fff;border:1px solid var(--primary);box-shadow:0 2px 5px rgb(23 105 93 / 12%);
     }
     .hospital-shell.hmis-shell .main .button.primary:not(.danger-outline):hover,.hospital-guest .button.primary:not(.danger-outline):hover{
         background:var(--primary-hover);color:#fff;border-color:var(--primary-hover);
@@ -234,7 +234,7 @@
         background:var(--subtle);color:var(--ink);font-weight:650;min-height:40px;white-space:normal;text-align:start;
     }
     .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table) tbody td{background:var(--surface)}
-    .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table) tbody tr:nth-child(even) td{background:#f8f9fd}
+    .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table) tbody tr:nth-child(even) td{background:#f7faf8}
     .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table) tbody tr:is(:hover,:focus-within) td{background:var(--hover)}
     .hospital-shell .main .table-scroll :is(td.money-cell,th.money-cell){white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
     .hospital-shell .main .records-panel .table-scroll{max-height:min(64vh,650px);overflow:auto;scroll-padding-block-start:52px}

@@ -15,7 +15,6 @@
     </section>
     <section class="login-card" aria-labelledby="login-title">
         <span class="login-signin-icon" aria-hidden="true"><?=icon('shield')?></span>
-        <span class="eyebrow"><?=e(t('Welcome'))?></span>
         <h2 id="login-title"><?=e(t('Sign in to your workspace'))?></h2>
         <p class="muted">Use the staff account created during installation.</p>
         <form method="post" action="/login" class="stack-form">

@@ -150,18 +150,18 @@ dt{font-size:.8em;color:#444;margin:0 0 1mm}dd{margin:0;font-weight:500}
 .thermal-item-list dd{text-align:end;font-variant-numeric:tabular-nums}
 .thermal-item-list .thermal-line-total dt,.thermal-item-list .thermal-line-total dd{font-weight:700}
 @media screen {
-    .print-preview-body{background:#f3f5fa}
+    .print-preview-body{background:#f5f7f6}
     .print-controls{border-color:#cbd6df;box-shadow:none;padding:16px}
     .print-controls header strong{font-size:20px;color:#182630;letter-spacing:normal}
-    .print-back{color:#24469b}
+    .print-back{color:#176257}
     .print-options :is(select,input),.print-button,.print-zoom-toolbar,.print-zoom-toolbar select{border-radius:8px}
-    .print-primary{background:#3255b7;border-color:#3255b7}
-    .print-primary:not(:disabled):hover{background:#263f91}
+    .print-primary{background:#17695d;border-color:#17695d}
+    .print-primary:not(:disabled):hover{background:#105249}
     .print-presets{display:grid;gap:7px;padding-block:12px;border-bottom:1px solid #cbd6df}
     .print-presets>strong{font-size:13px}
     .print-presets>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-    .print-presets a{display:grid;place-items:center;min-height:38px;text-decoration:none;font-size:13px;font-weight:600;color:#24469b;border:1px solid #718493;border-radius:3px;background:#fff}
-    .print-presets a[aria-current=page]{background:#3255b7;color:#fff;border-color:#3255b7}
+    .print-presets a{display:grid;place-items:center;min-height:38px;text-decoration:none;font-size:13px;font-weight:600;color:#176257;border:1px solid #718493;border-radius:3px;background:#fff}
+    .print-presets a[aria-current=page]{background:#17695d;color:#fff;border-color:#17695d}
     .print-presets small,.print-help p{font-size:12px;color:#465866;line-height:1.5}
     .print-help{margin-top:12px;border:1px solid #cbd6df;padding:9px}
     .print-help summary{font-size:13px;font-weight:600;cursor:pointer}
@@ -176,7 +176,7 @@ dt{font-size:.8em;color:#444;margin:0 0 1mm}dd{margin:0;font-weight:500}
     .print-controls-body>[data-print-request] {margin-block-start:12px;}
     .print-controls [data-print-status] {overflow-wrap:anywhere;}
     .print-paper-hint {grid-column:1/-1;margin:0;}
-    .print-preview-link {color:#24469b;font-size:12px;font-weight:600;overflow-wrap:anywhere;}
+    .print-preview-link {color:#176257;font-size:12px;font-weight:600;overflow-wrap:anywhere;}
     .print-stage {overflow:visible;min-width:0;max-width:100%;}
     .print-paper-scroll {width:100%;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;overscroll-behavior-block:auto;padding:4px 4px 12px;}
     .print-paper-scroll:focus-visible {outline-offset:-3px;}
@@ -222,7 +222,7 @@ dt{font-size:.8em;color:#444;margin:0 0 1mm}dd{margin:0;font-weight:500}
 
 /* Crux print-control component treatment. The physical page is unchanged. */
 @media screen {
-    .print-controls {border-color:#dce2ed;}
+    .print-controls {border-color:#dfe6e2;}
     .print-primary,.print-button,.print-presets a,.print-options :is(input,select) {border-radius:9px;}
     .print-presets a {transition:background-color 120ms,border-color 120ms,color 120ms;}
     .print-zoom-toolbar {border-radius:14px;}

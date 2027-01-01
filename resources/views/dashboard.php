@@ -26,6 +26,7 @@ $secondaryAttention=array_slice($orderedAttention,3);
     <header class="command-heading command-priority-toolbar">
         <div class="command-intro">
             <h1><?=e(t('Command center'))?></h1>
+            <p class="command-caption"><?=e(t($workspace['title']))?></p>
             <span class="sr-only"><?=e(t($workspace['title']))?> · <?=e(t('As of').' '.date('d F Y H:i').' · '.t('Kabul time'))?></span>
         </div>
         <div class="command-action-zone" role="group" aria-label="<?=e(t('Quick actions'))?>">

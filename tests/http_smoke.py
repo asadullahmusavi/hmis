@@ -317,7 +317,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             obsolete=["app.css","workspace.css","hci.css","interface.css","clinical-workspaces.css","workspace-2028.css","workspace-refinement.css","reference-ui.css","appearance.css","theme-preferences.js","reference-ui.js","hospital-layout.css","hospital-ui.css","hospital-hero.css","hospital-compact.css","hospital-visits.css"]
             for route in ["/dashboard","/modules/patients","/modules/invoices","/bed-board","/accounting","/hr","/users","/account","/reports"]:
                 code,markup,_,_=client.request(route)
-                check("Single hospital design system on "+route, code==200 and all('/assets/'+asset+'?v=1' in markup for asset in ["crux-layout.css","crux-tokens.css","crux-components.css","crux-patterns.css"]) and 'class="topbar hospital-header"' in markup and not any('/assets/'+asset in markup for asset in obsolete))
+                check("Single hospital design system on "+route, code==200 and all(re.search(r'/assets/'+re.escape(asset)+r'\?v=[1-9]\d*(?=["\'])',markup) is not None for asset in ["crux-layout.css","crux-tokens.css","crux-components.css","crux-patterns.css"]) and 'class="topbar hospital-header"' in markup and not any('/assets/'+asset in markup for asset in obsolete))
             check("Former screen themes are removed from source",all(not (ROOT/"public"/"assets"/asset).exists() for asset in obsolete))
             palette_source=(ROOT/"public"/"assets"/"crux-tokens.css").read_text(encoding="utf-8")
             tokens=dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;",palette_source))
@@ -347,7 +347,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
                 status_code,markup,_,_=client.request(route)
                 check("Shared HCI shell: "+route,status_code==200 and all(re.search(r'/assets/'+re.escape(asset)+r'\?v=[1-9]\d*(?=["\'])',markup) is not None for asset in ["crux-tokens.css","crux-components.css","crux-patterns.css","crux-layout.css","crux-interactions.js","hci.js","interface.js","workstation.js","hospital-ui.js","display-preferences.js"]))
             guest=client.request("/login")[1]
-            check("Crux design is loaded on the authenticated shell", all("/assets/"+asset+"?v=1" in client.request("/dashboard")[1] for asset in ["crux-layout.css","crux-tokens.css","crux-components.css","crux-patterns.css","crux-interactions.js"]))
+            check("Crux design is loaded on the authenticated shell", all(re.search(r'/assets/'+re.escape(asset)+r'\?v=[1-9]\d*(?=["\'])',client.request("/dashboard")[1]) is not None for asset in ["crux-layout.css","crux-tokens.css","crux-components.css","crux-patterns.css","crux-interactions.js"]))
             check("Quick preferences uses a native dialog and accessible fallback", 'data-crux-display-dialog' in client.request("/dashboard")[1] and 'href="/account#display-preferences"' in client.request("/dashboard")[1])
             settings=client.request("/account")[1]
             check("Accessibility settings remain but theme customization is removed", 'data-display-settings' in settings and 'data-display-reset' in settings and 'data-theme-selector' not in settings and all('data-display-key="'+key+'"' in settings for key in ["density","text","scroll"]))
@@ -426,7 +426,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Manager command center omits unauthorized patient queue", code==200 and 'Ward capacity' in html and 'care-queue-panel' not in html and 'HTTP synthetic' not in html)
             code, html, _, _ = lab.request("/dashboard")
             check("Lab command center uses permitted metrics only", code==200 and 'Laboratory workspace' in html and 'Bed occupancy' not in html and 'care-queue-panel' not in html)
-            check("All modules share the hospital workstation design asset", all('/assets/crux-components.css?v=1' in client.request(route)[1] and '/assets/workspace.css' not in client.request(route)[1] for route in ["/modules/patients","/bed-board"]))
+            check("All modules share the hospital workstation design asset", all('/assets/crux-components.css?v=2' in client.request(route)[1] and '/assets/workspace.css' not in client.request(route)[1] for route in ["/modules/patients","/bed-board"]))
             # Finance accounting runs only against this temporary SQLite database.
             code, html, _, _=client.request("/finance")
             check("Finance workspace and chart installed",code==200 and 'Chart of accounts' in html)

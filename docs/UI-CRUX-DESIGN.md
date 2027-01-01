@@ -3,7 +3,7 @@
 ## Design direction and scope
 
 The previous screen palette and hero/compact/visit overlay styles have been retired.
-The new application skin uses a navy navigation rail, indigo primary controls,
+The new application skin uses a white navigation rail, muted green primary controls,
 neutral content surfaces and explicit clinical semantic colors. Existing clinical,
 billing, access, recovery and reporting workflows remain server-rendered and
 permission-scoped. The tested layout geometry is retained in crux-layout.css;
@@ -55,3 +55,7 @@ https://www.w3.org/TR/WCAG22/
 These references inform the design; they do not imply certification or clinical
 validation. Verification uses isolated synthetic fixtures and the existing
 regression workflow.
+
+## Daylight revision
+
+The revised visual direction uses a light navigation rail, a neutral canvas and a restrained green action color. The dashboard separates actions from operational attention and combines the actual metrics into one divided overview surface. No priority queue is hidden behind horizontal scrolling. The register keeps its compact controls, with lighter segmented navigation and row separators. Login and print preview follow the same restrained palette. The underlying permission, validation, data and printing contracts are unchanged.

@@ -91,14 +91,15 @@ def run_browser_checks(base, cookies, check):
                 canvas:getComputedStyle(document.body).backgroundColor,
                 primary:getComputedStyle(document.querySelector('.command-heading .primary')).backgroundColor,
                 surface:getComputedStyle(document.querySelector('.command-metric')).backgroundColor,
-                radius:getComputedStyle(document.querySelector('.command-metric')).borderTopLeftRadius,
+                radius:getComputedStyle(document.querySelector('.command-summary')).borderTopLeftRadius,
+                metricRadius:getComputedStyle(document.querySelector('.command-metric')).borderTopLeftRadius,
                 cards:getComputedStyle(metrics).gridTemplateColumns.split(' ').length,panels:getComputedStyle(ops).gridTemplateColumns.split(' ').length,
                 mainWidth:main.getBoundingClientRect().width,
                 theme:['crux-layout','crux-tokens','crux-components','crux-patterns'].every(n=>loaded.some(s=>s.includes('/assets/'+n+'.css')))&&!loaded.some(s=>['hospital-layout','hospital-ui','hospital-hero','hospital-compact','hospital-visits','reference-ui','appearance','workspace-2028','cmyk','ios-workspace','fluent-light'].some(n=>s.includes('/assets/'+n+'.css'))),
                 fits:document.documentElement.scrollWidth<=innerWidth+2};
         """)
         check("Desktop hospital workstation: persistent navigation, solid surfaces and consistent design tokens",
-              bool(desktop and desktop["selected"]=="/dashboard" and desktop["rail"] and desktop["header"]=="rgb(255, 255, 255)" and desktop["sidebar"]=="rgb(24, 36, 60)" and desktop["canvas"]=="rgb(243, 245, 250)" and desktop["primary"]=="rgb(50, 85, 183)" and desktop["surface"]=="rgb(255, 255, 255)" and desktop["radius"]=="14px" and desktop["cards"]==4 and desktop["panels"]==2 and desktop["mainWidth"]>950 and desktop["theme"] and desktop["fits"]),str(desktop))
+              bool(desktop and desktop["selected"]=="/dashboard" and desktop["rail"] and desktop["header"]=="rgb(255, 255, 255)" and desktop["sidebar"]=="rgb(255, 255, 255)" and desktop["canvas"]=="rgb(245, 247, 246)" and desktop["primary"]=="rgb(23, 105, 93)" and desktop["surface"]=="rgb(255, 255, 255)" and desktop["radius"]=="12px" and desktop["metricRadius"]=="0px" and desktop["cards"]==4 and desktop["panels"]==2 and desktop["mainWidth"]>950 and desktop["theme"] and desktop["fits"]),str(desktop))
         check("Crux overview retains recorded activity context and a readable timestamp",bool(execute("""
             const hero=document.querySelector('#hospital-summary .crux-summary');
             if(!hero)return false;
@@ -145,7 +146,7 @@ def run_browser_checks(base, cookies, check):
             const zone=hero?.querySelector('.command-action-zone');
             const links=[...zone?.querySelectorAll('.heading-actions a')||[]];
             return !!hero?.querySelector('.command-intro h1') && zone?.getAttribute('aria-label')==='Quick actions' &&
-                !hero.querySelector('.command-greeting,.command-action-label') &&
+                !!hero.querySelector('.command-caption')&&!hero.querySelector('.command-greeting,.command-action-label') &&
                 links.length>=1 && links.length<=3 && !hero.querySelector('.command-more-actions') &&
                 links.every(a=>a.getAttribute('href')?.startsWith('/')) &&
                 getComputedStyle(zone.querySelector('.heading-actions')).display==='flex';
@@ -171,16 +172,16 @@ def run_browser_checks(base, cookies, check):
                 getComputedStyle(schedule).gridColumnStart==='1' &&
                 document.documentElement.scrollWidth<=innerWidth+2;
         """)))
-        check("Command title, quick actions and essential attention share one compact desktop row",bool(execute("""
+        check("Daylight dashboard separates title and actions from visible priority queues",bool(execute("""
             const toolbar=document.querySelector('.command-priority-toolbar'),row=toolbar?.querySelector('.attention-single-row');
             const title=toolbar?.querySelector('h1'),tiles=[...row?.querySelectorAll('.attention-tile')||[]];
             const actions=[...toolbar?.querySelectorAll('.heading-actions a')||[]];
             if(!title||!row||!tiles.length||!actions.length)return false;
-            const mid=el=>{const r=el.getBoundingClientRect();return r.top+r.height/2;};
-            const center=mid(title);
+            const box=toolbar.getBoundingClientRect(),attention=toolbar.querySelector('.attention-strip').getBoundingClientRect();
+            const bottom=Math.max(title.getBoundingClientRect().bottom,...actions.map(el=>el.getBoundingClientRect().bottom));
             return tiles.length===Number(row.dataset.attentionCount)&&tiles.length<=3&&actions.length<=3&&
-                [...tiles,...actions].every(el=>Math.abs(mid(el)-center)<2&&el.getBoundingClientRect().height<=46&&!!el.getAttribute('aria-label'))&&
-                toolbar.getBoundingClientRect().height<=66&&getComputedStyle(toolbar).flexWrap==='nowrap'&&
+                [...tiles,...actions].every(el=>{const r=el.getBoundingClientRect();return r.left>=box.left-2&&r.right<=box.right+2&&r.height>=32&&!!el.getAttribute('aria-label');})&&
+                attention.top>=bottom-2&&toolbar.getBoundingClientRect().height<=160&&getComputedStyle(toolbar).overflowX==='visible'&&
                 !document.querySelector('.attention-more,.attention-number,.command-more-actions')&&
                 document.documentElement.scrollWidth<=innerWidth+2;
         """)))
@@ -337,7 +338,7 @@ def run_browser_checks(base, cookies, check):
         """)
         check("Refined bed directory: status cards, action hierarchy, warning and single search focus",
               bool(bed_directory and bed_directory["count"]>=2 and bed_directory["selected"] and
-                   bed_directory["notice"] and bed_directory["radius"]=="14px" and
+                   bed_directory["notice"] and bed_directory["radius"]=="12px" and
                    bed_directory["marker"] not in (None,"none") and bed_directory["focused"] and
                    bed_directory["outline"]=="none" and bed_directory["border"]=="0px" and
                    bed_directory["shadow"] not in (None,"none") and bed_directory["banner"] and
