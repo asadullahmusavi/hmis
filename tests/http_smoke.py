@@ -72,7 +72,7 @@ def main() -> int:
 require 'app/bootstrap.php';
 \App\Support\Migrator::run();
 \App\Support\FinanceMigration::run();
-\App\Support\PatientRegistryMigration::migrate();
+\App\Support\PatientRecoveryMigration::migrate();
 $db=\App\Support\Database::get();
 foreach(['admin','reception','nurse','lab','cashier','manager','doctor'] as $role) {
 $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
@@ -503,6 +503,24 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             undo_path=f"/patients/manage/{merge_source}"
             client.request(undo_path+"/unmerge",{**client.form(undo_path),"confirm":"1","reason":"Synthetic merge undo","current_password":new_secret})
             check("Administrator can undo unused duplicate merge",scalar("SELECT COUNT(*) FROM patient_registry_states WHERE patient_id=?",(merge_source,))==0)
+            # Linked patient recovery uses an isolated completed synthetic visit.
+            conn.execute("INSERT INTO patients(mrn,name,sex,province,preferred_language,consent_status,created_at,updated_at) VALUES('HTTP-PAT-RECOVERY','Synthetic patient for recovery','female','Kabul','Dari','not_recorded',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)")
+            recover_patient=scalar("SELECT id FROM patients WHERE mrn='HTTP-PAT-RECOVERY'")
+            admin_id=scalar("SELECT id FROM users WHERE role='admin'")
+            conn.execute("INSERT INTO encounters(patient_id,clinician_id,kind,chief_complaint,clinical_notes,diagnosis,status,signed_at,signed_by,created_at,updated_at) VALUES(?,?,'outpatient','Synthetic recovery reason','Test plan','Test diagnosis','signed',CURRENT_TIMESTAMP,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",(recover_patient,admin_id,admin_id))
+            conn.commit()
+            recover_visit=scalar("SELECT id FROM encounters WHERE patient_id=?",(recover_patient,))
+            recovery_path=f"/trash/move/patients_linked/{recover_patient}"
+            check("Patient visit form explains the workflow and includes optional follow-up",all(x in client.request(f"/modules/encounters/create?patient_id={recover_patient}")[1] for x in ("Start patient visit","follow_up_date","visit_started_at","Reason for visit")))
+            check("Only admin sees or opens linked-patient recovery confirmation",recovery_path in client.request(f"/modules/patients/{recover_patient}")[1] and lab.request(recovery_path)[0]==403 and recovery_path not in reception.request(f"/modules/patients/{recover_patient}")[1])
+            recovery_form={**client.form(recovery_path),"confirm":"1","reason":"Synthetic reversible deletion","current_password":new_secret}
+            client.request(recovery_path,recovery_form)
+            check("Force delete flags the patient and hides linked clinical records without deleting their rows",scalar("SELECT is_deleted FROM patients WHERE id=?",(recover_patient,))==1 and scalar("SELECT status FROM encounters WHERE id=?",(recover_visit,))=="signed" and client.request(f"/modules/patients/{recover_patient}")[0]==404 and client.request(f"/modules/encounters/{recover_visit}")[0]==404 and "HTTP-PAT-RECOVERY" not in client.request("/modules/patients?registry=all")[1] and f'href="/modules/encounters/{recover_visit}"' not in client.request("/modules/encounters?q=Synthetic+recovery+reason")[1])
+            recovery_entry=scalar("SELECT id FROM record_trash WHERE module_key='patients_linked' AND record_id=?",(recover_patient,))
+            recover_path=f"/trash/{recovery_entry}/restore"
+            check("Linked patient entry appears in Trash, with no permanent purge", "HTTP-PAT-RECOVERY" in client.request("/trash?module=patients_linked")[1] and client.request(f"/trash/{recovery_entry}/purge")[0]==422)
+            client.request(recover_path,{**client.form(recover_path),"confirm":"1","reason":"Synthetic recovery","current_password":new_secret})
+            check("Admin recovery restores original patient and visit IDs",scalar("SELECT is_deleted FROM patients WHERE id=?",(recover_patient,))==0 and client.request(f"/modules/patients/{recover_patient}")[0]==200 and client.request(f"/modules/encounters/{recover_visit}")[0]==200 and scalar("SELECT state FROM record_trash WHERE id=?",(recovery_entry,))=="restored")
             run_browser_checks(base,client.jar,check)
             locale=client.request("/locale",{**client.form("/dashboard"),"locale":"ps"})
             check("Pashto switches document to RTL", 'dir="rtl"' in locale[1] and 'lang="ps"' in locale[1])

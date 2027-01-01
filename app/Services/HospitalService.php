@@ -8,12 +8,25 @@ final class HospitalService {
     public function __construct() {$this->db=Database::get();$this->modules=require ROOT.'/config/modules.php';}
     public function module(string $key): array {
         if(!isset($this->modules[$key])) {http_response_code(404);throw new ValidationException(['Section not found.']);}
-        return $this->modules[$key];
+        $module=$this->modules[$key];
+        if($key==='encounters'){
+            $module['fields']['kind']['label']='Visit type';
+            $module['fields']['chief_complaint']['label']='Reason for visit';
+            $module['fields']['diagnosis']['label']='Diagnosis (if known)';
+            $module['fields']['clinical_notes']['label']='Assessment and treatment plan';
+            if(PatientRecovery::ready()){
+                $module['fields']['visit_started_at']=['label'=>'Visit date and time (Kabul)','type'=>'datetime-local','required'=>false];
+                $module['fields']['follow_up_date']=['label'=>'Follow-up date','type'=>'date','required'=>false];
+                $module['columns'][]='visit_started_at';
+            }
+        }
+        return $module;
     }
     public function get(string $key,int $id): array {
         $m=$this->module($key);Auth::require($key.'.view');
         $row=$this->db->one('SELECT * FROM `'.$m['table'].'` WHERE id=?',[$id]);
         if(!$row) {http_response_code(404);throw new ValidationException(['Record not found.']);}
+        PatientRecovery::assertVisible($key,$row);
         return $row;
     }
     public function save(string $key,array $input,?int $id=null): int {
@@ -24,19 +37,25 @@ final class HospitalService {
             $this->db->one('SELECT id FROM users WHERE id=?'.$this->db->lock(),[Auth::id()]);
             // Serialize all patient identity writes before any snapshot read,
             // so a second registration cannot silently miss a concurrent match.
-            if($key==='patients'||isset($m['fields']['patient_id'])) PatientRegistry::lockGate();
+            if($key==='patients'||isset($m['fields']['patient_id'])||$key==='payments') PatientRegistry::lockGate();
             $submission=$this->db->one('SELECT * FROM form_submissions WHERE request_key=?',[$requestKey]);
             if($submission) {
                 if((int)$submission['user_id']!==Auth::id() || $submission['module']!==$key) throw new ValidationException(['Invalid form request.']);
                 // A replay must not claim that an archived catalog record is still active.
                 if(isset(TrashService::MODULES[$key])&&!$this->db->value('SELECT id FROM `'.$m['table'].'` WHERE id=?',[(int)$submission['record_id']]))throw new ValidationException(['This record was removed from the active catalog. Contact the administrator or open Trash.']);
                 if($key==='patients'&&PatientRegistry::state((int)$submission['record_id'],true))throw new ValidationException(['This registration is archived or merged. Open the patient profile.']);
+                if(PatientRecovery::ready()&&($key==='patients'||PatientRecovery::clinical($key))){
+                    $existing=$this->db->one('SELECT * FROM '.$m['table'].' WHERE id=?',[(int)$submission['record_id']]);
+                    if(!$existing)throw new ValidationException(['Record not found.']);
+                    PatientRecovery::assertVisible($key,$existing);
+                }
                 return (int)$submission['record_id'];
             }
             $old=null;
             if($id) {
                 $old=$this->db->one('SELECT * FROM `'.$m['table'].'` WHERE id=?'.$this->db->lock(),[$id]);
                 if(!$old) throw new ValidationException(['Record not found.']);
+                PatientRecovery::assertVisible($key,$old);
                 if(!$this->editable($key,$old)) throw new ValidationException(['This record is locked. Use its workflow action or append an addendum.']);
                 if((int)($input['_version']??0)!==(int)$old['record_version']) throw new ValidationException(['Another person updated this record. Reload it before saving your changes.']);
             }
@@ -44,6 +63,7 @@ final class HospitalService {
             elseif($key==='payments') $id=$this->payment($input,$requestKey);
             else {
                 $data=Validator::fields($m['fields'],$input);
+                if($key==='encounters'&&$id&&(int)$data['patient_id']!==(int)$old['patient_id'])throw new ValidationException(['A saved visit belongs to its original patient. Start a new visit for another patient.']);
                 if(isset($data['patient_id']))PatientRegistry::assertActive((int)$data['patient_id']);
                 if(isset($data['encounter_id'])) $this->checkEncounter((int)$data['encounter_id'],(int)$data['patient_id']);
                 $unique = ['departments'=>'code','beds'=>'label','staff'=>'staff_code','blood'=>'unit_number','assets'=>'asset_tag'];
@@ -71,7 +91,11 @@ final class HospitalService {
                     $clash=$this->db->value("SELECT id FROM appointments WHERE doctor_id=? AND status IN ('scheduled','arrived') AND starts_at<? AND ends_at>? AND id<>?",[$data['doctor_id'],$data['ends_at'],$data['starts_at'],$id??0]);
                     if($clash) throw new ValidationException(['This clinician already has an appointment during that time. Choose another slot.']);
                 }
-                if($key==='encounters' && !$id) $data['clinician_id']=Auth::id();
+                if($key==='encounters'){
+                    if(!$id)$data['clinician_id']=Auth::id();
+                    if(!empty($data['visit_started_at'])&&$data['visit_started_at']>now())throw new ValidationException(['Visit date and time cannot be in the future.']);
+                    if(!empty($data['follow_up_date'])&&!empty($data['visit_started_at'])&&$data['follow_up_date']<substr($data['visit_started_at'],0,10))throw new ValidationException(['Follow-up date cannot precede the visit.']);
+                }
                 if($key==='admissions') {
                     $this->availableBed((int)$data['bed_id']);
                     $this->db->one('SELECT id FROM patients WHERE id=?'.$this->db->lock(),[$data['patient_id']]);
@@ -172,6 +196,7 @@ final class HospitalService {
         $data=Validator::fields($this->modules['payments']['fields'],$input);
         $invoice=$this->db->one('SELECT * FROM invoices WHERE id=?'.$this->db->lock(),[$data['invoice_id']]);
         if(!$invoice || !in_array($invoice['status'],['unpaid','partial'],true)) throw new ValidationException(['This invoice cannot receive a payment.']);
+        if(PatientRecovery::deleted((int)$invoice['patient_id']))throw new ValidationException(['This patient is in Trash. Restore the patient before recording a new payment.']);
         $remaining=(int)$invoice['total_minor']-(int)$invoice['paid_minor'];
         if($data['amount_minor']<=0)throw new ValidationException(['Enter a payment greater than zero.']);
         if($data['amount_minor']>$remaining) throw new ValidationException(['Payment exceeds the outstanding balance of '.money($remaining).'.']);
@@ -186,8 +211,10 @@ final class HospitalService {
         Auth::require($permission);
         Validator::requestKey($input);
         $this->db->transaction(function() use($key,$m,$id,$action,$input):void {
+            if(PatientRecovery::clinical($key))PatientRegistry::lockGate();
             $row=$this->db->one('SELECT * FROM `'.$m['table'].'` WHERE id=?'.$this->db->lock(),[$id]);
             if(!$row) throw new ValidationException(['Record not found.']);
+            PatientRecovery::assertVisible($key,$row);
             $data=['updated_at'=>now(),'record_version'=>(int)$row['record_version']+1];
             if($key==='appointments' && in_array($action,['arrive','complete','cancel'],true)) {
                 $allowed=['arrive'=>['scheduled'],'complete'=>['arrived'],'cancel'=>['scheduled','arrived']];
@@ -305,7 +332,7 @@ final class HospitalService {
         if($key==='admissions'&&in_array($field,['patient_id','bed_id'],true))
             return (new PatientIntake())->admissionOptions($field,$search,$selected);
         if($key==='payments'&&$field==='invoice_id'&&Auth::can('payments.write')){
-            $clauses=["i.status IN ('unpaid','partial')","i.total_minor>i.paid_minor"];$params=[];
+            $clauses=["i.status IN ('unpaid','partial')","i.total_minor>i.paid_minor",PatientRecovery::scope('i.patient_id')];$params=[];
             $identity=Auth::can('patients.view');
             $join=$identity?' LEFT JOIN patients p ON p.id=i.patient_id':'';
             $columns='i.id,i.number AS label,(i.total_minor-i.paid_minor) AS remaining_minor'.($identity?',p.name AS patient_name,p.mrn AS patient_mrn':'');
@@ -316,7 +343,7 @@ final class HospitalService {
             $base="SELECT ".$columns." FROM invoices i".$join." WHERE ";
             $rows=$this->db->all($base.implode(' AND ',array_map([SearchInput::class,'literal'],$clauses)).' ORDER BY i.id DESC LIMIT 100',$params);
             if($selected&&!in_array($selected,array_map('intval',array_column($rows,'id')),true)){
-                $r=$this->db->one($base."i.id=? AND i.status IN ('unpaid','partial') AND i.total_minor>i.paid_minor",[$selected]);
+                $r=$this->db->one($base."i.id=? AND i.status IN ('unpaid','partial') AND i.total_minor>i.paid_minor AND ".PatientRecovery::scope('i.patient_id'),[$selected]);
                 if($r)array_unshift($rows,$r);
             }
             foreach($rows as &$r){
@@ -329,6 +356,8 @@ final class HospitalService {
         $table=$f['table'];$display=$f['display'];$clauses=[];$params=[];
         $patientStateFilter=$table==='patients'&&PatientRegistry::ready();
         if($patientStateFilter)$clauses[]='id NOT IN (SELECT patient_id FROM patient_registry_states)';
+        if($table==='patients')$clauses[]=PatientRecovery::scope('id');
+        if($table==='encounters')$clauses[]=PatientRecovery::scope();
         if($search!==''){
             $clause='(`'.$display.'` LIKE ?';$params[]=SearchInput::pattern($search);
             if($table==='patients'){
@@ -345,7 +374,7 @@ final class HospitalService {
         $sql='SELECT id, `'.$display.'` AS label'.($table==='patients'?',mrn':'').' FROM `'.$table.'`'.($clauses?' WHERE '.implode(' AND ',array_map([SearchInput::class,'literal'],$clauses)):'').' ORDER BY `'.$display.'` LIMIT 100';
         $rows=$this->db->all($sql,$params);
         if($selected && !in_array($selected,array_map('intval',array_column($rows,'id')),true)) {
-            $r=$this->db->one('SELECT id,`'.$display.'` AS label'.($table==='patients'?',mrn':'').' FROM `'.$table.'` WHERE id=?'.($patientStateFilter?' AND id NOT IN (SELECT patient_id FROM patient_registry_states)':''),[$selected]);if($r) array_unshift($rows,$r);
+            $r=$this->db->one('SELECT id,`'.$display.'` AS label'.($table==='patients'?',mrn':'').' FROM `'.$table.'` WHERE id=?'.($patientStateFilter?' AND id NOT IN (SELECT patient_id FROM patient_registry_states)':'').($table==='patients'?' AND '.PatientRecovery::scope('id'):($table==='encounters'?' AND '.PatientRecovery::scope():'')),[$selected]);if($r) array_unshift($rows,$r);
         }
         foreach($rows as &$r) {if(isset($r['mrn'])) $r['label']=$r['mrn'].' · '.$r['label'];elseif($table==='encounters') $r['label']='Encounter #'.$r['label'];}
         return $rows;

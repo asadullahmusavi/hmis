@@ -80,7 +80,7 @@ final class CommandCenterService
         // Critical flags are explicitly recorded by authorized staff.
         $attention=[];
         if(Auth::can('labs.view')){
-            $critical=(int)$this->db->value("SELECT COUNT(*) FROM lab_orders WHERE status='resulted' AND result_flag='critical'");
+            $critical=(int)$this->db->value("SELECT COUNT(*) FROM lab_orders WHERE status='resulted' AND result_flag='critical' AND ".PatientRecovery::scope());
             if($critical>0)$attention[]=['label'=>'Critical-flagged results awaiting release','short'=>'Critical labs','count'=>$critical,'icon'=>'alert','url'=>'/modules/labs?status=resulted&flag=critical','tone'=>'critical'];
         }
         if($appointments!==null&&$appointments['arrived']>0)
@@ -95,7 +95,7 @@ final class CommandCenterService
             if(!Auth::can($module.'.view'))continue;
             // Critical flagged results are a separate, disjoint release queue.
             $otherLab=$module==='labs';
-            $count=(int)$this->db->value('SELECT COUNT(*) FROM '.$tables[$module].' WHERE status=?'.($otherLab?" AND (result_flag IS NULL OR result_flag<>'critical')":''),[$status]);
+            $count=(int)$this->db->value('SELECT COUNT(*) FROM '.$tables[$module].' WHERE status=? AND '.PatientRecovery::scope().($otherLab?" AND (result_flag IS NULL OR result_flag<>'critical')":''),[$status]);
             if($count>0)$attention[]=['label'=>$label,'short'=>$short,'count'=>$count,'icon'=>$icon,'url'=>'/modules/'.$module.'?status='.$status.($otherLab?'&flag=other':''),'tone'=>'action'];
         }
         if($capacity!==null&&$capacity['cleaning']>0)
@@ -117,7 +117,7 @@ final class CommandCenterService
                 $day=date('Y-m-d',strtotime('-'.$i.' days'));
                 $next=date('Y-m-d',strtotime($day.' +1 day'));
                 $activity[]=['label'=>date('D',strtotime($day)),
-                    'count'=>(int)$this->db->value('SELECT COUNT(*) FROM encounters WHERE created_at>=? AND created_at<?',[$day,$next])];
+                    'count'=>(int)$this->db->value('SELECT COUNT(*) FROM encounters WHERE created_at>=? AND created_at<? AND '.PatientRecovery::scope(),[$day,$next])];
             }
         }
 
@@ -150,7 +150,7 @@ final class CommandCenterService
 
     private function appointments(): array
     {
-        $rows=$this->db->all('SELECT status,COUNT(*) AS amount FROM appointments WHERE starts_at>=? AND starts_at<? GROUP BY status',[$this->today,$this->tomorrow]);
+        $rows=$this->db->all('SELECT status,COUNT(*) AS amount FROM appointments WHERE starts_at>=? AND starts_at<? AND '.PatientRecovery::scope().' GROUP BY status',[$this->today,$this->tomorrow]);
         $counts=['scheduled'=>0,'arrived'=>0,'completed'=>0,'cancelled'=>0];
         foreach ($rows as $row) {
             if (isset($counts[$row['status']])) $counts[$row['status']]=(int)$row['amount'];
@@ -163,7 +163,7 @@ final class CommandCenterService
                 u.name AS clinician,d.name AS department
              FROM appointments a JOIN patients p ON p.id=a.patient_id
              JOIN users u ON u.id=a.doctor_id JOIN departments d ON d.id=a.department_id
-             WHERE a.starts_at>=? AND a.starts_at<? AND a.status IN ('scheduled','arrived')
+             WHERE a.starts_at>=? AND a.starts_at<? AND a.status IN ('scheduled','arrived') AND ".PatientRecovery::scope('a.patient_id')."
              ORDER BY CASE WHEN a.status='arrived' THEN 0 ELSE 1 END,a.starts_at,a.id LIMIT 6",
             [$this->today,$this->tomorrow]
         );
@@ -172,7 +172,7 @@ final class CommandCenterService
                 u.name AS clinician,d.name AS department
              FROM appointments a JOIN patients p ON p.id=a.patient_id
              JOIN users u ON u.id=a.doctor_id JOIN departments d ON d.id=a.department_id
-             WHERE a.starts_at>=? AND a.starts_at<? AND a.status<>'cancelled'
+             WHERE a.starts_at>=? AND a.starts_at<? AND a.status<>'cancelled' AND ".PatientRecovery::scope('a.patient_id')."
              ORDER BY a.starts_at,a.id LIMIT 7",
             [$this->today,$this->tomorrow]
         );
@@ -183,7 +183,7 @@ final class CommandCenterService
     {
         return $this->db->all(
             "SELECT id,procedure_name,theatre,scheduled_at AS starts_at,ends_at,status
-             FROM surgeries WHERE scheduled_at>=? AND scheduled_at<? AND status<>'cancelled'
+             FROM surgeries WHERE scheduled_at>=? AND scheduled_at<? AND status<>'cancelled' AND ".PatientRecovery::scope()."
              ORDER BY scheduled_at,id LIMIT 7", [$this->today,$this->tomorrow]
         );
     }

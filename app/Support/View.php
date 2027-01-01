@@ -39,7 +39,7 @@ final class View {
         }
     }
     public static function label(string $key): string {
-        $map=['mrn'=>'Patient ID','patient_id'=>'Patient','doctor_id'=>'Clinician','department_id'=>'Department','bed_id'=>'Bed','ward_id'=>'Ward','medicine_id'=>'Medicine','supplier_id'=>'Supplier','invoice_id'=>'Invoice','encounter_id'=>'Encounter','date_of_birth'=>'Date of birth','created_at'=>'Recorded','starts_at'=>'Appointment','quantity_available'=>'Available units','unit_cost_minor'=>'Unit cost','total_minor'=>'Total','paid_minor'=>'Paid','balance_minor'=>'Outstanding balance','price_minor'=>'Price','amount_minor'=>'Amount','record_version'=>'Record version'];
+        $map=['mrn'=>'Patient ID','patient_id'=>'Patient','doctor_id'=>'Clinician','department_id'=>'Department','bed_id'=>'Bed','ward_id'=>'Ward','medicine_id'=>'Medicine','supplier_id'=>'Supplier','invoice_id'=>'Invoice','encounter_id'=>'Encounter','chief_complaint'=>'Reason for visit','kind'=>'Visit type','visit_started_at'=>'Visit date and time (Kabul)','follow_up_date'=>'Follow-up date','date_of_birth'=>'Date of birth','created_at'=>'Recorded','starts_at'=>'Appointment','quantity_available'=>'Available units','unit_cost_minor'=>'Unit cost','total_minor'=>'Total','paid_minor'=>'Paid','balance_minor'=>'Outstanding balance','price_minor'=>'Price','amount_minor'=>'Amount','record_version'=>'Record version'];
         return t($map[$key]??ucwords(str_replace('_',' ',$key)));
     }
     public static function display(string $key,mixed $value,?array $field=null,bool $full=false): string {

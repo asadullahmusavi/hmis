@@ -33,7 +33,7 @@ foreach(['department_id'=>'Department','priority'=>'Priority','day'=>'Order date
 }
 $printKind=match($key){'invoices'=>'invoice','payments'=>'receipt','prescriptions'=>'prescription','labs'=>'lab','radiology'=>'imaging','admissions'=>'admission','patients'=>'patient','vitals'=>'vitals','encounters'=>'encounter',default=>null};
 $searchLabel=match($key){
-    'patients'=>'Find a patient','invoices'=>'Find an invoice','payments'=>'Find a payment',
+    'patients'=>'Find a patient','encounters'=>'Find a patient visit','invoices'=>'Find an invoice','payments'=>'Find a payment',
     'staff'=>'Find a staff member','labs'=>'Find a lab order','radiology'=>'Find an imaging order',
     default=>'Find a record',
 };
@@ -42,19 +42,19 @@ $searchHint=match($key){
     'invoices'=>Auth::can('patients.view')?'Invoice number, patient name or MRN':'Invoice number',
     'payments'=>Auth::can('patients.view')?'Receipt, invoice, patient name, MRN or transaction reference':'Receipt, invoice or transaction reference',
     'staff'=>'Name, code, job or department',
-    'labs'=>'Patient name, MRN or test name','radiology'=>'Patient name, MRN or imaging study',
+    'encounters'=>'Patient name, MRN, reason or diagnosis','labs'=>'Patient name, MRN or test name','radiology'=>'Patient name, MRN or imaging study',
     default=>isset($m['fields']['patient_id'])?'Patient name or MRN':(!empty($m['search'])?implode(', ',array_map([View::class,'label'],$m['search'])):(isset($m['fields']['name'])?'Name':'Record ID')),
 };
 $advancedKeys=array_intersect_key($filterChips,array_flip(['sort','department_id','priority','day','flag','today','from','through']));
 $advancedCount=count($advancedKeys)+($pageSize!==20?1:0);
-$createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appointment','admissions'=>'Admit patient','staff'=>'Add staff','beds'=>'Create bed','labs'=>'New lab order','radiology'=>'New imaging order','invoices'=>'Create invoice','payments'=>'Record payment',default=>'Create record'};
+$createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient visit','appointments'=>'Book appointment','admissions'=>'Admit patient','staff'=>'Add staff','beds'=>'Create bed','labs'=>'New lab order','radiology'=>'New imaging order','invoices'=>'Create invoice','payments'=>'Record payment',default=>'Create record'};
 ?>
 <section class="page-heading module-heading">
     <div class="module-heading-main">
         <span class="module-page-icon"><?=icon($m['icon'])?></span>
         <div>
             <div class="eyebrow"><?=e(t($m['group']))?></div>
-            <h1><?=e(t($key==='staff'?'Doctors & staff':$m['title']))?></h1>
+            <h1><?=e(t($key==='staff'?'Doctors & staff':($key==='encounters'?'Patient visits (encounters)':$m['title'])))?></h1>
             <p><?=e(t($description))?></p>
         </div>
     </div>
@@ -69,6 +69,7 @@ $createLabel=match($key){'patients'=>'New patient','appointments'=>'Book appoint
     </div>
 </section>
 
+<?php if($key==='encounters'): ?><section class="panel visit-guide"><span class="icon-tile blue"><?=icon('heart')?></span><div><strong><?=e(t('Patient visit workflow'))?></strong><p><?=e(t('Open visits are in progress. Signed visits are complete and locked against editing.'))?></p></div></section><?php endif; ?>
 <?php if($key==='patients'&&\App\Services\PatientRegistry::ready()): ?><nav class="view-switch" aria-label="Patient registry status"><?php foreach(['active'=>'Active patients','archived'=>'Archived patients','merged'=>'Merged duplicates','all'=>'All registrations'] as $state=>$label): ?><a href="<?=e($link(['registry'=>$state==='active'?'':$state]))?>" <?=($sectionFilters['registry']??'active')===$state?'aria-current="true"':''?>><?=e(t($label))?></a><?php endforeach; ?></nav><?php endif; ?>
 <?php if($key==='blood'): ?><div class="notice warning">Inventory tracking only. Availability is not a crossmatch, compatibility decision, or authorization to transfuse.</div><?php endif; ?>
 <?php if($key==='stock'): ?><div class="notice info">Only unexpired stock is eligible for dispensing. Receipts are append-only; batch balances change through recorded dispensing.</div><?php endif; ?>

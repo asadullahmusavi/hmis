@@ -35,7 +35,7 @@ final class ClinicalWorkspace
         Auth::require($key.'.view');
         $table=$key==='labs'?'lab_orders':'radiology_orders';
         $titleColumn=$key==='labs'?'test_name':'study';
-        $scope=$patientId===null?'':' AND patient_id=?';
+        $scope=' AND '.PatientRecovery::scope().($patientId===null?'':' AND patient_id=?');
         $scopeParams=$patientId===null?[]:[$patientId];
         $today=date('Y-m-d');$tomorrow=date('Y-m-d',strtotime('+1 day'));
         $todayOrders=(int)$this->db->value("SELECT COUNT(*) FROM $table WHERE created_at>=? AND created_at<?".$scope,[$today,$tomorrow,...$scopeParams]);

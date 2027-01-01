@@ -30,7 +30,7 @@ try {
     $pdo->exec('CREATE DATABASE IF NOT EXISTS `'.$name.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
     $check=$pdo->prepare('SELECT table_name FROM information_schema.tables WHERE table_schema=?');$check->execute([$name]);$tables=$check->fetchAll(PDO::FETCH_COLUMN);
     if(count($tables)>0&&!in_array('schema_migrations',$tables,true)) throw new RuntimeException('The target database is not empty and is not recognized as HMIS. Installation stopped without changing its tables.');
-    \App\Support\Migrator::run();\App\Support\HrMigrator::migrate();\App\Support\FingerprintMigrator::migrate();$db=\App\Support\Database::get();
+    \App\Support\Migrator::run();\App\Support\HrMigrator::migrate();\App\Support\FingerprintMigrator::migrate();\App\Support\PatientRecoveryMigration::migrate();$db=\App\Support\Database::get();
     echo "Database ready: $name\n";
     if((int)$db->value('SELECT COUNT(*) FROM users')===0) {
         // Resolve credentials only for a genuinely new installation. Never reset users.

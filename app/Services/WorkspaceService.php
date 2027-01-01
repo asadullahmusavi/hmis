@@ -52,7 +52,7 @@ final class WorkspaceService
             if (!isset($this->modules[$key]) || !Auth::can($key.'.view')) continue;
 
             $module = $this->modules[$key];
-            $where = [];
+            $where = [PatientRecovery::moduleScope($key)];
             $params = [];
             $query = [];
             if (isset($task['status']) && in_array('status',$module['columns'],true)) {

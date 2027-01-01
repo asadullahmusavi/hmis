@@ -59,7 +59,12 @@ final class PrintCenter
             [$table,$id,$version]=$r['guard'];
             if(!in_array($table,['invoices','payments','prescriptions','lab_orders','radiology_orders','admissions','patients','vitals','encounters','staff','hr_attendance','hr_contracts','hr_payroll'],true))
                 throw new ValidationException(['Invalid print source.']);
-            $current=Database::get()->value('SELECT record_version FROM '.$table.' WHERE id=?',[$id]);
+            $scope=match($table){
+                'patients'=>\App\Services\PatientRecovery::scope('id'),
+                'prescriptions','lab_orders','radiology_orders','admissions','vitals','encounters'=>\App\Services\PatientRecovery::scope(),
+                default=>'1=1',
+            };
+            $current=Database::get()->value('SELECT record_version FROM '.$table.' WHERE id=? AND '.$scope,[$id]);
             if($current===null||(string)$current!==(string)$version)throw new ValidationException(['The source record changed. Reopen the print preview.']);
         }
         Audit::log('print_requested',$r['entity'],$r['id'],$r['meta']);

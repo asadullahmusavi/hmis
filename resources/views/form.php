@@ -16,7 +16,14 @@ if($intake&&$key==='admissions'){
 }
 ?>
 <a class="back-link" href="/modules/<?=e($key)?><?= $id?'/'.$id:''?>">← <?=e(t('Back'))?> to <?=e(t($m['title']))?></a>
-<section class="page-heading"><div><div class="eyebrow"><?=e(t($m['group']))?></div><h1><?=e(t($id?'Edit record':($key==='patients'?'New patient':($key==='admissions'?'Admit patient':($key==='invoices'?'Create invoice':($key==='payments'?'Record payment':'Create record'))))))?></h1><p><?=e(t($m['title']))?> · Fields marked <span class="required">*</span> are required.</p></div><span class="privacy-chip"><?=icon('shield')?>Protected workspace</span></section>
+<section class="page-heading"><div><div class="eyebrow"><?=e(t($m['group']))?></div><h1><?=e(t($title))?></h1><p><?=e(t($m['title']))?> · Fields marked <span class="required">*</span> are required.</p></div><span class="privacy-chip"><?=icon('shield')?>Protected workspace</span></section>
+<?php if($key==='encounters'): ?>
+<section class="panel visit-guide" aria-label="<?=e(t('Patient visit workflow'))?>">
+    <span class="icon-tile blue"><?=icon('heart')?></span>
+    <div><strong><?=e(t('A visit is a consultation or treatment with a patient.'))?></strong>
+    <p><?=e(t('Choose the patient, record why they came, and add your assessment and plan. Save the visit first; sign it when the documentation is complete.'))?></p></div>
+</section>
+<?php endif; ?>
 <?php if($key==='prescriptions'): ?><div class="notice warning">Prescription details must be entered by an authorized clinician. This system does not calculate doses, screen interactions, or recommend treatment.</div><?php endif; ?>
 <?php if(in_array($key,['vitals','notes','maternity','expenses','payments','stock'],true)): ?><div class="notice info">This is an append-only record. Review your entry before saving; corrections require a new, traceable entry.</div><?php endif; ?>
 <?php if($intake): ?><div class="intake-intro panel"><span class="icon-tile blue"><?=icon($key==='patients'?'patients':'bed')?></span><div>
@@ -53,10 +60,14 @@ if($type==='secret') $value='';
 if(!$id && !$old && $type==='datetime-local') $value=date('Y-m-d\TH:i');
 if($type==='datetime-local' && $value) $value=date('Y-m-d\TH:i',strtotime((string)$value));
 if(!$id && !$old && isset($_GET[$name]) && (in_array($name,['patient_id','invoice_id','encounter_id'],true)||($key==='admissions'&&$name==='bed_id')||($key==='beds'&&$name==='ward_id')) && is_string($_GET[$name]) && ctype_digit($_GET[$name])) $value=(int)$_GET[$name];
-$required=$field['required']; ?>
+$required=$field['required'];
+$visitHints=$key==='encounters'?['chief_complaint'=>'Example: Patient reports headache for two days.','diagnosis'=>'Only enter a diagnosis based on your clinical assessment.','clinical_notes'=>'Record your examination, assessment, treatment and next steps.','follow_up_date'=>'Leave blank if no follow-up date has been arranged.']:[]; ?>
 <div class="field <?=in_array($type,['textarea'],true)?'span-two':''?>"><label for="field-<?=e($name)?>"><?=e(t($field['label']))?><?php if($required):?> <span class="required" aria-hidden="true">*</span><?php else: ?> <span class="optional-label"><?=e(t('Optional'))?></span><?php endif; ?></label>
 <?php if($type==='textarea'): ?><textarea id="field-<?=e($name)?>" name="<?=e($name)?>" rows="4" maxlength="<?=e($field['max']??12000)?>" <?=$required?'required':''?>><?=e($value)?></textarea>
 <?php elseif($type==='select'): ?><select id="field-<?=e($name)?>" name="<?=e($name)?>" <?=$required?'required':''?>><option value="">Select an option</option><?php foreach($field['options'] as $option): ?><option value="<?=e($option)?>" <?=(string)$value===(string)$option?'selected':''?>><?=e(t(ucwords(str_replace('_',' ',$option))))?></option><?php endforeach; ?></select>
+<?php elseif($key==='encounters'&&$id&&$name==='patient_id'): $visitPatient=\App\Support\Database::get()->one('SELECT mrn,name FROM patients WHERE id=?',[(int)$row['patient_id']]); ?>
+<input id="field-patient_id" type="text" value="<?=e(($visitPatient['mrn']??'').' · '.($visitPatient['name']??''))?>" readonly><input type="hidden" name="patient_id" value="<?=e($row['patient_id'])?>">
+<small><?=e(t('A saved visit belongs to its original patient. Start a new visit for another patient.'))?></small>
 <?php elseif($type==='reference'): ?>
 <?php $lookupHint=match(true){
     $name==='invoice_id'&&$key==='payments'=>Auth::can('patients.view')?'Invoice number, patient name or MRN':'Invoice number',
@@ -68,6 +79,7 @@ $required=$field['required']; ?>
 <div class="reference-control" data-reference data-module="<?=e($key)?>" data-field="<?=e($name)?>" data-search-pending="<?=e(t('Searching… Current selection is unchanged.'))?>" data-search-results="<?=e(t('matching records. Select a record below.'))?>" data-search-empty="<?=e(t('No matches. Refine your search.'))?>" data-selection-preserved="<?=e(t('Current selection is unchanged until you select another record.'))?>" data-search-failed="<?=e(t('Search failed. Your selection was preserved; try again.'))?>" data-choose-record="<?=e(t('Select a record'))?>" data-invoice-unavailable="<?=e(t('The selected invoice is no longer payable. Choose another invoice.'))?>"><input class="reference-search" aria-describedby="reference-status-<?=e($name)?>" type="search" aria-label="<?=e(t('Search by').' '.t($lookupHint))?>" placeholder="<?=e(t($lookupHint))?>" autocomplete="off"><span class="reference-select-caption"><?=e(t('Choose a matching record'))?></span><select id="field-<?=e($name)?>" name="<?=e($name)?>" aria-describedby="reference-status-<?=e($name)?>" <?=$required?'required':''?>><option value="">Select <?=e(strtolower($field['label']))?></option><?php foreach($service->options($key,$name,'',$value?(int)$value:null) as $option): ?><option value="<?=e($option['id'])?>" <?=(int)$value===(int)$option['id']?'selected':''?> <?=isset($option['remaining_minor'])?'data-remaining-minor="'.e((string)$option['remaining_minor']).'"':''?>><?=e($option['label'])?></option><?php endforeach; ?></select><small id="reference-status-<?=e($name)?>" class="reference-status" role="status"><?=e(t('Type to narrow the list, then select the correct record.'))?></small></div>
 <?php else: $inputType=match($type){'money','decimal'=>'number','secret'=>'text',default=>$type}; ?><input id="field-<?=e($name)?>" type="<?=e($inputType)?>" name="<?=e($name)?>" value="<?=e($value)?>" <?=$required?'required':''?> <?=isset($field['min'])?'min="'.e($field['min']).'"':''?> <?=isset($field['max'])&&in_array($type,['number','decimal'],true)?'max="'.e($field['max']).'"':''?> <?=in_array($type,['money','decimal'],true)?'step="0.01"':''?> <?=isset($field['max'])&&!in_array($type,['number','decimal'],true)?'maxlength="'.e($field['max']).'"':''?> <?=$type==='secret'?'autocomplete="off"':''?> <?=$type==='date'&&($field['past']??false)?'max="'.date('Y-m-d').'"':''?>>
 <?php endif; ?>
+<?php if(isset($visitHints[$name])): ?><small class="visit-field-hint"><?=e(t($visitHints[$name]))?></small><?php endif; ?>
 <?php if($key==='payments'&&$name==='invoice_id'): ?>
 <div class="payment-context" data-payment-context hidden data-choose="<?=e(t('Choose an unpaid or partially paid invoice.'))?>" data-exceeds="<?=e(t('Amount exceeds the displayed balance.'))?>" data-recheck="<?=e(t('Balance will be checked again when saving.'))?>" data-unavailable="<?=e(t('This invoice is no longer payable. No payment was saved.'))?>">
     <div><span><?=e(t('Outstanding balance'))?></span><strong data-payment-balance dir="ltr">—</strong></div>
@@ -101,4 +113,4 @@ $required=$field['required']; ?>
 <div class="form-footer"><p><?=icon('shield')?>Your changes are recorded in the audit trail.</p><div><a class="button" href="/modules/<?=e($key)?><?=$id?'/'.$id:''?>"><?=e(t('Cancel'))?></a>
 <?php if($intake&&$key==='patients'&&Auth::can('admissions.write')): ?><button type="submit" class="button" name="_next" value="admit"><?=icon('arrow')?><?=e(t('Register and admit'))?></button><?php endif; ?>
 <?php if(!$id&&in_array($key,['invoices','payments'],true)&&Auth::can($key.'.view')): ?><button type="submit" class="button" name="_next" value="print"><?=icon('print')?><?=e(t($key==='invoices'?'Save and print invoice':'Save and print receipt'))?></button><?php endif; ?>
-<button type="submit" class="button primary" data-save-button><?=icon('check')?><?=e(t($intake?($key==='patients'?'Register patient':'Confirm admission'):($key==='invoices'?'Issue invoice':($key==='payments'?'Record payment':'Save record'))))?></button></div></div></form>
+<button type="submit" class="button primary" data-save-button><?=icon('check')?><?=e(t($key==='encounters'?'Save patient visit':($intake?($key==='patients'?'Register patient':'Confirm admission'):($key==='invoices'?'Issue invoice':($key==='payments'?'Record payment':'Save record')))))?></button></div></div></form>

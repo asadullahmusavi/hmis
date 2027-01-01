@@ -15,7 +15,7 @@ return [
             'statuses' => ['scheduled','arrived','completed','cancelled'],
         ],
         'encounters' => [
-            'description' => 'Document clinical encounters and review signed records.',
+            'description' => 'Record patient consultations, diagnoses, treatment plans and follow-up visits.',
             'statuses' => ['open','signed'],
         ],
         'vitals' => [

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace App\Controllers;
-use App\Services\TrashService;
+use App\Services\{TrashService,PatientRecovery};
 use App\Support\{Auth,TrashMigration,View,ValidationException};
 
 final class TrashController {
@@ -15,14 +15,16 @@ final class TrashController {
             View::render('trash/index',$data+['title'=>'Trash','active'=>'trash','ready'=>$ready]);return;
         }
         if(preg_match('#^/trash/move/([a-z_]+)/([1-9][0-9]{0,17})$#D',$path,$m)){
-            $module=$m[1];$id=(int)$m[2];$operation='move';
+            $module=$m[1];$id=(int)$m[2];$operation='move';$linked=$module===PatientRecovery::TRASH_MODULE;
+            if($linked)PatientRecovery::requireAdmin();
             if($method==='POST'){
                 try{$service->move($module,$id,$_POST);$_SESSION['flash']='Record moved to Trash. You can restore it there.';redirect('/trash');}
                 catch(ValidationException $e){$_SESSION['errors']=$e->errors;$_SESSION['old']=['reason'=>is_string($_POST['reason']??null)?substr($_POST['reason'],0,2000):''];redirect($path);}
             }
             if($method==='GET'){
                 $row=$service->preview($module,$id);$entry=['label'=>$row['name'],'record_id'=>$id,'module_key'=>$module,'mrn'=>$row['mrn']??null];
-                View::render('trash/confirm',compact('operation','entry','path','row')+['title'=>'Move to Trash','active'=>'trash']);return;
+                if($linked)$entry['linked_counts']=PatientRecovery::counts($id);
+                View::render('trash/confirm',compact('operation','entry','path','row')+['title'=>$linked?'Force delete patient (recoverable)':'Move to Trash','active'=>'trash']);return;
             }
         }
         if(preg_match('#^/trash/([1-9][0-9]{0,17})/(restore|purge)$#D',$path,$m)){
@@ -35,6 +37,7 @@ final class TrashController {
             }
             if($method==='GET'){
                 $entry=$service->describe($service->item($id));if($entry['state']!=='trashed')redirect('/trash');
+                if($operation==='purge'&&$entry['module_key']===PatientRecovery::TRASH_MODULE)throw new ValidationException(['Linked patient records cannot be permanently deleted here.']);
                 View::render('trash/confirm',compact('operation','entry','path')+['title'=>$operation==='restore'?'Restore record':'Permanent delete','active'=>'trash']);return;
             }
         }

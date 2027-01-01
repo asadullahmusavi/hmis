@@ -32,8 +32,9 @@ final class FormLayout
                 'Additional notes'=>['notes'],
             ],
             'encounters'=>[
-                'Patient and encounter'=>['patient_id','kind'],
-                'Clinical documentation'=>['chief_complaint','clinical_notes','diagnosis'],
+                'Patient and visit'=>['patient_id','kind','visit_started_at'],
+                'Reason and diagnosis'=>['chief_complaint','diagnosis'],
+                'Treatment and follow-up'=>['clinical_notes','follow_up_date'],
             ],
             'labs'=>[
                 'Patient and encounter'=>['patient_id','encounter_id'],

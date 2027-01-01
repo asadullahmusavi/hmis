@@ -13,6 +13,6 @@ use App\Support\Auth;
         <div><dt><?=e(t('Sex'))?></dt><dd><?=e(t(ucfirst($patient['sex']??'Not recorded')))?></dd></div>
     </dl>
     <?php if(!empty($patient['is_demo'])): ?><span class="badge amber">Synthetic</span><?php endif; ?>
-    <?php if(($key??'')!=='patients'&&Auth::can('patients.view')): ?><a class="button compact" href="/modules/patients/<?=(int)$patient['id']?>"><?=e(t('Patient profile'))?> <?=icon('arrow')?></a><?php endif; ?>
+    <?php if(($key??'')!=='patients'&&Auth::can('patients.view')&&!\App\Services\PatientRecovery::deleted((int)$patient['id'])): ?><a class="button compact" href="/modules/patients/<?=(int)$patient['id']?>"><?=e(t('Patient profile'))?> <?=icon('arrow')?></a><?php endif; ?>
 </section>
 <?php endif; ?>

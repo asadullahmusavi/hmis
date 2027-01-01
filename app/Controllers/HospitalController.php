@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Controllers;
 use App\Support\{Auth,Audit,Database,View,ValidationException,SearchInput};
-use App\Services\{HospitalService,WorkspaceService,CommandCenterService,ClinicalWorkspace};
+use App\Services\{HospitalService,WorkspaceService,CommandCenterService,ClinicalWorkspace,PatientRecovery};
 final class HospitalController {
     private HospitalService $service; private Database $db;
     public function __construct() {$this->service=new HospitalService();$this->db=Database::get();}
@@ -22,7 +22,7 @@ final class HospitalController {
         $page=is_string($pageRaw)&&ctype_digit($pageRaw)?max(1,min(100000,(int)$pageRaw)):1;
         $view=match($_GET['view']??''){'cards'=>'cards','table'=>'table',default=>$key==='staff'?'cards':'table'};
         $sort=in_array($_GET['sort']??'', ['oldest','newest'], true)?$_GET['sort']:'default';
-        $where=[];
+        $where=[PatientRecovery::moduleScope($key)];
         $params=[];
         $clinical=new ClinicalWorkspace();
         $staffOverview=$key==='staff'?$clinical->staff():null;
@@ -91,6 +91,9 @@ final class HospitalController {
                 $label=$key==='labs'?'test_name':'study';
                 $where[]='('.$label.' LIKE ? OR patient_id IN (SELECT id FROM patients WHERE name LIKE ? OR mrn LIKE ?))';
                 array_push($params,...array_fill(0,3,SearchInput::pattern($q)));
+            } elseif($key==='encounters') {
+                $where[]='(chief_complaint LIKE ? OR diagnosis LIKE ? OR patient_id IN (SELECT id FROM patients WHERE name LIKE ? OR mrn LIKE ?))';
+                array_push($params,...array_fill(0,4,SearchInput::pattern($q)));
             } elseif(isset($m['fields']['patient_id'])) {
                 $where[]='patient_id IN (SELECT id FROM patients WHERE name LIKE ? OR mrn LIKE ?)';
                 $params[]=SearchInput::pattern($q);$params[]=SearchInput::pattern($q);
@@ -182,7 +185,7 @@ final class HospitalController {
         if($id && !$this->service->editable($key,$row)) throw new ValidationException(['This record is locked.']);
         $service=$this->service;
         $catalog=$key==='invoices'?$this->db->all("SELECT * FROM service_catalog WHERE status='active' ORDER BY name"):[];
-        $title=$id?'Edit record':match($key){'patients'=>'New patient','admissions'=>'Admit patient','invoices'=>'Create invoice','payments'=>'Record payment',default=>'Create record'};
+        $title=$key==='encounters'?($id?'Edit patient visit':'Start patient visit'):($id?'Edit record':match($key){'patients'=>'New patient','admissions'=>'Admit patient','invoices'=>'Create invoice','payments'=>'Record payment',default=>'Create record'});
         View::render('form',compact('key','m','id','row','service','catalog','title')+['active'=>$key]);
     }
     public function save(string $key,?int $id=null): void {
@@ -198,7 +201,7 @@ final class HospitalController {
             redirect('/modules/'.$key.'/'.$record);
         } catch(ValidationException $e) {
             $_SESSION['errors']=$e->errors;$_SESSION['old']=$_POST;unset($_SESSION['old']['national_id'],$_SESSION['old']['_duplicate_ack'],$_SESSION['old']['_admission_confirm']);
-            if(in_array($key,['patients','admissions'],true)){
+            if(in_array($key,['patients','admissions','encounters'],true)){
                 // Never redisplay malformed arrays or unexpected submission values.
                 $allowed=array_fill_keys([...array_keys($this->service->module($key)['fields']),'_request_key','_version'],true);
                 $_SESSION['old']=array_filter(array_intersect_key($_SESSION['old'],$allowed),'is_string');
@@ -227,7 +230,7 @@ final class HospitalController {
         Audit::log('view',$m['table'],$id);
         $patientId=$key==='patients'?$id:(int)($row['patient_id']??0);$patient=null;$allergies=[];
         if($patientId) {$patient=$this->db->one('SELECT id,name,mrn,date_of_birth,birth_date_estimated,sex,is_demo FROM patients WHERE id=?',[$patientId]);
-            if(Auth::can('allergies.view')||Auth::can('prescriptions.dispense')) $allergies=$this->db->all("SELECT * FROM allergies WHERE patient_id=? AND status<>'resolved'",[$patientId]);}
+            if(!PatientRecovery::deleted($patientId)&&(Auth::can('allergies.view')||Auth::can('prescriptions.dispense'))) $allergies=$this->db->all("SELECT * FROM allergies WHERE patient_id=? AND status<>'resolved'",[$patientId]);}
         $currentAdmission=$key==='patients'&&Auth::can('admissions.view')?$this->db->one('SELECT id,admitted_at FROM admissions WHERE current_patient_id=?',[$id]):null;
         $timeline=[];
         if($key==='patients') {
@@ -281,7 +284,7 @@ final class HospitalController {
             $rows=[['Metric'=>'Payments collected','Value'=>money((int)$this->db->value('SELECT COALESCE(SUM(amount_minor),0) FROM payments WHERE created_at>=? AND created_at<?',[$start,$until]))],['Metric'=>'Invoices issued (net)','Value'=>money((int)$this->db->value('SELECT COALESCE(SUM(total_minor),0) FROM invoices WHERE created_at>=? AND created_at<?',[$start,$until]))],['Metric'=>'Expenses recorded','Value'=>money((int)$this->db->value('SELECT COALESCE(SUM(amount_minor),0) FROM expenses WHERE spent_on>=? AND spent_on<=?',[$start,$end]))],['Metric'=>'Current receivables (all dates)','Value'=>money((int)$this->db->value("SELECT COALESCE(SUM(total_minor-paid_minor),0) FROM invoices WHERE status IN ('unpaid','partial')"))]];
         }
         if(Auth::can('reports.operations')) {
-            foreach(['patients'=>'Patient registrations','encounters'=>'Clinical encounters','admissions'=>'Admissions','lab_orders'=>'Laboratory orders','radiology_orders'=>'Radiology orders'] as $table=>$name) $rows[]=['Metric'=>$name,'Value'=>(string)$this->db->value('SELECT COUNT(*) FROM `'.$table.'` WHERE created_at>=? AND created_at<?',[$start,$until])];
+            foreach(['patients'=>'Patient registrations','encounters'=>'Clinical encounters','admissions'=>'Admissions','lab_orders'=>'Laboratory orders','radiology_orders'=>'Radiology orders'] as $table=>$name) $rows[]=['Metric'=>$name,'Value'=>(string)$this->db->value('SELECT COUNT(*) FROM `'.$table.'` WHERE created_at>=? AND created_at<? AND '.PatientRecovery::scope($table==='patients'?'id':'patient_id'),[$start,$until])];
         }
         Audit::log(isset($_GET['export'])?'export_summary':'report','reports');
         if(($_GET['export']??'')==='csv') {header('Content-Type: text/csv; charset=utf-8');header('Content-Disposition: attachment; filename="hmis-summary.csv"');$f=fopen('php://output','w');fwrite($f,"\xEF\xBB\xBF");fputcsv($f,['Metric','Value'],',','"','');foreach($rows as $r) fputcsv($f,array_values($r),',','"','');fclose($f);return;}

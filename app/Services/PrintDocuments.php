@@ -120,6 +120,8 @@ final class PrintDocuments
                     $doc['notes'][]='Values are recorded observations, not automatically interpreted as normal or abnormal.';break;
                 case 'encounter':
                     $doc['meta']+=['Clinician'=>self::userName($row['clinician_id']),'Encounter type'=>self::state($row['kind']),'Signed at'=>self::text($row['signed_at']),'Signed by'=>self::userName($row['signed_by'])];
+                    if(!empty($row['visit_started_at']))$doc['meta']['Visit date and time']=$row['visit_started_at'];
+                    if(!empty($row['follow_up_date']))$doc['meta']['Follow-up date']=$row['follow_up_date'];
                     foreach(['chief_complaint'=>'Chief complaint','diagnosis'=>'Documented diagnosis','clinical_notes'=>'Clinical notes'] as $k=>$label)$doc['sections'][]=self::paragraph($label,$row[$k]);
                     if($row['status']!=='signed')$doc['notes'][]='UNSIGNED — not a finalized clinical encounter.';
                     $doc['signatures']=['Recorded clinician'=>self::userName($row['clinician_id'])];break;

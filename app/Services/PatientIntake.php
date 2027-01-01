@@ -46,7 +46,7 @@ final class PatientIntake
         }
         // Shared names and shared telephone numbers produce candidates, not hard duplicate identities.
         // Bounded result set, stable order, no wildcard scans initiated by arbitrary empty queries.
-        $rows=$this->db->all('SELECT id,mrn,name,father_name,sex,date_of_birth,birth_date_estimated,province,phone,record_version FROM patients WHERE ('.implode(' OR ',$where).') ORDER BY id DESC LIMIT 13',$params);
+        $rows=$this->db->all('SELECT id,mrn,name,father_name,sex,date_of_birth,birth_date_estimated,province,phone,record_version FROM patients WHERE ('.implode(' OR ',$where).') AND '.PatientRecovery::scope('id').' ORDER BY id DESC LIMIT 13',$params);
         $more=count($rows)>12;
         $versions=array_map(static fn($r)=>[(int)$r['id'],(int)$r['record_version']],$rows);
         $secret=base64_decode((string)env('APP_KEY',''),true);

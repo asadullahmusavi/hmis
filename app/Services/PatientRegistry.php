@@ -27,7 +27,7 @@ final class PatientRegistry {
         if(!self::ready())return;
         $db=Database::get();
         if(!$db->one('SELECT id FROM patients WHERE id=?'.$db->lock(),[$id]))throw new ValidationException(['The selected patient is not in the registry.']);
-        if(self::state($id,true))throw new ValidationException(['The selected patient is archived or merged. Open the patient profile and use the active record before creating or editing linked records.']);
+        if(PatientRecovery::deleted($id)||self::state($id,true))throw new ValidationException(['The selected patient is archived or merged. Open the patient profile and use the active record before creating or editing linked records.']);
     }
     private function authorize():void{
         Auth::require('trash.manage');Auth::require('patients.write');Auth::require('patients.view');
@@ -48,7 +48,7 @@ final class PatientRegistry {
     private function touch(array $row):void{
         $this->db->update('patients',(int)$row['id'],['record_version'=>(int)$row['record_version']+1,'updated_at'=>now()]);
     }
-    private function requireNoOpenCare(int $id):void{
+    public function requireNoOpenCare(int $id):void{
         // Use locking reads. New patient-linked writes are serialized through the gate.
         $checks=[
             'appointments'=>"status IN ('scheduled','arrived')",
@@ -93,8 +93,8 @@ final class PatientRegistry {
             throw new ValidationException(['Additional matching family, phone or identity information is required.']);
     }
     public function preview(int $id,?int $targetId=null):array{
-        $this->authorize();$source=$this->row($id);$state=self::state($id);
-        $target=$targetId?$this->row($targetId):null;
+        $this->authorize();$source=$this->row($id);PatientRecovery::assertVisible('patients',$source);$state=self::state($id);
+        $target=$targetId?$this->row($targetId):null;if($target)PatientRecovery::assertVisible('patients',$target);
         $candidates=$this->db->all("SELECT p.id,p.mrn,p.name,p.date_of_birth,p.father_name FROM patients p WHERE p.id<>? AND LOWER(TRIM(p.name))=LOWER(TRIM(?)) AND NOT EXISTS(SELECT 1 FROM patient_registry_states r WHERE r.patient_id=p.id) ORDER BY p.id DESC LIMIT 12",[$id,$source['name']]);
         $events=$this->db->all('SELECT e.action,e.target_id,e.created_at,e.reason_cipher,u.name AS actor FROM patient_registry_events e JOIN users u ON u.id=e.actor_id WHERE e.patient_id=? ORDER BY e.id DESC LIMIT 20',[$id]);
         foreach($events as &$event){$event['reason']=Security::decrypt($event['reason_cipher']);unset($event['reason_cipher']);}unset($event);
@@ -112,7 +112,7 @@ final class PatientRegistry {
         if(in_array($action,['merge','unmerge'],true))Auth::reauthenticate(Validator::password($input,'current_password'));
         return $this->db->transaction(function()use($id,$action,$input,$reason):int{
             self::lockGate();
-            $source=$this->row($id,true);$this->version($source,$input['_version']??null);
+            $source=$this->row($id,true);PatientRecovery::assertVisible('patients',$source);$this->version($source,$input['_version']??null);
             $state=self::state($id,true);$target=null;
             if($action==='archive'){
                 if($state)throw new ValidationException(['Only an active patient can be archived.']);

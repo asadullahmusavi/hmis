@@ -392,6 +392,44 @@ test('Finance control report identifies integrity checks without modifying journ
     equal($db->value('SELECT COUNT(*) FROM finance_journals'),$before);
 });
 
+/* Reversible patient deletion and visit fields, isolated SQLite only. */
+test('Linked patient recovery preserves signed visits, IDs, financial facts and administrator boundaries',function()use($db,$service,$testPassword,$catalog,$p1){
+    actor('admin');
+    \App\Support\PatientRecoveryMigration::migrate();\App\Support\PatientRecoveryMigration::migrate();
+    $id=$db->insert('patients',['mrn'=>'PAT-RECOVERY-TEST','name'=>'Synthetic recoverable patient','sex'=>'female','province'=>'Kabul','preferred_language'=>'Dari','consent_status'=>'not_recorded','created_at'=>now(),'updated_at'=>now()]);
+    $visit=saveRecord('encounters',['patient_id'=>(string)$id,'kind'=>'outpatient','chief_complaint'=>'Synthetic visit reason','diagnosis'=>'Test diagnosis','clinical_notes'=>'Test assessment and plan','visit_started_at'=>date('Y-m-d\TH:i',time()-3600),'follow_up_date'=>date('Y-m-d',strtotime('+1 day'))]);
+    equal($db->value('SELECT follow_up_date FROM encounters WHERE id=?',[$visit]),date('Y-m-d',strtotime('+1 day')));
+    $visitData=['patient_id'=>(string)$p1,'kind'=>'outpatient','chief_complaint'=>'Synthetic visit reason','diagnosis'=>'Test diagnosis','clinical_notes'=>'Test assessment and plan','_version'=>(string)$db->value('SELECT record_version FROM encounters WHERE id=?',[$visit])];
+    rejects(fn()=>saveRecord('encounters',$visitData,$visit),'original patient');
+    $invoiceId=saveRecord('invoices',['patient_id'=>(string)$id,'items'=>[['service_id'=>(string)$catalog,'quantity'=>'1']],'discount'=>'0']);
+    $total=(int)$db->value('SELECT total_minor FROM invoices WHERE id=?',[$invoiceId]);
+    $paymentId=saveRecord('payments',['invoice_id'=>(string)$invoiceId,'amount'=>number_format($total/100,2,'.',''),'method'=>'cash','reference'=>'Synthetic recovery receipt']);
+    $trash=new \App\Services\TrashService();
+    $input=['_version'=>'1','confirm'=>'1','reason'=>'Synthetic recovery test','current_password'=>$testPassword];
+    $_SERVER['REMOTE_ADDR']='127.0.0.42';
+    rejects(fn()=>$trash->move('patients_linked',$id,$input),'unfinished');
+    action('encounters',$visit,'sign',['confirm'=>'1']);
+    actor('doctor');rejects(fn()=>$trash->move('patients_linked',$id,$input),'permission');actor('admin');
+    $entry=$trash->move('patients_linked',$id,$input);
+    equal((int)$db->value('SELECT is_deleted FROM patients WHERE id=?',[$id]),1);
+    equal($db->value('SELECT status FROM encounters WHERE id=?',[$visit]),'signed');
+    equal($db->value('SELECT status FROM invoices WHERE id=?',[$invoiceId]),'paid');
+    equal((int)$db->value('SELECT paid_minor FROM invoices WHERE id=?',[$invoiceId]),$total);
+    equal((int)$db->value('SELECT amount_minor FROM payments WHERE id=?',[$paymentId]),$total);
+    check(!in_array($id,array_map('intval',array_column($service->options('encounters','patient_id','PAT-RECOVERY-TEST'),'id')),true));
+    rejects(fn()=>$service->get('patients',$id),'active register');
+    rejects(fn()=>$service->get('encounters',$visit),'active register');
+    rejects(fn()=>saveRecord('vitals',['patient_id'=>(string)$id,'recorded_at'=>date('Y-m-d\TH:i')]),'archived');
+    rejects(fn()=>$trash->purge($entry,$input+['confirmation'=>'DELETE']),'cannot be permanently deleted');
+    $restored=$trash->restore($entry,['confirm'=>'1','reason'=>'Restore synthetic record','current_password'=>$testPassword]);
+    equal($restored,['module'=>'patients','id'=>$id]);
+    equal((int)$db->value('SELECT is_deleted FROM patients WHERE id=?',[$id]),0);
+    equal((int)$service->get('encounters',$visit)['id'],$visit);
+    equal($service->get('encounters',$visit)['status'],'signed');
+    equal($db->value('SELECT state FROM record_trash WHERE id=?',[$entry]),'restored');
+    $_SERVER['REMOTE_ADDR']='127.0.0.1';
+});
+
 } catch(Throwable $e) {$failures++;$results[]=['name'=>'Suite setup / execution','passed'=>false,'error'=>$e->getMessage(),'location'=>$e->getFile().':'.$e->getLine()];}
 $report=['suite'=>'HMIS domain and security regression','database'=>'SQLite (isolated); MySQL/MariaDB execution not covered','php'=>PHP_VERSION,'tests'=>count($results),'passed'=>count($results)-$failures,'failed'=>$failures,'duration_seconds'=>round(microtime(true)-$started,3),'results'=>$results];
 foreach($results as $r)echo ($r['passed']?'PASS':'FAIL').' '.$r['name'].(isset($r['error'])?' — '.$r['error']:'').PHP_EOL;

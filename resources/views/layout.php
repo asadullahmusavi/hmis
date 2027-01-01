@@ -7,7 +7,7 @@
 <?php if(in_array($active,['patients','admissions'],true)): ?><link rel="stylesheet" href="/assets/hospital-intake.css?v=1"><script src="/assets/intake.js?v=3" defer></script><?php endif; ?>
 <?php if($active==='printing'): ?><link rel="stylesheet" href="/assets/hospital-printing-admin.css?v=1"><?php endif; ?>
 <?php if($active==='hr'): ?><link rel="stylesheet" href="/assets/hospital-hr.css?v=1"><link rel="stylesheet" href="/assets/hospital-fingerprint.css?v=1"><?php endif; ?>
-<link rel="stylesheet" href="/assets/hospital-ui.css?v=9"><link rel="stylesheet" href="/assets/hospital-hero.css?v=1"><link rel="stylesheet" href="/assets/loading.css?v=1"><script src="/assets/app.js?v=13" defer></script><script src="/assets/hci.js?v=4" defer></script><script src="/assets/hospital-ui.js?v=1" defer></script><script src="/assets/interface.js?v=1" defer></script><script src="/assets/workspace.js?v=5" defer></script><script src="/assets/bed-board.js?v=5" defer></script><script src="/assets/workstation.js?v=1" defer></script><script src="/assets/language-menu.js?v=1" defer></script><script src="/assets/sidebar-state.js?v=5" defer></script></head>
+<link rel="stylesheet" href="/assets/hospital-ui.css?v=9"><link rel="stylesheet" href="/assets/hospital-hero.css?v=1"><link rel="stylesheet" href="/assets/hospital-visits.css?v=1"><link rel="stylesheet" href="/assets/loading.css?v=1"><script src="/assets/app.js?v=13" defer></script><script src="/assets/hci.js?v=4" defer></script><script src="/assets/hospital-ui.js?v=1" defer></script><script src="/assets/interface.js?v=1" defer></script><script src="/assets/workspace.js?v=5" defer></script><script src="/assets/bed-board.js?v=5" defer></script><script src="/assets/workstation.js?v=1" defer></script><script src="/assets/language-menu.js?v=1" defer></script><script src="/assets/sidebar-state.js?v=5" defer></script></head>
 <body class="hmis-shell hospital-shell <?=$active==='dashboard'?'command-page':''?>" data-hci-unsaved="<?=e(t('Unsaved changes'))?>" data-hci-discard="<?=e(t('Discard unsaved changes in the other form?'))?>" data-password-show="<?=e(t('Show password'))?>" data-password-hide="<?=e(t('Hide password'))?>" data-password-show-short="<?=e(t('Show'))?>" data-password-hide-short="<?=e(t('Hide'))?>" data-scroll-columns="<?=e(t('Scroll horizontally to see all columns'))?>" data-hci-saving="<?=e(t('Submitting…'))?>" data-hci-loading="<?=e(t('Loading…'))?>" data-hci-clear="<?=e(t('Clear search'))?>" data-hci-table="<?=e(t('Scrollable table'))?>" data-workspace-expand="<?=e(t('Expand table on this page'))?>" data-workspace-collapse="<?=e(t('Return to scrolling table'))?>">
 <a class="skip-link" href="#main"><?=e(t('Skip to content'))?></a>
 <button type="button" class="sidebar-backdrop" data-sidebar-close aria-hidden="true" tabindex="-1" hidden></button>
@@ -21,7 +21,7 @@
 // Task-oriented navigation; all existing authorized destinations remain
 // available to the module search and keyboard command palette.
 $primary=[
-    'patients'=>'Patients','appointments'=>'Appointments','encounters'=>'Clinical encounters',
+    'patients'=>'Patients','appointments'=>'Appointments','encounters'=>'Patient visits',
     'admissions'=>'Admissions','prescriptions'=>'Pharmacy','labs'=>'Laboratory',
     'radiology'=>'Radiology','staff'=>'Doctors & staff','invoices'=>'Billing & invoices','payments'=>'Payments','services'=>'Service catalog',
 ];
