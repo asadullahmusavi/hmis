@@ -2,6 +2,25 @@
 
 /** Progressive enhancement; the PHP transaction rechecks all conditions. */
 (() => {
+    // Establish enhanced controls before hci.js captures initial form state.
+    // Progressive age/DOB selector. Inactive inputs are disabled so hidden
+    // values cannot block native validation or overwrite the selected mode.
+    document.querySelectorAll('[data-patient-birth]').forEach(group=>{
+        const modes=[...group.querySelectorAll('input[name="_birth_mode"]')];
+        const panels=[...group.querySelectorAll('[data-birth-panel]')];
+        const sync=()=>{
+            const mode=modes.find(input=>input.checked)?.value||'age';
+            panels.forEach(panel=>{
+                const active=panel.dataset.birthPanel===mode;
+                panel.hidden=!active;
+                panel.querySelectorAll('input,select').forEach(field=>{field.disabled=!active;});
+            });
+        };
+        modes.forEach(input=>input.addEventListener('change',sync));
+        group.closest('form')?.addEventListener('reset',()=>requestAnimationFrame(sync));
+        window.addEventListener('pageshow',sync);
+        sync();
+    });
     const form=document.querySelector('[data-intake]');
     if(!form)return;
     const field=name=>form.elements.namedItem(name);
