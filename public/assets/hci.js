@@ -156,7 +156,7 @@
     };
     document.querySelectorAll('form[method="post"]').forEach(form => {
         const path = new URL(form.action, location.href).pathname;
-        if (['/login','/logout','/locale'].includes(path) || !fieldsOf(form).length) return;
+        if (['/login','/logout','/locale','/assistant/report'].includes(path) || !fieldsOf(form).length) return;
         const indicator = document.createElement('p');
         indicator.className = 'hci-unsaved';
         indicator.setAttribute('role','status');

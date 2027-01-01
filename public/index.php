@@ -40,6 +40,8 @@ try {
         }
         (new \App\Controllers\FinanceController())->handle($method,$path);exit;
     }
+    if($method==='GET' && $path==='/assistant') {(new \App\Controllers\ReportAssistantController())->index();exit;}
+    if($method==='POST' && $path==='/assistant/report') {(new \App\Controllers\ReportAssistantController())->report();exit;}
     if($method==='GET' && $path==='/reports') {(new HospitalController())->reports();exit;}
     if($method==='GET' && $path==='/audit') {(new \App\Controllers\ActivityController())->index();exit;}
     if($method==='GET' && preg_match('#^/modules/patients/([1-9][0-9]{0,17})/health$#',$path,$match)) {

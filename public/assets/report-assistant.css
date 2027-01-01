@@ -1,0 +1,117 @@
+/* HMIS assistant — native modal, one quiet action hierarchy, real reports. */
+@media screen {
+    .hospital-shell.hmis-shell .hospital-header .assistant-launch {
+        display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;gap:6px;
+        min-height:40px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--control-radius);
+        background:var(--primary-light);color:var(--link-ink);font-size:13px;font-weight:650;white-space:nowrap;text-decoration:none;
+    }
+    .hospital-shell .assistant-launch .icon {width:17px;height:17px;flex:0 0 17px;}
+    .hospital-shell.hmis-shell .hospital-header .assistant-launch:hover {border-color:var(--primary);background:var(--hover);}
+    .hospital-shell.hmis-shell .hospital-header:has(.assistant-launch) .global-search {width:clamp(150px,19vw,280px);flex:0 1 clamp(150px,19vw,280px);}
+    .hospital-shell .assistant-dialog {
+        position:fixed;inset:0;margin:auto;padding:0;border:1px solid var(--border);border-radius:18px;
+        background:var(--surface);color:var(--ink);width:min(860px,calc(100vw - 32px));max-width:100%;
+        max-height:calc(100dvh - 32px);overflow:hidden;box-shadow:var(--shadow-dialog);
+    }
+    .hospital-shell .assistant-dialog[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto;}
+    .hospital-shell .assistant-dialog::backdrop {background:rgb(24 44 38 / 48%);}
+    .assistant-dialog-header {display:flex;align-items:center;gap:12px;padding:16px 20px;border-block-end:1px solid var(--border);}
+    .assistant-brand-icon,.assistant-intro-icon {display:grid;place-items:center;background:var(--primary-light);color:var(--primary);border-radius:12px;flex:0 0 42px;width:42px;height:42px;}
+    .assistant-brand-icon .icon,.assistant-intro-icon .icon {width:22px;height:22px;}
+    .assistant-dialog-header>div {flex:1;min-width:0;}
+    .assistant-dialog-header h2 {font-size:19px;font-weight:700;line-height:1.3;margin:0;}
+    .assistant-dialog-header p {font-size:12px;color:var(--muted);line-height:1.4;margin:3px 0 0;}
+    .assistant-local {display:inline-flex;align-items:center;gap:4px;padding:5px 8px;background:var(--success-bg);color:var(--success-ink);border-radius:6px;font-size:12px;}
+    .assistant-local .icon,.assistant-dialog-footer .icon {width:15px;height:15px;flex:0 0 15px;}
+    .assistant-close {display:grid;place-items:center;min-width:40px;min-height:40px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);font-size:22px;}
+    .assistant-dialog-body {min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:20px;}
+    .assistant-dialog-footer {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--subtle);padding:12px 20px;border-block-start:1px solid var(--border);font-size:12px;color:var(--muted);}
+    .assistant-dialog-footer>span,.assistant-dialog-footer>a {display:flex;align-items:center;gap:5px;}
+    .assistant-full-page {max-width:1020px;margin-inline:auto;padding:20px;}
+    .assistant-workspace {display:grid;gap:18px;min-width:0;}
+    .assistant-workspace [hidden] {display:none!important;}
+    .assistant-intro {display:flex;gap:12px;align-items:flex-start;}
+    .assistant-intro h3 {font-size:18px;font-weight:700;line-height:1.35;margin:0;}
+    .assistant-intro p {font-size:13px;color:var(--muted);line-height:1.5;margin:5px 0 0;}
+    .assistant-intro>div {flex:1;min-width:0;}
+    .assistant-query-form {display:grid;gap:7px;min-width:0;}
+    .assistant-query-form>label {font-size:13px;font-weight:650;color:var(--ink);}
+    .assistant-composer {display:grid;border:1px solid var(--control-line);border-radius:12px;overflow:hidden;min-width:0;background:var(--surface);}
+    .assistant-composer:focus-within {border-color:var(--focus);box-shadow:0 0 0 3px var(--focus-ring);}
+    .assistant-composer textarea {display:block;width:100%;min-height:96px;max-height:240px;min-width:0;resize:vertical;box-sizing:border-box;border:0!important;outline:none!important;box-shadow:none!important;background:transparent;color:var(--ink);padding:12px 14px;font:inherit;line-height:1.55;}
+    .assistant-composer textarea::placeholder {color:var(--muted);opacity:1;}
+    .assistant-composer-footer {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;border-block-start:1px solid var(--border);background:var(--subtle);}
+    .assistant-composer-footer small {color:var(--muted);font-size:12px;}
+    .hospital-shell .assistant-workspace .assistant-submit {min-height:40px;background:var(--primary);color:white;border:1px solid var(--primary);border-radius:8px;padding:8px 13px;font-size:13px;font-weight:650;display:inline-flex;align-items:center;gap:7px;}
+    .hospital-shell .assistant-workspace .assistant-submit:hover:not(:disabled) {background:var(--primary-hover);}
+    .assistant-submit .icon,.assistant-download .icon {width:16px;height:16px;}
+    .assistant-examples h4,.assistant-result h4 {margin:0 0 8px;font-size:13px;font-weight:650;color:var(--ink);}
+    .assistant-example-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+    .assistant-example {display:flex;align-items:center;gap:8px;text-align:start;min-width:0;min-height:44px;padding:9px 11px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;}
+    .assistant-example span {flex:1;min-width:0;overflow-wrap:anywhere;}
+    .assistant-example .icon {width:16px;height:16px;flex:0 0 16px;color:var(--primary);}
+    .assistant-example:hover:not(:disabled) {background:var(--primary-light);border-color:var(--primary);}
+    .assistant-example:disabled,.assistant-submit:disabled {opacity:.65;cursor:wait;}
+    .assistant-status {margin:0;color:var(--muted);font-size:13px;}
+    .assistant-status:empty {display:none;}
+    .assistant-error {margin:0;overflow-wrap:anywhere;}
+    .assistant-result {border:1px solid var(--border);border-radius:12px;background:var(--surface);min-width:0;overflow:hidden;}
+    .assistant-result-header {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-block-end:1px solid var(--border);}
+    .assistant-result-header h3 {font-size:16px;font-weight:700;margin:0;}
+    .assistant-result-header p {font-size:12px;color:var(--muted);margin:4px 0 0;overflow-wrap:anywhere;}
+    .assistant-download {display:inline-flex;gap:6px;align-items:center;border:1px solid var(--border);background:var(--surface);color:var(--link-ink);border-radius:8px;padding:7px 10px;min-height:36px;font-size:12px;font-weight:650;}
+    .assistant-result-content {display:grid;gap:12px;padding:14px;min-width:0;}
+    .assistant-result-content h4 {margin:0;}
+    .assistant-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px;}
+    .assistant-metric {display:grid;align-content:start;gap:5px;padding:12px;background:var(--subtle);border-radius:9px;min-width:0;}
+    .assistant-metric span {font-size:12px;color:var(--muted);line-height:1.4;}
+    .assistant-metric strong {font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.3;text-align:start;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+    .assistant-status-grid {display:flex;gap:8px;flex-wrap:wrap;}
+    .assistant-status-grid>div {display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.4;}
+    .assistant-status-grid span {color:var(--muted);}
+    .assistant-table-scroll {display:block;contain:inline-size;width:100%;min-width:0;max-width:100%;overflow:auto;border:1px solid var(--border);border-radius:8px;}
+    .assistant-table-scroll table {width:100%;border-collapse:collapse;table-layout:auto;margin:0;min-width:0;}
+    .assistant-table-scroll :is(th,td) {border-block-end:1px solid var(--border);padding:10px 12px;line-height:1.4;white-space:nowrap;text-align:end;font-variant-numeric:tabular-nums;font-size:13px;}
+    .assistant-table-scroll th:first-child {text-align:start;}
+    .assistant-table-scroll thead th,.assistant-table-scroll tfoot :is(th,td) {background:var(--subtle);font-weight:650;color:var(--ink);}
+    .assistant-table-scroll thead th {font-size:12px;white-space:normal;}
+    .assistant-table-scroll tbody th {font-weight:500;}
+    .assistant-table-scroll tfoot tr:last-child>* {border:0;}
+    .assistant-report-notes {font-size:12px;line-height:1.55;color:var(--muted);}
+    .assistant-report-notes h4 {margin:0 0 6px;}
+    .assistant-report-notes ul {padding-inline-start:18px;margin:0 0 8px;}
+    .assistant-report-notes p {margin:0;}
+    .assistant-workspace :is(button,a):focus-visible,.assistant-close:focus-visible,.assistant-launch:focus-visible,.assistant-table-scroll:focus-visible {outline:2px solid var(--focus);outline-offset:2px;}
+    @media(prefers-reduced-motion:no-preference) {
+        .assistant-dialog[open] {animation:assistant-appear 180ms var(--motion-ease) both;}
+        .assistant-example,.assistant-launch,.assistant-submit,.assistant-download {transition:background-color 140ms,border-color 140ms,color 140ms;}
+        @keyframes assistant-appear {from{opacity:0;transform:translateY(7px) scale(.99)}to{opacity:1;transform:none}}
+    }
+    @media(max-width:1250px) {
+        .hospital-shell.hmis-shell .hospital-header .assistant-launch {width:40px;padding:0;}
+        .hospital-shell .assistant-launch>span {display:none;}
+    }
+    @media(max-width:960px) {
+        .hospital-shell.hmis-shell .hospital-header:has(.assistant-launch) .global-search {display:none;}
+    }
+    @media(max-width:760px) {
+        .hospital-shell .assistant-dialog {width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:13px;}
+        .assistant-dialog-header,.assistant-dialog-body,.assistant-dialog-footer,.assistant-full-page {padding:12px;}
+        .assistant-workspace {gap:14px;}
+        .assistant-example-grid {grid-template-columns:minmax(0,1fr);}
+        .assistant-composer textarea {font-size:16px;}
+        .assistant-close,.hospital-shell .assistant-workspace .assistant-submit,.assistant-download {min-height:44px;}
+        .hospital-shell.hmis-shell .hospital-header:has(.assistant-launch) .topbar-left {flex:1 1 auto;min-width:0;}
+        .hospital-shell.hmis-shell .hospital-header .assistant-launch {width:40px;min-height:40px;}
+    }
+    @media(max-width:440px) {
+        .hospital-shell.hmis-shell .hospital-header:has(.assistant-launch) .hospital-mobile-brand strong {display:none;}
+        .hospital-shell.hmis-shell .hospital-header:has(.assistant-launch) .hospital-mobile-brand .icon {display:none;}
+        .hospital-shell.hmis-shell .hospital-header:has(.assistant-launch) .hospital-mobile-brand {display:none;}
+        .assistant-local {display:none;}
+    }
+}
+@media print {
+    .assistant-dialog,.assistant-launch,.assistant-intro,.assistant-query-form,.assistant-examples,.assistant-download,.assistant-status,.assistant-error {display:none!important;}
+    .assistant-table-scroll {contain:none;overflow:visible;}
+}

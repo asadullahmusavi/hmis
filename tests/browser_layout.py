@@ -141,6 +141,33 @@ def run_browser_checks(base, cookies, check):
             """)))
         finally:
             post("/goog/cdp/execute",{"cmd":"Emulation.setEmulatedMedia","params":{"features":[]}})
+        # Real same-origin reporting through the new header dialog.
+        check("HMIS AI opens a keyboard-focusable local report dialog",bool(execute("""
+            const launch=document.querySelector('[data-assistant-launch]'),dialog=document.querySelector('[data-assistant-dialog]');
+            if(!launch||!dialog)return false;
+            launch.click();
+            return dialog.open&&document.activeElement===dialog.querySelector('[data-assistant-query]')&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+        assistant=post("/execute/async",{"script":"""
+            const done=arguments[arguments.length-1],dialog=document.querySelector('[data-assistant-dialog]');
+            if(!dialog?.open){done(false);return;}
+            const form=dialog.querySelector('[data-assistant-query-form]'),input=dialog.querySelector('[data-assistant-query]'),button=dialog.querySelector('[data-assistant-submit]'),result=dialog.querySelector('[data-assistant-result]');
+            input.value='gen report of 3 last day appointment and patent';form.requestSubmit(button);
+            const busy=button.disabled&&button.hasAttribute('data-hmis-loading');
+            const start=Date.now();
+            const timer=setInterval(()=>{
+                if(!button.disabled){
+                    clearInterval(timer);
+                    done(busy&&!result.hidden&&result.querySelectorAll('tbody tr').length===3&&result.querySelectorAll('.assistant-metric').length===2&&!result.querySelector('[data-assistant-download]').hidden);
+                }else if(Date.now()-start>10000){clearInterval(timer);done(false);}
+            },40);
+        ""","args":[]})
+        check("HMIS AI executes a real report request, shows loading and enables CSV",bool(assistant))
+        check("Closing HMIS AI clears the transient report and query",bool(execute("""
+            const dialog=document.querySelector('[data-assistant-dialog]');
+            dialog.querySelector('[data-assistant-close]').click();
+            return !dialog.open&&dialog.querySelector('[data-assistant-query]').value===''&&dialog.querySelector('[data-assistant-result]').hidden;
+        """)))
         check("Hospital dashboard has a compact quick-action toolbar",bool(execute("""
             const hero=document.querySelector('.command-heading');
             const zone=hero?.querySelector('.command-action-zone');
@@ -780,6 +807,13 @@ def run_browser_checks(base, cookies, check):
                 document.documentElement.scrollWidth<=innerWidth+2;
         """)
         check("Browser mobile: responsive dashboard and working navigation drawer", bool(mobile))
+        check("HMIS AI opens within a narrow mobile viewport",bool(execute("""
+            const launch=document.querySelector('[data-assistant-launch]'),dialog=document.querySelector('[data-assistant-dialog]');
+            if(!launch||!dialog)return false;
+            launch.click();const r=dialog.getBoundingClientRect();
+            const fits=dialog.open&&r.left>=0&&r.right<=innerWidth+2&&r.bottom<=innerHeight+2&&document.documentElement.scrollWidth<=innerWidth+2;
+            dialog.querySelector('[data-assistant-close]').click();return fits;
+        """)))
         check("Mobile dashboard header fits and wraps quick actions",bool(execute("""
             const toolbar=document.querySelector('.command-priority-toolbar'),hero=document.querySelector('.crux-summary');
             return !!toolbar&&!!hero&&getComputedStyle(toolbar).flexWrap==='wrap'&&

@@ -22,7 +22,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from browser_layout import run_browser_checks
 
@@ -38,10 +38,10 @@ class Client:
         self.base = base
         self.jar = http.cookiejar.CookieJar()
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
-    def request(self, path: str, data: dict | None = None) -> tuple[int, str, dict, str]:
+    def request(self, path: str, data: dict | None = None, headers: dict | None = None) -> tuple[int, str, dict, str]:
         payload = urllib.parse.urlencode(data, doseq=True).encode() if data is not None else None
         try:
-            r = self.opener.open(urllib.request.Request(self.base + path, data=payload), timeout=10)
+            r = self.opener.open(urllib.request.Request(self.base + path, data=payload, headers=headers or {}), timeout=10)
         except urllib.error.HTTPError as e:
             r = e
         return r.code, r.read().decode("utf-8"), dict(r.headers), urllib.parse.urlsplit(r.geturl()).path
@@ -551,6 +551,32 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Invalid visit type filter fails closed",client.request("/modules/encounters?visit_kind=invalid")[0]==422)
             check("Patient profile has a role-scoped care action bar and visit navigation",'id="patient-care-actions"' in client.request("/modules/patients/1")[1] and 'href="/modules/encounters?patient_id=1"' in client.request("/modules/patients/1")[1])
             check("Patient-scoped register includes the permitted patient identity", 'care-scope' in client.request("/modules/encounters?patient_id=1")[1] and 'href="/modules/patients/1"' in client.request("/modules/encounters?patient_id=1")[1])
+            # Local natural-language report: exact database totals, no identifiers.
+            assistant_headers={"Accept":"application/json"}
+            assistant_path="/assistant/report"
+            def ask(actor,query):
+                response=actor.request(assistant_path,{**actor.form("/dashboard"),"query":query},assistant_headers)
+                return response[0],json.loads(response[1])
+            prompt="gen report of 3 last day appointment and patent"
+            code,answer=ask(client,prompt)
+            report=answer["report"]
+            day=datetime.now(ZoneInfo("Asia/Kabul")).date()
+            first=(day-timedelta(days=2)).isoformat()
+            last=day.isoformat()
+            after=(day+timedelta(days=1)).isoformat()
+            expected_patients=scalar("SELECT COUNT(*) FROM patients WHERE created_at>=? AND created_at<? AND is_deleted=0",(first,after))
+            expected_appointments=scalar("SELECT COUNT(*) FROM appointments WHERE starts_at>=? AND starts_at<? AND patient_id NOT IN (SELECT id FROM patients WHERE is_deleted=1)",(first,after))
+            totals={item["key"]:item["total"] for item in report["metrics"]}
+            check("Assistant understands the exact requested three-day report",code==200 and answer["ok"] and report["start"]==first and report["end"]==last and len(report["days"])==3 and totals=={"patients":expected_patients,"appointments":expected_appointments})
+            check("Assistant daily totals and appointment status counts reconcile",sum(d["values"]["patients"] for d in report["days"])==expected_patients and sum(d["values"]["appointments"] for d in report["days"])==expected_appointments and sum(x["total"] for x in report["appointment_statuses"])==expected_appointments)
+            check("Assistant outputs aggregate data only and does not log raw prompts",patient["name"] not in json.dumps(report) and prompt not in str(scalar("SELECT field_names FROM audit_logs WHERE action='assistant_report' ORDER BY id DESC LIMIT 1")))
+            check("Assistant is accessible from the top bar and has a non-JavaScript report fallback", 'data-assistant-launch' in client.request("/modules/patients")[1] and 'data-assistant-dialog' in client.request("/dashboard")[1] and "Report results" in client.request(assistant_path,{**client.form("/assistant"),"query":prompt})[1])
+            check("Reception can generate permitted patient and appointment report",ask(reception,prompt)[0]==200)
+            code,denied=ask(lab,prompt)
+            check("Assistant denies mixed or unauthorized datasets without partial disclosure",code==403 and denied.get("ok") is False and "report" not in denied and ask(reception,"patients and collections today")[0]==403)
+            check("Assistant rejects unsupported write and patient-identifying commands",ask(client,"delete patients today")[0]==422 and ask(client,"show patient names")[0]==422 and ask(client,"patients last 91 days")[0]==422)
+            check("Assistant POST requires CSRF",client.request(assistant_path,{"query":prompt},assistant_headers)[0]==419)
+            check("Assistant reports actual financial receipts only to authorized users",ask(cashier,"collections today")[0]==200 and ask(lab,"collections today")[0]==403)
             run_browser_checks(base,client.jar,check)
             # Age mode uses the same server normalization for review and saving.
             age_form=client.request("/modules/patients/create")[1]

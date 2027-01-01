@@ -241,6 +241,22 @@ try {
     $reverse=$ledger->reverse($adjustment,token(['journal_date'=>$next,'evidence'=>'Subsequent-period reversal']));post($reverse);
     test('Reversal retains original and offsets in new period',function()use($ledger,$adjustment,$reverse,$end,$today,$reports,$start){same($ledger->journal($adjustment)['status'],'posted');same((int)$ledger->journal($reverse)['reversal_of'],$adjustment);same($ledger->balance(account('4000'),$end),-10000);same($ledger->balance(account('4000'),$today),0);same(metric($reports->trialBalance($start,$today),'Difference'),0);});
     test('All posted vouchers balance',fn()=>same((int)$db->value("SELECT COUNT(*) FROM (SELECT j.id FROM accounting_journals j JOIN accounting_journal_lines l ON l.journal_id=j.id WHERE j.status='posted' GROUP BY j.id HAVING SUM(l.debit_minor)<>SUM(l.credit_minor)) invalid"),0));
+    test('Local assistant aggregates actual dates and appointment statuses on the native database',function()use($db,$patient,$dept,$users,$stamp){
+        actor('admin');
+        try{
+            $day=date('Y-m-d');
+            $db->insert('appointments',['patient_id'=>$patient,'doctor_id'=>$users['doctor'],'department_id'=>$dept,
+                'starts_at'=>$day.' 09:00:00','ends_at'=>$day.' 09:30:00','duration_minutes'=>30,'status'=>'arrived',...$stamp]);
+            $report=(new \App\Services\ReportAssistant())->generate('patients and appointments today');
+            $metrics=array_column($report['metrics'],'total','key');
+            same($metrics['patients'],(int)$db->value('SELECT COUNT(*) FROM patients WHERE created_at>=? AND created_at<?',[$day,date('Y-m-d',strtotime('+1 day'))]));
+            same($metrics['appointments'],1);
+            same(array_column($report['appointment_statuses'],'total','key')['arrived'],1);
+            same(count($report['days']),1);
+            actor('cashier');
+            rejects(fn()=>(new \App\Services\ReportAssistant())->generate('patients and appointments today'),'permission');
+        }finally{actor('accountant');}
+    });
 }catch(Throwable $e){$failed++;echo "FAIL finance workflow: ".$e->getMessage()."\n".$e->getTraceAsString()."\n";}
 finally {if($file!==null)@unlink($file);}
 echo "Finance domain: $passed passed; $failed failed (".($mysql?'MariaDB':'SQLite').").\n";

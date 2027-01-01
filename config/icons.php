@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 return array (
+  'assistant' => '<path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/><path d="M19 2v4m-2-2h4M5 18v4m-2-2h4"/>',
   'filter' => '<path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/>',
   'fingerprint' => '<path d="M3 12a9 9 0 0 1 18 0m-15 1v-1a6 6 0 0 1 12 0v2m-9 2v-4a3 3 0 0 1 6 0v5m-3-5v7m-3-1v2m6-1v2m3-4v2M6 16v2m15-3v2"/>',
   'grid' => '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',

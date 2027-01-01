@@ -449,6 +449,25 @@ test('Linked patient recovery preserves signed visits, IDs, financial facts and 
     $_SERVER['REMOTE_ADDR']='127.0.0.1';
 });
 
+test('Report assistant understands the requested wording and inclusive Kabul dates',function(){
+    $day=new DateTimeImmutable('2027-01-01',new DateTimeZone('Asia/Kabul'));
+    $parse=fn($q)=>\App\Services\ReportAssistant::interpret($q,$day);
+    $expected=['sources'=>['patients','appointments'],'start'=>'2026-12-30','end'=>'2027-01-01','today'=>'2027-01-01'];
+    equal($parse('gen report of 3 last day appointment and patent'),$expected);
+    equal($parse('Generate a report of patients and appointments for the last three days'),$expected);
+    equal($parse('گزارش مریضان و نوبت ها از ۳ روز گذشته'),$expected);
+    equal($parse('د ناروغانو او نوبتونه تېرو ۳ ورځو راپور'),$expected);
+    equal($parse('patients and appointments from 2026-12-30 to 2027-01-01'),$expected);
+    equal($parse('appointments yesterday')['start'],'2026-12-31');
+    equal($parse('patient visits today')['sources'],['visits']);
+    equal($parse('admitted patients today')['sources'],['admissions']);
+});
+test('Report assistant rejects unknown, unsafe, ambiguous or oversized commands',function(){
+    $day=new DateTimeImmutable('2027-01-01');
+    foreach(['delete patients','show patient names','patients where id=1','patients last 91 days','patients last 0 days','patients tomorrow','patients today yesterday','patients from 2026-12-31 to 2026-12-30','appointments on 2027-01-02','appointments on 2026-02-30','patients last 3 days; DROP TABLE patients','patients last 3 days and diagnosis','patients age 25',str_repeat('a',401),['patients']] as $query)
+        rejects(fn()=>\App\Services\ReportAssistant::interpret($query,$day));
+});
+
 } catch(Throwable $e) {$failures++;$results[]=['name'=>'Suite setup / execution','passed'=>false,'error'=>$e->getMessage(),'location'=>$e->getFile().':'.$e->getLine()];}
 $report=['suite'=>'HMIS domain and security regression','database'=>'SQLite (isolated); MySQL/MariaDB execution not covered','php'=>PHP_VERSION,'tests'=>count($results),'passed'=>count($results)-$failures,'failed'=>$failures,'duration_seconds'=>round(microtime(true)-$started,3),'results'=>$results];
 foreach($results as $r)echo ($r['passed']?'PASS':'FAIL').' '.$r['name'].(isset($r['error'])?' — '.$r['error']:'').PHP_EOL;
