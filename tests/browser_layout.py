@@ -98,6 +98,16 @@ def run_browser_checks(base, cookies, check):
         """)
         check("Desktop hospital workstation: persistent navigation, solid surfaces and consistent design tokens",
               bool(desktop and desktop["selected"]=="/dashboard" and desktop["rail"] and desktop["header"]=="rgb(255, 255, 255)" and desktop["canvas"]=="rgb(243, 246, 247)" and desktop["primary"]=="rgb(7, 95, 101)" and desktop["surface"]=="rgb(255, 255, 255)" and desktop["radius"]=="12px" and desktop["cards"]==4 and desktop["panels"]==2 and desktop["mainWidth"]>950 and desktop["theme"] and desktop["fits"]),str(desktop))
+        check("Hero summary retains recorded activity context and a readable timestamp",bool(execute("""
+            const hero=document.querySelector('#hospital-summary .hospital-summary-hero');
+            if(!hero)return false;
+            const time=hero.querySelector('time');
+            const title=hero.querySelector('#summary-heading');
+            return !!title && !!time?.dateTime && !!hero.querySelector('.hospital-hero-description') &&
+                [...document.styleSheets].some(s=>(s.href||'').includes('/assets/hospital-hero.css')) &&
+                getComputedStyle(hero).backgroundImage!=='none' &&
+                document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         check("Hospital dashboard has a compact quick-action toolbar",bool(execute("""
             const hero=document.querySelector('.command-heading');
             const zone=hero?.querySelector('.command-action-zone');

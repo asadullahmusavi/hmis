@@ -72,7 +72,17 @@ $secondaryAttention=array_slice($orderedAttention,3);
         </section>
     </header>
     <section class="command-summary" id="hospital-summary" aria-labelledby="summary-heading">
-        <div class="workspace-section-heading"><h2 id="summary-heading"><?=e(t('Hospital summary'))?></h2><span><?=e(t('Recorded hospital activity'))?></span></div>
+        <div class="workspace-section-heading hospital-summary-hero">
+            <div class="hospital-hero-copy">
+                <p class="hospital-hero-kicker"><?=e(t('Hospital management'))?></p>
+                <h2 id="summary-heading"><?=e(t('Hospital summary'))?></h2>
+                <p class="hospital-hero-description"><?=e(t('Recorded hospital activity'))?></p>
+            </div>
+            <div class="hospital-hero-date">
+                <span class="hospital-hero-date-icon" aria-hidden="true"><?=icon('calendar')?></span>
+                <div><span><?=e(t('As of'))?> · <?=e(t('Kabul time'))?></span><time datetime="<?=e(date('c'))?>" dir="ltr"><?=e(date('d M Y · H:i'))?></time></div>
+            </div>
+        </div>
         <div class="command-metrics" data-metric-count="<?=count($metrics)?>">
         <?php foreach($metrics as $metric): ?>
             <article class="panel command-metric" data-metric-kind="<?=e($metric['kind'])?>">
