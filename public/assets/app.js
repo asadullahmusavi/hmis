@@ -124,6 +124,8 @@
       status.textContent=copy('searchPending','Searching… Current selection is unchanged.');
       timer = window.setTimeout(async () => {
         const controller = new AbortController(); activeRequest = controller;
+        let timedOut=false;
+        const timeout=window.setTimeout(()=>{timedOut=true;controller.abort();},15000);
         const query = new URLSearchParams({module: wrapper.dataset.module, field: wrapper.dataset.field, q: search.value});
         const payable=wrapper.dataset.module==='payments'&&wrapper.dataset.field==='invoice_id';
         const selectedAtRequest=select.value;
@@ -156,11 +158,18 @@
           const result=options.length ? String(options.length)+' '+copy('searchResults','matching records. Select a record below.') : copy('searchEmpty','No matches. Refine your search.');
           status.textContent = unavailable?copy('invoiceUnavailable','The selected invoice is no longer payable. Choose another invoice.'):result + (previousValue ? ' '+copy('selectionPreserved','Current selection is unchanged until you select another record.') : '');
         } catch (error) {
-          if (error.name !== 'AbortError' && version === sequence) status.textContent = copy('searchFailed','Search failed. Your selection was preserved; try again.');
+          if ((timedOut||error.name !== 'AbortError') && version === sequence) status.textContent = copy('searchFailed','Search failed. Your selection was preserved; try again.');
         } finally {
-          if(version === sequence) wrapper.removeAttribute('aria-busy');
+          window.clearTimeout(timeout);
+          if(version === sequence) {wrapper.removeAttribute('aria-busy');activeRequest=null;}
         }
       }, 300);
+    });
+    window.addEventListener('pageshow', event=>{
+      if(!event.persisted||!wrapper.hasAttribute('aria-busy'))return;
+      ++sequence;window.clearTimeout(timer);activeRequest?.abort();activeRequest=null;
+      wrapper.removeAttribute('aria-busy');
+      status.textContent=copy('selectionPreserved','Current selection is unchanged until you select another record.');
     });
   });
   const paymentContext=document.querySelector('[data-payment-context]');

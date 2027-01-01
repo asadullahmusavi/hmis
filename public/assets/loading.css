@@ -1,24 +1,16 @@
-/* Fluent progress ring for actual pending work, not ordinary navigation.
-   The button keeps its accessible name, dimensions and submitter value.
-   No inline styles, remote assets or fake timers. */
+/* UI Crux / Activity indicators. Actual operation state only. */
 @media screen {
-    button[data-hmis-loading] {
-        cursor:progress!important; opacity:1!important;
-    }
+    button[data-hmis-loading] {cursor:progress!important;opacity:1!important;}
     button[data-hmis-loading]::before {
-        content:""; display:inline-block; vertical-align:-.15em;
-        box-sizing:border-box; width:15px; height:15px; flex:0 0 15px;
-        border:2px solid currentColor; border-inline-end-color:transparent;
-        border-radius:50%; animation:hmis-progress-ring .75s linear infinite;
+        content:"";display:inline-block;vertical-align:-2px;box-sizing:border-box;
+        width:15px;height:15px;flex:0 0 15px;border:2px solid currentColor;
+        border-inline-end-color:transparent;border-radius:50%;
+        animation:crux-button-spin .75s linear infinite;
     }
-    button[data-hmis-loading]>svg.icon { display:none!important; }
-    button[data-hmis-loading]:not(.icon-button):not(:has(>svg.icon))::before { margin-inline-end:6px; }
-    .print-button[data-hmis-loading]::before { margin-inline-end:8px; }
-    @keyframes hmis-progress-ring { to { transform:rotate(360deg); } }
-    @media(prefers-reduced-motion:reduce) {
-        button[data-hmis-loading]::before { animation:none; }
-    }
-    @media(forced-colors:active) {
-        button[data-hmis-loading]::before { border-color:ButtonText; border-inline-end-color:transparent; }
-    }
+    button[data-hmis-loading]>svg.icon {display:none!important;}
+    button[data-hmis-loading]:not(.icon-button):not(:has(>svg.icon))::before {margin-inline-end:6px;}
+    .print-button[data-hmis-loading]::before {margin-inline-end:8px;}
+    @keyframes crux-button-spin {to{transform:rotate(360deg);}}
+    @media(prefers-reduced-motion:reduce){button[data-hmis-loading]::before{animation:none;}}
+    @media(forced-colors:active){button[data-hmis-loading]::before{border-color:ButtonText;border-inline-end-color:transparent;}}
 }

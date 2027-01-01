@@ -87,29 +87,59 @@ def run_browser_checks(base, cookies, check):
             return {selected:nav.querySelector('[aria-current="page"]')?.getAttribute('href'),
                 rail:getComputedStyle(sidebar).visibility==='visible'&&!sidebar.inert&&getComputedStyle(sidebar).position==='fixed',
                 header:getComputedStyle(header).backgroundColor,
+                sidebar:getComputedStyle(sidebar).backgroundColor,
                 canvas:getComputedStyle(document.body).backgroundColor,
                 primary:getComputedStyle(document.querySelector('.command-heading .primary')).backgroundColor,
                 surface:getComputedStyle(document.querySelector('.command-metric')).backgroundColor,
                 radius:getComputedStyle(document.querySelector('.command-metric')).borderTopLeftRadius,
                 cards:getComputedStyle(metrics).gridTemplateColumns.split(' ').length,panels:getComputedStyle(ops).gridTemplateColumns.split(' ').length,
                 mainWidth:main.getBoundingClientRect().width,
-                theme:loaded.some(s=>s.includes('/assets/hospital-ui.css'))&&!loaded.some(s=>['reference-ui','appearance','workspace-2028','cmyk','ios-workspace','fluent-light'].some(n=>s.includes('/assets/'+n+'.css'))),
+                theme:['crux-layout','crux-tokens','crux-components','crux-patterns'].every(n=>loaded.some(s=>s.includes('/assets/'+n+'.css')))&&!loaded.some(s=>['hospital-layout','hospital-ui','hospital-hero','hospital-compact','hospital-visits','reference-ui','appearance','workspace-2028','cmyk','ios-workspace','fluent-light'].some(n=>s.includes('/assets/'+n+'.css'))),
                 fits:document.documentElement.scrollWidth<=innerWidth+2};
         """)
         check("Desktop hospital workstation: persistent navigation, solid surfaces and consistent design tokens",
-              bool(desktop and desktop["selected"]=="/dashboard" and desktop["rail"] and desktop["header"]=="rgb(255, 255, 255)" and desktop["canvas"]=="rgb(243, 246, 247)" and desktop["primary"]=="rgb(7, 95, 101)" and desktop["surface"]=="rgb(255, 255, 255)" and desktop["radius"]=="12px" and desktop["cards"]==4 and desktop["panels"]==2 and desktop["mainWidth"]>950 and desktop["theme"] and desktop["fits"]),str(desktop))
-        check("Hero summary retains recorded activity context and a readable timestamp",bool(execute("""
-            const hero=document.querySelector('#hospital-summary .hospital-summary-hero');
+              bool(desktop and desktop["selected"]=="/dashboard" and desktop["rail"] and desktop["header"]=="rgb(255, 255, 255)" and desktop["sidebar"]=="rgb(24, 36, 60)" and desktop["canvas"]=="rgb(243, 245, 250)" and desktop["primary"]=="rgb(50, 85, 183)" and desktop["surface"]=="rgb(255, 255, 255)" and desktop["radius"]=="14px" and desktop["cards"]==4 and desktop["panels"]==2 and desktop["mainWidth"]>950 and desktop["theme"] and desktop["fits"]),str(desktop))
+        check("Crux overview retains recorded activity context and a readable timestamp",bool(execute("""
+            const hero=document.querySelector('#hospital-summary .crux-summary');
             if(!hero)return false;
             const time=hero.querySelector('time');
             const title=hero.querySelector('#summary-heading');
-            return !!title && !!time?.dateTime && !!hero.querySelector('.hospital-hero-description') &&
-                [...document.styleSheets].some(s=>(s.href||'').includes('/assets/hospital-hero.css')) &&
-                getComputedStyle(hero).backgroundImage!=='none' &&
+            return !!title && !!time?.dateTime && !!hero.querySelector('.crux-summary-description') &&
+                [...document.styleSheets].some(s=>(s.href||'').includes('/assets/crux-patterns.css')) &&
+                getComputedStyle(hero).backgroundImage==='none' &&
                 hero.getBoundingClientRect().height<=76 &&
                 Math.abs(hero.getBoundingClientRect().width-document.querySelector('.command-metrics').getBoundingClientRect().width)<2 &&
                 document.documentElement.scrollWidth<=innerWidth+2;
         """)))
+        check("Crux preferences modal opens, focuses its control and cancels without changing settings",bool(execute("""
+            const trigger=document.querySelector('.crux-pref-launch'),dialog=document.querySelector('[data-crux-display-dialog]');
+            if(!trigger||!dialog)return false;
+            const previous=window.SehatDisplay.get('text');
+            trigger.click();
+            const field=dialog.querySelector('[data-crux-pref="text"]');
+            const opened=dialog.open&&dialog.contains(document.activeElement);
+            field.value=previous==='standard'?'large':'standard';
+            dialog.querySelector('[data-crux-cancel]').click();
+            return opened&&!dialog.open&&window.SehatDisplay.get('text')===previous;
+        """)))
+        check("Crux preferences modal applies browser settings without a server mutation",bool(execute("""
+            const trigger=document.querySelector('.crux-pref-launch'),dialog=document.querySelector('[data-crux-display-dialog]');
+            trigger.click();
+            dialog.querySelector('[data-crux-pref="text"]').value='large';
+            dialog.querySelector('[data-crux-pref="scroll"]').value='page';
+            dialog.querySelector('form').requestSubmit();
+            const applied=!dialog.open&&window.SehatDisplay.get('text')==='large'&&document.documentElement.dataset.displayScroll==='page';
+            window.SehatDisplay.reset();
+            return applied;
+        """)))
+        try:
+            post("/goog/cdp/execute",{"cmd":"Emulation.setEmulatedMedia","params":{"features":[{"name":"prefers-reduced-motion","value":"reduce"}]}})
+            check("Reduced motion disables Crux modal animation",bool(execute("""
+                const trigger=document.querySelector('.crux-pref-launch'),dialog=document.querySelector('[data-crux-display-dialog]');
+                trigger.click();const off=getComputedStyle(dialog).animationName==='none';dialog.close();return off;
+            """)))
+        finally:
+            post("/goog/cdp/execute",{"cmd":"Emulation.setEmulatedMedia","params":{"features":[]}})
         check("Hospital dashboard has a compact quick-action toolbar",bool(execute("""
             const hero=document.querySelector('.command-heading');
             const zone=hero?.querySelector('.command-action-zone');
@@ -307,7 +337,7 @@ def run_browser_checks(base, cookies, check):
         """)
         check("Refined bed directory: status cards, action hierarchy, warning and single search focus",
               bool(bed_directory and bed_directory["count"]>=2 and bed_directory["selected"] and
-                   bed_directory["notice"] and bed_directory["radius"]=="12px" and
+                   bed_directory["notice"] and bed_directory["radius"]=="14px" and
                    bed_directory["marker"] not in (None,"none") and bed_directory["focused"] and
                    bed_directory["outline"]=="none" and bed_directory["border"]=="0px" and
                    bed_directory["shadow"] not in (None,"none") and bed_directory["banner"] and
@@ -511,11 +541,17 @@ def run_browser_checks(base, cookies, check):
             const done=arguments[arguments.length-1],invoice=document.querySelector('#field-invoice_id'),amount=document.querySelector('#field-amount'),search=invoice?.closest('[data-reference]')?.querySelector('input[type=search]');
             if(!invoice||!amount||!search){done(false);return;}
             const selected=invoice.value,entered=amount.value;
-            let finished=false;
+            let finished=false,busy=false;
             const finish=value=>{if(!finished){finished=true;done(value);}};
-            invoice.addEventListener('hmis:reference-updated',event=>finish(!event.detail?.unavailable&&invoice.value===selected&&amount.value===entered&&!!invoice.selectedOptions[0]?.dataset.remainingMinor),{once:true});
+            const wrapper=invoice.closest('[data-reference]'),loader=wrapper?.querySelector('.crux-reference-loader');
+            const idle=!!loader&&getComputedStyle(loader).display==='none';
+            invoice.addEventListener('hmis:reference-updated',event=>{
+                const kept=!event.detail?.unavailable&&invoice.value===selected&&amount.value===entered&&!!invoice.selectedOptions[0]?.dataset.remainingMinor;
+                setTimeout(()=>finish(idle&&busy&&kept&&!wrapper.hasAttribute('aria-busy')&&getComputedStyle(loader).display==='none'),0);
+            },{once:true});
             search.value='nonexistent-billing-reference-xyz';
             document.querySelector('[data-pay-refresh]').click();
+            busy=wrapper.getAttribute('aria-busy')==='true'&&!!loader&&getComputedStyle(loader).display==='flex';
             setTimeout(()=>finish(false),5000);
         ""","args":[]})))
         navigate("/modules/invoices/create")
@@ -662,7 +698,7 @@ def run_browser_checks(base, cookies, check):
         """)
         check("Browser mobile: responsive dashboard and working navigation drawer", bool(mobile))
         check("Mobile dashboard header fits and wraps quick actions",bool(execute("""
-            const toolbar=document.querySelector('.command-priority-toolbar'),hero=document.querySelector('.hospital-summary-hero');
+            const toolbar=document.querySelector('.command-priority-toolbar'),hero=document.querySelector('.crux-summary');
             return !!toolbar&&!!hero&&getComputedStyle(toolbar).flexWrap==='wrap'&&
                 hero.getBoundingClientRect().right<=innerWidth+2&&document.documentElement.scrollWidth<=innerWidth+2;
         """)))

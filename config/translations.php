@@ -3,6 +3,7 @@ declare(strict_types=1);
 return array (
   'fa' => 
   array (
+    'Apply preferences' => 'اعمال تنظیمات نمایش',
     'Name, MRN or phone' => 'نام، شماره دوسیه یا تلفن',
     'Patient name, MRN or diagnosis' => 'نام مریض، شماره دوسیه یا تشخیص',
     'Archived' => 'آرشیف',
@@ -654,6 +655,7 @@ return array (
   ),
   'ps' => 
   array (
+    'Apply preferences' => 'د ښودنې تنظیمات پلي کړئ',
     'Name, MRN or phone' => 'نوم، د دوسیې شمېره یا تلیفون',
     'Patient name, MRN or diagnosis' => 'د ناروغ نوم، د دوسیې شمېره یا تشخیص',
     'Archived' => 'آرشیف شوي',

@@ -1,7 +1,8 @@
-/* Consolidated functional layout: native form, table, clinical, navigation, print and responsive geometry. All screen palette choices live in hospital-ui.css. */
-
-/* app geometry */
 @charset "UTF-8";
+/* UI Crux: responsive layout contracts and native module geometry.
+   Clinical workflows, table structure, form grids and printable fallbacks.
+   Visual choices belong to crux-tokens, crux-components and crux-patterns. */
+/* app geometry */
 :root{--sidebar:246px;color-scheme:light;}
 *{box-sizing:border-box;}
 body{margin:0;background:var(--surface);color:var(--ink);font-size:14px;line-height:1.55;}

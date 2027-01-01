@@ -1,30 +1,4 @@
-/* Sehat HMIS hospital workstation — single screen design system.
- * Original implementation informed by OpenMRS O3 / Carbon patterns:
- * persistent task navigation, readable clinical records and clear actions.
- * No theme switching, remote fonts, imagery or fabricated clinical data.
- */
-:root {
-    color-scheme:light;
-    --ink:#172b36;--muted:#52616e;--canvas:#f3f6f7;--surface:#ffffff;
-    --white:#ffffff;--subtle:#eef3f5;--border:#d4dfe4;--control-line:#667b87;
-    --primary:#075f65;--primary-hover:#06484e;--primary-light:#e5f3f1;
-    --link-ink:#07575e;--focus:#0b6586;--hover:#eaf3f3;
-    --header:#ffffff;--header-ink:#172b36;--header-muted:#52616e;
-    --success-ink:#146443;--success-bg:#e6f4ec;
-    --warning-ink:#765000;--warning-bg:#fff3d8;
-    --danger-ink:#a1273f;--danger-bg:#fcecf0;
-    --info-ink:#164f7b;--info-bg:#e3eef7;
-    --success:var(--success-ink);--warning:var(--warning-ink);--danger:var(--danger-ink);
-    --line-strong:var(--control-line);--teal:#146443;--red:var(--danger-ink);
-    --chart-secondary:#687f92;
-    --radius:12px;--control-radius:8px;--shadow:0 1px 3px rgb(24 54 61 / 4%);
-    --sidebar:248px;--ui-gap:18px;--ui-gutter:24px;--ui-card-radius:12px;--ui-control-height:42px;
-    --table-cell-y:10px;--table-cell-x:14px;--scroll-thumb:#6e8291;--scroll-track:#e3eaf0;
-    --hospital-header-height:64px;--hospital-patient-height:0px;
-    --hospital-scroll-offset:calc(var(--hospital-header-height) + var(--hospital-patient-height) + 12px);
-    --base-text:14px;--caption-text:12px;
-    font-family:"Segoe UI",Tahoma,Arial,sans-serif;
-}
+/* UI Crux / Components. Reusable shell, form, table, navigation, feedback and dialog components. */
 /* Keep print-specific audited styles independent of the screen system. */
 @media screen {
     *{box-sizing:border-box}
@@ -50,7 +24,7 @@
         display:flex;flex-direction:column;visibility:visible;transform:none;
         width:var(--sidebar);height:100dvh;max-height:100vh;overflow:hidden;
         background:var(--surface);color:var(--ink);border:0;border-inline-end:1px solid var(--border);
-        z-index:50;box-shadow:none;border-radius:0;
+        z-index:50;box-shadow:0 3px 18px rgb(15 25 45 / 8%);border-radius:0;
     }
     html[dir=rtl] .hospital-shell.hmis-shell .sidebar{inset:0 0 0 auto;transform:none}
     .hospital-shell .sidebar .brand{
@@ -116,7 +90,7 @@
         display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
         position:sticky;inset-block-start:0;z-index:40;
         height:auto;min-height:64px;padding:9px 24px;margin:0;
-        background:var(--header);color:var(--header-ink);border:0;border-block-end:1px solid var(--border);border-radius:0;box-shadow:none;
+        background:var(--header);color:var(--header-ink);border:0;border-block-end:1px solid var(--border);border-radius:0;box-shadow:0 2px 10px rgb(22 37 66 / 4%);
     }
     .hospital-header .topbar-left{display:flex;align-items:center;gap:10px;flex:1 1 160px;min-width:0}
     .hospital-header-title{display:grid;gap:2px;min-width:0}
@@ -140,10 +114,10 @@
     .hospital-shell.hmis-shell .hospital-header .global-search input{color:var(--ink);font-size:13px;min-width:0;border:0;background:transparent;outline:none}
     .hospital-shell.hmis-shell .hospital-header .global-search .icon{color:var(--link-ink)}
     .hospital-shell.hmis-shell .hospital-header .global-search .global-search-submit{min-width:30px;width:30px;height:30px;min-height:30px;color:var(--link-ink);background:transparent;border:0}
-    .hospital-shell.hmis-shell .hospital-header .global-search:focus-within{box-shadow:0 0 0 3px #b6d9d6;border-color:var(--focus)}
+    .hospital-shell.hmis-shell .hospital-header .global-search:focus-within{box-shadow:0 0 0 3px var(--focus-ring);border-color:var(--focus)}
     .hospital-shell.hmis-shell .hospital-header .global-search input:focus-visible{outline:none;box-shadow:none}
     .hospital-shell.hmis-shell .hospital-header .language-menu>summary{padding:6px 9px}
-    .hospital-shell.hmis-shell .hospital-header .language-menu .language-options{background:#fff;border:1px solid var(--border);border-radius:3px;box-shadow:0 6px 20px #172f4033}
+    .hospital-shell.hmis-shell .hospital-header .language-menu .language-options{background:#fff;border:1px solid var(--border);border-radius:var(--control-radius);box-shadow:var(--shadow-raised)}
     .hospital-shell.hmis-shell .hospital-header .language-options button{background:#fff;color:var(--ink)}
     .hospital-shell.hmis-shell .hospital-header .language-options button:hover,.hospital-shell.hmis-shell .hospital-header .language-options button[aria-current]{background:var(--primary-light);color:var(--link-ink)}
     .hospital-shell.hmis-shell .hospital-header .language-options button:focus-visible{outline-color:var(--focus)}
@@ -178,7 +152,7 @@
         min-width:0;gap:12px;align-items:center;flex-wrap:wrap;
     }
     .hospital-shell.hmis-shell .main :is(.page-heading h1,.finance-page-heading h1,.command-heading h1){
-        color:var(--ink);font-size:clamp(25px,2.25vw,33px);line-height:1.2;font-weight:650;letter-spacing:-.7px;
+        color:var(--ink);font-size:clamp(25px,2.25vw,33px);line-height:1.2;font-weight:700;letter-spacing:-.65px;
         margin:0 0 5px;
     }
     .hospital-shell .main :is(.page-heading p,.panel-heading p,.eyebrow,.muted,.panel-note,.reference-status,.footer,.optional-label,.care-subtle,.care-empty){color:var(--muted)}
@@ -194,7 +168,7 @@
         background:var(--surface);color:var(--link-ink);border:1px solid var(--control-line);box-shadow:none;
     }
     .hospital-shell.hmis-shell .main .button.primary:not(.danger-outline),.hospital-guest .button.primary:not(.danger-outline){
-        background:var(--primary);color:#fff;border:1px solid var(--primary);box-shadow:none;
+        background:var(--primary);color:#fff;border:1px solid var(--primary);box-shadow:0 2px 5px rgb(50 85 183 / 20%);
     }
     .hospital-shell.hmis-shell .main .button.primary:not(.danger-outline):hover,.hospital-guest .button.primary:not(.danger-outline):hover{
         background:var(--primary-hover);color:#fff;border-color:var(--primary-hover);
@@ -242,7 +216,7 @@
     .hospital-shell .notice.info,.hospital-guest .notice.info{color:var(--info-ink);background:var(--info-bg);border-color:#b2cadc;border-inline-start-color:var(--info-ink)}
     .hospital-shell .notice.warning,.hospital-guest .notice.warning{color:var(--warning-ink);background:var(--warning-bg);border-color:#d5bd86;border-inline-start-color:#956700}
     .hospital-shell .notice.error,.hospital-guest .notice.error{color:var(--danger-ink);background:var(--danger-bg);border-color:#d7a1af;border-inline-start-color:var(--danger-ink)}
-    .hospital-shell .toast{position:static;background:var(--success-bg);color:var(--success-ink);border:1px solid #a4c7b3;border-inline-start:4px solid var(--success-ink);box-shadow:none;margin-block:0 14px;border-radius:0;max-width:none}
+    .hospital-shell .toast{position:static;background:var(--success-bg);color:var(--success-ink);border:1px solid #a4c7b3;border-inline-start:4px solid var(--success-ink);box-shadow:var(--shadow);margin-block:0 14px;border-radius:var(--control-radius);max-width:none}
     .hospital-shell .toast .icon-button{margin-inline-start:auto;min-width:36px;min-height:36px}
     .hospital-shell .main .hci-error-summary:focus,.hospital-guest .hci-error-summary:focus{outline:3px solid var(--danger-ink);outline-offset:2px}
     .hospital-shell .main .hci-unsaved{background:var(--warning-bg);color:var(--warning-ink);border-inline-start:3px solid var(--warning-ink)}
@@ -257,10 +231,10 @@
         border-block-end:1px solid var(--border);overflow-wrap:anywhere;min-width:0;
     }
     .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table) thead th{
-        background:#edf3f4;color:var(--ink);font-weight:650;min-height:40px;white-space:normal;text-align:start;
+        background:var(--subtle);color:var(--ink);font-weight:650;min-height:40px;white-space:normal;text-align:start;
     }
     .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table) tbody td{background:var(--surface)}
-    .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table) tbody tr:nth-child(even) td{background:#f8fafb}
+    .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table) tbody tr:nth-child(even) td{background:#f8f9fd}
     .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table) tbody tr:is(:hover,:focus-within) td{background:var(--hover)}
     .hospital-shell .main .table-scroll :is(td.money-cell,th.money-cell){white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
     .hospital-shell .main .records-panel .table-scroll{max-height:min(64vh,650px);overflow:auto;scroll-padding-block-start:52px}
@@ -376,14 +350,14 @@
     .display-settings-body>p,.display-settings-actions{grid-column:1/-1}
     .display-settings-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
     .display-settings-actions p{font-size:12px;color:var(--link-ink)}
-    .hospital-shell .workspace-command{background:var(--surface);border:1px solid var(--control-line);border-radius:var(--radius);box-shadow:0 12px 40px #172f4033}
+    .hospital-shell .workspace-command{background:var(--surface);border:1px solid var(--control-line);border-radius:var(--radius);box-shadow:var(--shadow-dialog)}
     .hospital-shell .workspace-command .workspace-command-link{color:var(--ink);border-radius:2px}
     .hospital-shell .workspace-command .workspace-command-link:is(:hover,[aria-current=page]){background:var(--primary-light);color:var(--link-ink)}
     .hospital-shell .workspace-density-choice button[aria-pressed=true]{background:var(--primary);color:#fff;border-color:var(--primary)}
     .hospital-shell .workspace-density-choice button[aria-pressed=true]:focus-visible{outline-color:var(--focus)}
     .hospital-guest .guest-main{max-width:1000px;margin:8vh auto;padding:20px}
     .hospital-guest .login-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);min-height:480px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);box-shadow:none;overflow:hidden}
-    .hospital-guest .login-story{background:#e7f3f1;color:var(--ink);border:0;padding:38px;display:flex;flex-direction:column;min-width:0}
+    .hospital-guest .login-story{background:var(--primary-light);color:var(--ink);border:0;padding:38px;display:flex;flex-direction:column;min-width:0}
     .hospital-guest .login-story .brand,.hospital-guest .login-story h1{color:var(--ink);font-size:28px}
     .hospital-guest .login-story .brand-sub,.hospital-guest .login-story :is(.eyebrow,p,.login-feature,.login-disclaimer){color:var(--header-muted)}
     .hospital-guest .login-story .login-feature .icon{color:var(--primary)}

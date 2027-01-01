@@ -1,0 +1,33 @@
+/* UI Crux / Foundations + semantic tokens.
+   One screen design; clinical colors are intentionally separate from branding.
+   Use system fonts, logical sizing and predictable 4/8px spacing. */
+:root {
+    color-scheme:light;
+    --ink:#19253b;--muted:#526079;--canvas:#f3f5fa;--surface:#ffffff;
+    --white:#ffffff;--subtle:#f0f3f9;--border:#dce2ed;--control-line:#718096;
+    --primary:#3255b7;--primary-hover:#263f91;--primary-light:#e9efff;
+    --link-ink:#24469b;--focus:#2d55b5;--hover:#edf2fe;
+    --header:#ffffff;--header-ink:#19253b;--header-muted:#526079;
+    --success-ink:#146443;--success-bg:#e6f4ec;
+    --warning-ink:#765000;--warning-bg:#fff3d8;
+    --danger-ink:#a1273f;--danger-bg:#fcecf0;
+    --info-ink:#164f7b;--info-bg:#e3eef7;
+    --success:var(--success-ink);--warning:var(--warning-ink);--danger:var(--danger-ink);
+    --line-strong:var(--control-line);--teal:#146443;--red:var(--danger-ink);
+    --chart-secondary:#7183a3;
+    --nav-surface:#18243c;--nav-subtle:#202e49;--nav-ink:#eef3ff;--nav-muted:#b8c5dd;
+    --nav-border:#354764;--nav-control:#7083a5;--nav-hover:#283955;
+    --nav-active:#30456e;--nav-accent:#a8c0ff;
+    --focus-ring:#b9c9f8;
+    --radius:14px;--control-radius:9px;--shadow:0 2px 6px rgb(22 37 66 / 5%);
+    --shadow-raised:0 10px 24px rgb(22 37 66 / 9%);
+    --shadow-dialog:0 24px 80px rgb(14 25 48 / 25%);
+    --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;
+    --motion-fast:120ms;--motion-normal:180ms;--motion-ease:cubic-bezier(.2,.8,.2,1);
+    --sidebar:244px;--ui-gap:16px;--ui-gutter:24px;--ui-card-radius:14px;--ui-control-height:42px;
+    --table-cell-y:10px;--table-cell-x:14px;--scroll-thumb:#7e8da5;--scroll-track:#e5eaf2;
+    --hospital-header-height:64px;--hospital-patient-height:0px;
+    --hospital-scroll-offset:calc(var(--hospital-header-height) + var(--hospital-patient-height) + 12px);
+    --base-text:14px;--caption-text:12px;
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+}

@@ -4,7 +4,7 @@ $billing=in_array($kind,['invoice','receipt'],true);
 ?>
 <!doctype html>
 <html lang="en" dir="<?=e($profile['direction'])?>">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=e($doc['title'].' · '.$doc['reference'])?></title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/printing.css?v=5"><link rel="stylesheet" href="<?=e($style)?>"><script src="/assets/printing.js?v=5" defer></script><link rel="stylesheet" href="/assets/loading.css?v=1"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=e($doc['title'].' · '.$doc['reference'])?></title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/printing.css?v=6"><link rel="stylesheet" href="<?=e($style)?>"><script src="/assets/printing.js?v=5" defer></script><link rel="stylesheet" href="/assets/loading.css?v=2"></head>
 <body class="print-preview-body">
 <aside class="print-controls no-print" id="print-controls" dir="ltr">
     <header><a href="<?=e($back)?>" class="print-back">← Back to source</a><strong>Print preview</strong><span>Settings revision <?=$settings['revision']?:'default'?></span><a class="print-preview-link" href="#document-preview">Jump to document preview ↓</a></header>
