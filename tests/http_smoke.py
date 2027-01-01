@@ -343,7 +343,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Print shortcut from dashboard", "/reports?" in client.request("/dashboard")[1] and "Print daily summary" in client.request("/dashboard")[1])
             for route in ["/dashboard","/workspace","/modules/patients","/modules/patients/create","/bed-board","/accounting","/reports","/users","/audit","/account"]:
                 status_code,markup,_,_=client.request(route)
-                check("Shared HCI shell: "+route,status_code==200 and '/assets/hospital-ui.css?v=9' in markup and re.search(r'/assets/hci\.js\?v=\d+',markup) is not None and '/assets/interface.js?v=1' in markup and '/assets/workstation.js?v=1' in markup and '/assets/display-preferences.js?v=1' in markup)
+                check("Shared HCI shell: "+route,status_code==200 and all(re.search(r'/assets/'+re.escape(asset)+r'\?v=[1-9]\d*(?=["\'])',markup) is not None for asset in ["hospital-ui.css","hospital-compact.css","hci.js","interface.js","workstation.js","hospital-ui.js","display-preferences.js"]))
             settings=client.request("/account")[1]
             check("Accessibility settings remain but theme customization is removed", 'data-display-settings' in settings and 'data-display-reset' in settings and 'data-theme-selector' not in settings and all('data-display-key="'+key+'"' in settings for key in ["density","text","scroll"]))
             patient_form=client.request("/modules/patients/create")[1]
@@ -351,10 +351,10 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Patient form has accessible section navigation",'href="#form-section-1"' in patient_form and 'id="form-section-1"' in patient_form and 'aria-labelledby="form-title-1"' in patient_form)
             invoice_form=client.request("/modules/invoices/create")[1]
             check("Invoice line inputs have associated labels",'for="invoice-service-0"' in invoice_form and 'id="invoice-service-0"' in invoice_form and 'for="invoice-quantity-0"' in invoice_form)
-            for asset in ["hospital-layout.css","hospital-ui.css","hospital-ui.js","display-preferences.js","hospital-finance.css","hospital-access.css","hospital-intake.css","hospital-hr.css","hospital-fingerprint.css","hospital-printing-admin.css","hci.js","workspace.js","bed-board.js","intake.js","loading.css","sidebar-state.js","workstation.js","language-menu.js"]:
+            for asset in ["hospital-layout.css","hospital-ui.css","hospital-ui.js","display-preferences.js","hospital-finance.css","hospital-access.css","hospital-intake.css","hospital-hr.css","hospital-fingerprint.css","hospital-printing-admin.css","hci.js","workspace.js","bed-board.js","intake.js","loading.css","sidebar-state.js","workstation.js","language-menu.js","hospital-compact.css","interface.js","printing.css","printing.js"]:
                 check("Stage 3 local asset is served: "+asset, client.request("/assets/"+asset)[0]==200)
             if shutil.which("node"):
-                for asset in ["workspace.js","bed-board.js","hci.js","app.js","finance.js","intake.js","sidebar-state.js","hospital-ui.js","display-preferences.js","workstation.js","language-menu.js"]:
+                for asset in ["workspace.js","bed-board.js","hci.js","app.js","finance.js","intake.js","sidebar-state.js","hospital-ui.js","display-preferences.js","workstation.js","language-menu.js","interface.js","printing.js"]:
                     result=subprocess.run(["node","--check",str(ROOT/"public"/"assets"/asset)],capture_output=True,text=True)
                     check("Stage 3 JavaScript syntax: "+asset,result.returncode==0,result.stderr)
             # Put a real appointment and surgery in the isolated fixture.

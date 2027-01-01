@@ -14,7 +14,7 @@ jobs:
       - name: Install test runtime
         run: |
           sudo apt-get update
-          sudo apt-get install -y php-cli php-sqlite3
+          sudo apt-get install -y php-cli php-sqlite3 poppler-utils
       - name: PHP syntax
         run: find app config database public resources scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: JavaScript syntax
