@@ -48,6 +48,35 @@
         });
         window.addEventListener('pageshow',event=>{if(event.persisted&&dialog.open)dialog.close('cancel');});
     }
+    // Appointment end-time preview uses civil Kabul clock values. Interpret
+    // the entered local date/time as a neutral clock for arithmetic, rather
+    // than the browser's potentially different time zone. The server remains
+    // authoritative for availability, validation and the persisted end time.
+    const schedule=document.querySelector('[data-appointment-time-preview]');
+    if(schedule){
+        const form=schedule.closest('form');
+        const start=form?.querySelector('#field-starts_at');
+        const duration=form?.querySelector('#field-duration_minutes');
+        const output=schedule.querySelector('[data-appointment-end]');
+        if(start&&duration&&output){
+            const refresh=()=>{
+                const minutes=duration.valueAsNumber;
+                const time=new Date(start.value+'Z');
+                let value='—';
+                if(start.value&&start.validity.valid&&duration.validity.valid&&Number.isInteger(minutes)&&minutes>=5&&minutes<=240&&!Number.isNaN(time.getTime())){
+                    const end=new Date(time.getTime()+minutes*60000);
+                    value=end.toISOString().slice(0,16).replace('T',' · ');
+                }
+                if(output.textContent!==value)output.textContent=value;
+            };
+            schedule.hidden=false;
+            start.addEventListener('input',refresh);duration.addEventListener('input',refresh);
+            start.addEventListener('change',refresh);duration.addEventListener('change',refresh);
+            form.addEventListener('reset',()=>requestAnimationFrame(refresh));
+            window.addEventListener('pageshow',refresh);
+            refresh();
+        }
+    }
     // A compact activity strip is shown only by aria-busy on a real
     // reference request. Do not mask an existing selection with a skeleton.
     document.querySelectorAll('.reference-control[data-reference]').forEach(control=>{

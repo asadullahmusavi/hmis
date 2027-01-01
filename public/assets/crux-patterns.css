@@ -610,3 +610,52 @@
     .hospital-shell .main .crux-summary-date {display:none;}
     .hospital-shell .main .crux-summary {background:none!important;color:#111!important;border:0!important;}
 }
+
+/* Connected care patterns: compact action bar, readable patient identity
+   and contextual filters. Keep the Daylight palette and native page flow. */
+@media screen {
+    .hospital-shell.hmis-shell .main .care-action-bar {
+        display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+        gap:12px 20px;padding:12px 16px;margin-block:0 14px;min-width:0;
+        border-inline-start:3px solid var(--primary);box-shadow:none;
+    }
+    .hospital-shell .main .care-action-heading {flex:0 1 210px;min-width:0;}
+    .hospital-shell .main .care-action-heading h2 {font-size:15px;font-weight:700;line-height:1.35;margin:0 0 3px;}
+    .hospital-shell .main .care-action-heading p {font-size:12px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere;}
+    .hospital-shell .main .care-action-buttons {display:flex;flex:1 1 360px;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px;min-width:0;}
+    .hospital-shell.hmis-shell .main .care-action-buttons .button {min-height:36px;padding:7px 10px;font-size:13px;gap:6px;}
+    .hospital-shell .main .care-action-buttons .button .icon {width:15px;height:15px;flex:0 0 15px;}
+    .hospital-shell.hmis-shell .main .care-quick-action {color:var(--primary);background:var(--primary-light);border:1px solid var(--border);font-size:12px;gap:5px;min-height:32px;padding:5px 8px;}
+    .hospital-shell.hmis-shell .main .care-quick-action:hover {border-color:var(--primary);background:var(--hover);}
+    .hospital-shell .main .care-quick-action .icon {width:14px;height:14px;flex:0 0 14px;}
+    .hospital-shell .main .care-mrn {display:block;color:var(--muted);font-size:12px;line-height:1.35;margin-block-start:3px;overflow-wrap:anywhere;text-align:start;}
+    .hospital-shell .main .care-filter-help {grid-column:1/-1;color:var(--muted);font-size:12px;line-height:1.5;margin:0;overflow-wrap:anywhere;}
+    .hospital-shell .main .clinical-filter-context.care-scope {
+        display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;
+        margin:0;padding:10px 12px;border:0;border-block-end:1px solid var(--border);
+        background:var(--primary-light);color:var(--ink);min-width:0;
+    }
+    .hospital-shell .main .care-scope>div {display:flex;align-items:baseline;gap:5px 10px;flex-wrap:wrap;min-width:0;}
+    .hospital-shell .main .care-scope strong {font-size:14px;overflow-wrap:anywhere;}
+    .hospital-shell .main .care-scope .record-code {color:var(--link-ink);font-size:12px;}
+    .hospital-shell .main .care-scope-actions {gap:10px;flex-wrap:wrap;}
+    .hospital-shell .main .appointment-time-preview {
+        display:grid;gap:3px;margin-block-start:6px;padding:9px 11px;
+        border:1px solid var(--border);border-radius:var(--control-radius);background:var(--subtle);
+    }
+    .hospital-shell .main .appointment-time-preview>span {font-size:12px;color:var(--muted);}
+    .hospital-shell .main .appointment-time-preview output {font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink);text-align:start;}
+    .hospital-shell .main .appointment-time-preview small {line-height:1.4;color:var(--muted);}
+    .hospital-shell .main .clinical-patient-overview .clinical-tabs {gap:4px;flex-wrap:wrap;}
+    .hospital-shell .main .clinical-patient-overview .clinical-tabs a {min-height:36px;border-radius:var(--control-radius);}
+    .hospital-shell .main .clinical-patient-overview .clinical-tabs a[aria-current] {background:var(--primary-light);color:var(--link-ink);}
+    @media(max-width:760px),(pointer:coarse) {
+        .hospital-shell.hmis-shell .main .care-action-bar {padding:12px;}
+        .hospital-shell .main .care-action-heading {flex-basis:100%;}
+        .hospital-shell .main .care-action-buttons {flex-basis:100%;justify-content:flex-start;}
+        .hospital-shell.hmis-shell .main .care-action-buttons .button,.hospital-shell.hmis-shell .main .care-quick-action {min-height:44px;}
+    }
+}
+@media print {
+    .care-action-bar,.care-quick-action,.care-scope-actions,.appointment-time-preview {display:none!important;}
+}

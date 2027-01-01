@@ -22,6 +22,12 @@ if($q!=='')$filterChips['q']=t('Search').': '.$q;
 if($status!=='')$filterChips['status']=t('Status').': '.t(ucwords(str_replace('_',' ',$status)));
 if($todayOnly)$filterChips['today']=t('Today (Kabul)');
 if($sort!=='default')$filterChips['sort']=t($sort==='newest'?'Newest records':'Oldest records');
+if(isset($sectionFilters['clinician'])){
+    $clinicianLabel='#'.$sectionFilters['clinician'];
+    foreach($careClinicians as $clinician)if((string)$clinician['id']===$sectionFilters['clinician']){$clinicianLabel=$clinician['name'];break;}
+    $filterChips['clinician']=t('Clinician').': '.$clinicianLabel;
+}
+if(isset($sectionFilters['visit_kind']))$filterChips['visit_kind']=t('Visit type').': '.t(ucfirst($sectionFilters['visit_kind']));
 foreach(['from'=>'From date','through'=>'Through date'] as $dateKey=>$dateLabel)if(isset($sectionFilters[$dateKey]))$filterChips[$dateKey]=t($dateLabel).': '.$sectionFilters[$dateKey];
 foreach(['department_id'=>'Department','priority'=>'Priority','day'=>'Order date','flag'=>'Result flag'] as $filterKey=>$filterLabel){
     if(!isset($sectionFilters[$filterKey]))continue;
@@ -42,12 +48,29 @@ $searchHint=match($key){
     'invoices'=>Auth::can('patients.view')?'Invoice number, patient name or MRN':'Invoice number',
     'payments'=>Auth::can('patients.view')?'Receipt, invoice, patient name, MRN or transaction reference':'Receipt, invoice or transaction reference',
     'staff'=>'Name, code, job or department',
+    'appointments'=>'Patient name, MRN or visit reason',
     'encounters'=>'Patient name, MRN, reason or diagnosis','labs'=>'Patient name, MRN or test name','radiology'=>'Patient name, MRN or imaging study',
     default=>isset($m['fields']['patient_id'])?'Patient name or MRN':(!empty($m['search'])?implode(', ',array_map([View::class,'label'],$m['search'])):(isset($m['fields']['name'])?'Name':'Record ID')),
 };
 $searchPlaceholder=match($key){'patients'=>'Name, MRN or phone','appointments'=>'Patient name or MRN','encounters'=>'Patient name, MRN or diagnosis',default=>$searchHint};
-$advancedKeys=array_intersect_key($filterChips,array_flip(['sort','department_id','priority','day','flag','from','through']));
+$advancedKeys=array_intersect_key($filterChips,array_flip(['sort','department_id','priority','day','flag','from','through','clinician','visit_kind']));
 $advancedCount=count($advancedKeys)+($pageSize!==20?1:0);
+$quickCare=static function(array $record)use($key,$patientIdentities):?array {
+    if($key==='encounters'&&($record['status']??'')==='open'&&Auth::can('encounters.write')&&Auth::can('encounters.view')&&
+        (Auth::user()['role']==='admin'||(int)$record['clinician_id']===Auth::id()))
+        return ['/modules/encounters/'.$record['id'].'/edit','Continue visit'];
+    if(!Auth::can('patients.view'))return null;
+    $canVisit=Auth::can('encounters.write')&&Auth::can('encounters.view');
+    if($key==='patients'&&($record['registry_state']??'active')==='active'){
+        if($canVisit)return ['/modules/encounters/create?patient_id='.$record['id'],'Start patient visit'];
+        if(Auth::can('appointments.write')&&Auth::can('appointments.view'))return ['/modules/appointments/create?patient_id='.$record['id'],'Book appointment'];
+    }
+    if($canVisit&&$key==='appointments'&&($record['status']??'')==='arrived'){
+        $identity=$patientIdentities[(int)$record['patient_id']]??null;
+        if($identity&&empty($identity['registry_state']))return ['/modules/encounters/create?patient_id='.$record['patient_id'],'Start patient visit'];
+    }
+    return null;
+};
 $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient visit','appointments'=>'Book appointment','admissions'=>'Admit patient','staff'=>'Add staff','beds'=>'Create bed','labs'=>'New lab order','radiology'=>'New imaging order','invoices'=>'Create invoice','payments'=>'Record payment',default=>'Create record'};
 ?>
 <section class="page-heading module-heading register-page-heading">
@@ -177,9 +200,16 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
                 <div class="filter-field"><label for="diagnostic-day">Order date</label><select id="diagnostic-day" name="day"><option value="">All dates</option><option value="today" <?=($sectionFilters['day']??'')==='today'?'selected':''?>>Today (Kabul)</option></select></div>
                 <?php if($key==='labs'): ?><div class="filter-field"><label for="diagnostic-flag">Result flag</label><select id="diagnostic-flag" name="flag"><option value="">All flags</option><option value="critical" <?=($sectionFilters['flag']??'')==='critical'?'selected':''?>><?=e(t('Critical (recorded)'))?></option><option value="other" <?=($sectionFilters['flag']??'')==='other'?'selected':''?>><?=e(t('Not critical (includes unflagged)'))?></option></select></div><?php endif; ?>
             <?php endif; ?>
-            <?php if(in_array($key,['invoices','payments'],true)): ?>
+            <?php if(in_array($key,['appointments','encounters'],true)): ?>
+                <div class="filter-field"><label for="care-clinician"><?=e(t('Clinician'))?></label><select id="care-clinician" name="clinician"><option value=""><?=e(t('All clinicians'))?></option>
+                <?php $matchedClinician=false;foreach($careClinicians as $clinician):$selected=($sectionFilters['clinician']??'')===(string)$clinician['id'];$matchedClinician=$matchedClinician||$selected; ?><option value="<?=e($clinician['id'])?>" <?=$selected?'selected':''?>><?=e($clinician['name'])?></option><?php endforeach; ?>
+                <?php if(isset($sectionFilters['clinician'])&&!$matchedClinician): ?><option value="<?=e($sectionFilters['clinician'])?>" selected>#<?=e($sectionFilters['clinician'])?></option><?php endif; ?></select></div>
+                <?php if($key==='encounters'): ?><div class="filter-field"><label for="care-kind"><?=e(t('Visit type'))?></label><select name="visit_kind" id="care-kind"><option value=""><?=e(t('All visit types'))?></option><?php foreach($m['fields']['kind']['options'] as $kind): ?><option value="<?=e($kind)?>" <?=($sectionFilters['visit_kind']??'')===$kind?'selected':''?>><?=e(t(ucfirst($kind)))?></option><?php endforeach; ?></select></div><?php endif; ?>
+            <?php endif; ?>
+            <?php if(in_array($key,['appointments','encounters','invoices','payments'],true)): ?>
                 <div class="filter-field billing-date-filter"><label for="billing-from"><?=e(t('From date'))?></label><input type="date" id="billing-from" name="from" value="<?=e($sectionFilters['from']??'')?>" min="1900-01-01" max="2199-12-31"></div>
                 <div class="filter-field billing-date-filter"><label for="billing-through"><?=e(t('Through date'))?></label><input type="date" id="billing-through" name="through" value="<?=e($sectionFilters['through']??'')?>" min="1900-01-01" max="2199-12-31"></div>
+                <?php if($key==='appointments'): ?><p class="care-filter-help"><?=e(t('A custom date range overrides Today. Results use appointment start time (Kabul).'))?></p><?php elseif($key==='encounters'): ?><p class="care-filter-help"><?=e(t('Date range uses the visit date, or the recorded date if no visit date was entered.'))?></p><?php endif; ?>
             <?php endif; ?>
             <div class="filter-field">
                 <label for="sort-filter"><?=e(t('Sort by'))?></label>
@@ -198,7 +228,7 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
     </div>
 
     <?php if(isset($sectionFilters['invoice_id'])): ?><p class="clinical-filter-context"><?=e(t('Invoice'))?> #<?=e($sectionFilters['invoice_id'])?> · <a class="text-link" href="/modules/payments"><?=e(t('Clear filters'))?></a></p><?php endif; ?>
-    <?php if(isset($sectionFilters['patient_id'])): ?><p class="clinical-filter-context">Showing records for patient #<?=e($sectionFilters['patient_id'])?> only. <a class="text-link" href="/modules/<?=e($key)?>">Clear patient scope</a></p><?php endif; ?>
+    <?php if(isset($sectionFilters['patient_id'])): ?><div class="clinical-filter-context care-scope"><div><span>Showing records for patient #<?=e($sectionFilters['patient_id'])?> only.</span><?php if($scopePatient): ?><strong dir="auto"><?=e($scopePatient['name'])?></strong><span class="record-code" dir="ltr"><?=e($scopePatient['mrn'])?></span><?php endif; ?></div><div class="care-scope-actions"><?php if($scopePatient): ?><a class="text-link" href="/modules/patients/<?=e($scopePatient['id'])?>"><?=e(t('Patient profile'))?></a><?php endif; ?><a class="text-link" href="/modules/<?=e($key)?>"><?=e(t('Clear patient scope'))?></a></div></div><?php endif; ?>
     <?php if($rows && $view==='table'&&$diagnostics!==null): ?>
         <?php require ROOT.'/resources/views/clinical/diagnostics-table.php'; ?>
     <?php elseif($rows && $view==='table'): ?>
@@ -214,11 +244,11 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
                         <tr>
                             <?php foreach($m['columns'] as $j=>$column): ?>
                                 <td class="<?=str_ends_with($column,'_minor')?'money-cell numeric':($column==='status'?'status-cell':'')?>">
-                                    <?php if($j===0): ?><a class="table-link" href="/modules/<?=e($key)?>/<?=$row['id']?>"><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></a>
+                                    <?php if($j===0||($key==='patients'&&$column==='name')): ?><a class="table-link" href="/modules/<?=e($key)?>/<?=$row['id']?>"><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></a><?php if($column==='patient_id'&&isset($patientIdentities[(int)$row['patient_id']])): ?><small class="care-mrn" dir="ltr"><?=e($patientIdentities[(int)$row['patient_id']]['mrn'])?></small><?php endif; ?>
                                     <?php else: ?><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?><?php endif; ?><?php if($key==='patients'&&$j===0&&($row['registry_state']??'active')!=='active'): ?> <?=badge($row['registry_state'])?><?php endif; ?>
                                 </td>
                             <?php endforeach; ?>
-                            <td class="register-action-column"><div class="record-actions"><a class="table-action" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('chevron')?></a><?php if($key==='invoices'&&Auth::can('payments.write')&&in_array($row['status'],['unpaid','partial'],true)&&$row['balance_minor']>0): ?><a class="button compact collect-action" href="/modules/payments/create?invoice_id=<?=(int)$row['id']?>"><?=icon('wallet')?><?=e(t('Collect payment'))?></a><?php endif; ?><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div></td>
+                            <td class="register-action-column"><div class="record-actions"><a class="table-action" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('chevron')?></a><?php if($careAction=$quickCare($row)): ?><a class="button compact care-quick-action" href="<?=e($careAction[0])?>" aria-label="<?=e(t($careAction[1]).' · #'.$row['id'])?>"><?=icon('heart')?><?=e(t($careAction[1]))?></a><?php endif; ?><?php if($key==='invoices'&&Auth::can('payments.write')&&in_array($row['status'],['unpaid','partial'],true)&&$row['balance_minor']>0): ?><a class="button compact collect-action" href="/modules/payments/create?invoice_id=<?=(int)$row['id']?>"><?=icon('wallet')?><?=e(t('Collect payment'))?></a><?php endif; ?><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -242,7 +272,7 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
                             <div><dt><?=e(View::label($column))?></dt><dd><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></dd></div>
                         <?php endforeach; ?>
                     </dl>
-                    <div class="record-card-actions"><a class="button full" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('arrow')?></a><?php if($key==='invoices'&&Auth::can('payments.write')&&in_array($row['status'],['unpaid','partial'],true)&&$row['balance_minor']>0): ?><a class="button compact collect-action" href="/modules/payments/create?invoice_id=<?=(int)$row['id']?>"><?=icon('wallet')?><?=e(t('Collect payment'))?></a><?php endif; ?><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div>
+                    <div class="record-card-actions"><a class="button full" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('arrow')?></a><?php if($careAction=$quickCare($row)): ?><a class="button compact care-quick-action" href="<?=e($careAction[0])?>" aria-label="<?=e(t($careAction[1]).' · #'.$row['id'])?>"><?=icon('heart')?><?=e(t($careAction[1]))?></a><?php endif; ?><?php if($key==='invoices'&&Auth::can('payments.write')&&in_array($row['status'],['unpaid','partial'],true)&&$row['balance_minor']>0): ?><a class="button compact collect-action" href="/modules/payments/create?invoice_id=<?=(int)$row['id']?>"><?=icon('wallet')?><?=e(t('Collect payment'))?></a><?php endif; ?><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div>
                 </article>
             <?php endforeach; ?>
         </div>

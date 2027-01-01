@@ -365,8 +365,20 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             # Put a real appointment and surgery in the isolated fixture.
             today=datetime.now(ZoneInfo("Asia/Kabul")).strftime("%Y-%m-%d")
             conn.execute("INSERT INTO appointments(id,patient_id,doctor_id,department_id,starts_at,ends_at,duration_minutes,status,created_at,updated_at) VALUES(1,1,?,1,?,?,30,'arrived',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",(doctor_id,today+" 09:00:00",today+" 09:30:00"))
+            conn.execute("UPDATE appointments SET reason='Synthetic appointment reason' WHERE id=1")
             conn.execute("INSERT INTO surgeries(id,patient_id,doctor_id,procedure_name,theatre,scheduled_at,ends_at,duration_minutes,consent_status,checklist_status,status,created_at,updated_at) VALUES(1,1,?,'Synthetic surgery schedule','Test theatre',?,?,30,'documented','documented','scheduled',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",(doctor_id,today+" 10:00:00",today+" 10:30:00"))
             conn.commit()
+            # Schedule filtering is based on scheduled start, not insertion date.
+            range_url=f"/modules/appointments?from={today}&through={today}&clinician={doctor_id}"
+            check("Appointment date range and clinician filter return matching appointments",client.request(range_url)[0]==200 and 'href="/modules/appointments/1"' in client.request(range_url)[1])
+            check("Appointment date range and clinician filter exclude nonmatching rows",'href="/modules/appointments/1"' not in client.request("/modules/appointments?from=1900-01-01&through=1900-01-01")[1] and 'href="/modules/appointments/1"' not in client.request("/modules/appointments?clinician=999999")[1])
+            check("Appointment reason is searchable",'href="/modules/appointments/1"' in client.request("/modules/appointments?q=Synthetic+appointment+reason")[1])
+            check("Custom appointment date range overrides Today",'href="/modules/appointments/1"' not in client.request("/modules/appointments?today=1&from=1900-01-01&through=1900-01-01")[1])
+            check("Invalid and reversed appointment filters are rejected",client.request("/modules/appointments?from=2026-03-02&through=2026-03-01")[0]==422 and client.request("/modules/appointments?clinician=invalid")[0]==422)
+            appointment=client.request("/modules/appointments/1")[1]
+            check("Arrived appointment offers a preselected patient visit and existing visit list", 'appointment-care-actions' in appointment and 'href="/modules/encounters/create?patient_id=1"' in appointment and 'href="/modules/encounters?patient_id=1"' in appointment)
+            check("Reception cannot start clinical visits from an appointment", 'href="/modules/encounters/create?patient_id=1"' not in reception.request("/modules/appointments/1")[1] and reception.request("/modules/encounters/create?patient_id=1")[0]==403)
+            check("Patient registration quick care links are scoped by role", 'href="/modules/encounters/create?patient_id=1"' in client.request("/modules/patients?q="+urllib.parse.quote(str(scalar("SELECT mrn FROM patients WHERE id=1"))))[1] and 'href="/modules/encounters/create?patient_id=1"' not in reception.request("/modules/patients?q="+urllib.parse.quote(str(scalar("SELECT mrn FROM patients WHERE id=1"))))[1] and 'href="/modules/appointments/create?patient_id=1"' in reception.request("/modules/patients?q="+urllib.parse.quote(str(scalar("SELECT mrn FROM patients WHERE id=1"))))[1])
             # Reference-inspired clinical workspaces use synthetic stored facts.
             conn.execute("INSERT INTO staff(name,staff_code,job_title,department_id,status,created_at,updated_at) VALUES('Synthetic staff profile','HTTP-STAFF-1','Test clinician',1,'active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)")
             conn.execute("INSERT INTO vitals(patient_id,recorded_at,pulse_bpm,spo2,systolic,diastolic,created_at,updated_at) VALUES(1,?,73,97,118,76,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",(today+" 08:00:00",))
@@ -527,6 +539,17 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Linked patient entry appears in Trash, with no permanent purge", "HTTP-PAT-RECOVERY" in client.request("/trash?module=patients_linked")[1] and client.request(f"/trash/{recovery_entry}/purge")[0]==422)
             client.request(recover_path,{**client.form(recover_path),"confirm":"1","reason":"Synthetic recovery","current_password":new_secret})
             check("Admin recovery restores original patient and visit IDs",scalar("SELECT is_deleted FROM patients WHERE id=?",(recover_patient,))==0 and client.request(f"/modules/patients/{recover_patient}")[0]==200 and client.request(f"/modules/encounters/{recover_visit}")[0]==200 and scalar("SELECT state FROM record_trash WHERE id=?",(recovery_entry,))=="restored")
+            # Filter and continue one isolated open visit. Actual start date is
+            # independent of the creation timestamp for historical documentation.
+            conn.execute("INSERT INTO encounters(patient_id,clinician_id,kind,chief_complaint,clinical_notes,status,visit_started_at,created_at,updated_at) VALUES(1,?,'outpatient','Synthetic filter visit','Synthetic plan','open',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",(admin_id,"2026-01-10 09:00:00"))
+            conn.commit()
+            visit_filter_id=scalar("SELECT id FROM encounters WHERE chief_complaint='Synthetic filter visit'")
+            visit_link=f'href="/modules/encounters/{visit_filter_id}"'
+            visits=client.request(f"/modules/encounters?from=2026-01-10&through=2026-01-10&visit_kind=outpatient&clinician={admin_id}")[1]
+            check("Visit filters use stored visit date, clinician and type",visit_link in visits and f'href="/modules/encounters/{visit_filter_id}/edit"' in visits and visit_link not in client.request("/modules/encounters?visit_kind=inpatient")[1])
+            check("Invalid visit type filter fails closed",client.request("/modules/encounters?visit_kind=invalid")[0]==422)
+            check("Patient profile has a role-scoped care action bar and visit navigation",'id="patient-care-actions"' in client.request("/modules/patients/1")[1] and 'href="/modules/encounters?patient_id=1"' in client.request("/modules/patients/1")[1])
+            check("Patient-scoped register includes the permitted patient identity", 'care-scope' in client.request("/modules/encounters?patient_id=1")[1] and 'href="/modules/patients/1"' in client.request("/modules/encounters?patient_id=1")[1])
             run_browser_checks(base,client.jar,check)
             locale=client.request("/locale",{**client.form("/dashboard"),"locale":"ps"})
             check("Pashto switches document to RTL", 'dir="rtl"' in locale[1] and 'lang="ps"' in locale[1])

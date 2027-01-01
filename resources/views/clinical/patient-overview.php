@@ -6,7 +6,7 @@ $po=$patientOverview;
 <nav class="clinical-tabs" aria-label="Patient workspace">
     <a href="/modules/patients/<?=$id?>" aria-current="page">Overview</a>
     <?php if(Auth::can('vitals.view')): ?><a href="/modules/patients/<?=$id?>/health"><?=icon('heart')?>Health overview</a><?php endif; ?>
-    <?php foreach(['prescriptions'=>'Medications','labs'=>'Lab results','radiology'=>'Imaging','notes'=>'Notes','invoices'=>'Billing'] as $section=>$label):if(!isset($po['counts'][$section]))continue;?><a href="/modules/<?=$section?>?patient_id=<?=$id?>"><?=e($label)?> <span class="clinical-tab-count"><?=$po['counts'][$section]?></span></a><?php endforeach; ?>
+    <?php foreach(['encounters'=>'Patient visits','appointments'=>'Appointments','prescriptions'=>'Medications','labs'=>'Lab results','radiology'=>'Imaging','notes'=>'Notes','invoices'=>'Billing'] as $section=>$label):if(!isset($po['counts'][$section]))continue;?><a href="/modules/<?=$section?>?patient_id=<?=$id?>"><?=e($label)?> <span class="clinical-tab-count"><?=$po['counts'][$section]?></span></a><?php endforeach; ?>
     <a href="#patient-record-details">Details</a><a href="#patient-activity">Activity</a>
 </nav>
 <?php if(array_key_exists('admission',$po)||array_key_exists('encounter',$po)||array_key_exists('nextAppointment',$po)): ?>

@@ -28,6 +28,7 @@ final class HospitalController {
         $staffOverview=$key==='staff'?$clinical->staff():null;
         $diagnostics=null;
         $sectionFilters=[];
+        $careClinicians=[];
         if($key==='patients'&&\App\Services\PatientRegistry::ready()){
             $registry=$_GET['registry']??'active';
             if(!in_array($registry,['active','archived','merged','all'],true))$registry='active';
@@ -60,12 +61,35 @@ final class HospitalController {
             }
         }
 
-        if(in_array($key,['invoices','payments'],true)){
+        // Date ranges use the meaning of the record, not the time the page was opened.
+        // Historical visits without a stored start time use their recorded creation date.
+        if(in_array($key,['appointments','encounters','invoices','payments'],true)){
+            $dateColumn=match($key){
+                'appointments'=>'starts_at',
+                'encounters'=>PatientRecovery::ready()?'COALESCE(visit_started_at,created_at)':'created_at',
+                default=>'created_at',
+            };
             $from=($_GET['from']??'')!==''?\App\Support\AccountingInput::date($_GET['from']):null;
             $through=($_GET['through']??'')!==''?\App\Support\AccountingInput::date($_GET['through']):null;
             if($from!==null&&$through!==null&&$from>$through)throw new ValidationException(['The start date must not follow the end date.']);
-            if($from!==null){$where[]='created_at>=?';$params[]=$from;$sectionFilters['from']=$from;}
-            if($through!==null){$where[]='created_at<?';$params[]=(new \DateTimeImmutable($through))->modify('+1 day')->format('Y-m-d');$sectionFilters['through']=$through;}
+            if($from!==null){$where[]=$dateColumn.'>=?';$params[]=$from;$sectionFilters['from']=$from;}
+            if($through!==null){$where[]=$dateColumn.'<?';$params[]=(new \DateTimeImmutable($through))->modify('+1 day')->format('Y-m-d');$sectionFilters['through']=$through;}
+        }
+        if(in_array($key,['appointments','encounters'],true)){
+            // Filter choices come only from visible records in this permitted
+            // module; include former clinicians who have historical records.
+            $column=$key==='appointments'?'doctor_id':'clinician_id';
+            $careClinicians=$this->db->all('SELECT DISTINCT u.id,u.name FROM '.$m['table'].' r JOIN users u ON u.id=r.'.$column.' WHERE '.PatientRecovery::scope('r.patient_id').' ORDER BY u.name,u.id');
+            if(($_GET['clinician']??'')!==''){
+                $selectedClinician=$positiveId($_GET['clinician']);
+                if($selectedClinician===null)throw new ValidationException(['Invalid clinician filter.']);
+                $where[]=$column.'=?';$params[]=$selectedClinician;$sectionFilters['clinician']=(string)$selectedClinician;
+            }
+            if($key==='encounters'&&($_GET['visit_kind']??'')!==''){
+                $kind=$_GET['visit_kind'];
+                if(!is_string($kind)||!in_array($kind,$m['fields']['kind']['options'],true))throw new ValidationException(['Invalid visit type filter.']);
+                $where[]='kind=?';$params[]=$kind;$sectionFilters['visit_kind']=$kind;
+            }
         }
         if($key==='payments'&&isset($_GET['invoice_id'])){
             $invoiceFilter=$positiveId($_GET['invoice_id']);
@@ -94,6 +118,9 @@ final class HospitalController {
             } elseif($key==='encounters') {
                 $where[]='(chief_complaint LIKE ? OR diagnosis LIKE ? OR patient_id IN (SELECT id FROM patients WHERE name LIKE ? OR mrn LIKE ?))';
                 array_push($params,...array_fill(0,4,SearchInput::pattern($q)));
+            } elseif($key==='appointments') {
+                $where[]='(reason LIKE ? OR patient_id IN (SELECT id FROM patients WHERE name LIKE ? OR mrn LIKE ?))';
+                array_push($params,...array_fill(0,3,SearchInput::pattern($q)));
             } elseif(isset($m['fields']['patient_id'])) {
                 $where[]='patient_id IN (SELECT id FROM patients WHERE name LIKE ? OR mrn LIKE ?)';
                 $params[]=SearchInput::pattern($q);$params[]=SearchInput::pattern($q);
@@ -112,7 +139,8 @@ final class HospitalController {
             }
         }
 
-        $todayOnly=$key==='appointments'&&($_GET['today']??'')==='1';
+        // An explicit range takes precedence over the Today preset.
+        $todayOnly=$key==='appointments'&&($_GET['today']??'')==='1'&&!isset($sectionFilters['from'])&&!isset($sectionFilters['through']);
         if($todayOnly) {
             $where[]='starts_at>=? AND starts_at<?';
             $params[]=date('Y-m-d');
@@ -148,7 +176,7 @@ final class HospitalController {
         $order=match($sort) {
             'oldest'=>'id ASC',
             'newest'=>'id DESC',
-            default=>$todayOnly?'starts_at ASC, id ASC':'id DESC',
+            default=>$key==='appointments'&&($todayOnly||isset($sectionFilters['from'])||isset($sectionFilters['through']))?'starts_at ASC, id ASC':'id DESC',
         };
         $rows=$this->db->all('SELECT * FROM '.$table.$sqlWhere.' ORDER BY '.$order.' LIMIT '.$pageSize.' OFFSET '.(($page-1)*$pageSize),$params);
         if($key==='invoices'){
@@ -176,8 +204,23 @@ final class HospitalController {
             foreach($this->db->all('SELECT id,name,mrn FROM patients WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).')',$ids) as $p)$names[$p['id']]=$p;
             foreach($rows as &$record){$record['patient_name']=$names[$record['patient_id']]['name']??'Not recorded';$record['patient_mrn']=$names[$record['patient_id']]['mrn']??'';}unset($record);
         }
+        // Show identity context only when patient registry read access is granted.
+        // One batched lookup avoids additional patient queries for every table cell.
+        $patientIdentities=[];$scopePatient=null;
+        if(Auth::can('patients.view')){
+            $ids=in_array($key,['appointments','encounters'],true)?array_values(array_unique(array_map('intval',array_column($rows,'patient_id')))):[];
+            if($patientFilter!==null)$ids[]=$patientFilter;
+            $ids=array_values(array_unique(array_filter($ids)));
+            if($ids){
+                $stateJoin=\App\Services\PatientRegistry::ready()?' LEFT JOIN patient_registry_states s ON s.patient_id=p.id':'';
+                $stateColumn=$stateJoin?',s.state AS registry_state':'';
+                foreach($this->db->all('SELECT p.id,p.name,p.mrn'.$stateColumn.' FROM patients p'.$stateJoin.' WHERE p.id IN ('.implode(',',array_fill(0,count($ids),'?')).') AND '.PatientRecovery::scope('p.id'),$ids) as $identity)
+                    $patientIdentities[(int)$identity['id']]=$identity;
+                $scopePatient=$patientFilter===null?null:($patientIdentities[$patientFilter]??null);
+            }
+        }
         Audit::log('list',$table);
-        View::render('index',compact('key','m','q','page','pageSize','count','rows','statuses','status','statusCounts','todayOnly','view','sort','description','staffOverview','diagnostics','sectionFilters','billingSummary')+['title'=>$m['title'],'active'=>$key]);
+        View::render('index',compact('key','m','q','page','pageSize','count','rows','statuses','status','statusCounts','todayOnly','view','sort','description','staffOverview','diagnostics','sectionFilters','billingSummary','careClinicians','patientIdentities','scopePatient')+['title'=>$m['title'],'active'=>$key]);
     }
     public function form(string $key,?int $id=null): void {
         $m=$this->service->module($key);Auth::require($key.'.write');$row=$id?$this->service->get($key,$id):[];
@@ -185,7 +228,7 @@ final class HospitalController {
         if($id && !$this->service->editable($key,$row)) throw new ValidationException(['This record is locked.']);
         $service=$this->service;
         $catalog=$key==='invoices'?$this->db->all("SELECT * FROM service_catalog WHERE status='active' ORDER BY name"):[];
-        $title=$key==='encounters'?($id?'Edit patient visit':'Start patient visit'):($id?'Edit record':match($key){'patients'=>'New patient','admissions'=>'Admit patient','invoices'=>'Create invoice','payments'=>'Record payment',default=>'Create record'});
+        $title=$key==='encounters'?($id?'Edit patient visit':'Start patient visit'):($key==='appointments'?($id?'Edit appointment':'Book appointment'):($id?'Edit record':match($key){'patients'=>'New patient','admissions'=>'Admit patient','invoices'=>'Create invoice','payments'=>'Record payment',default=>'Create record'}));
         View::render('form',compact('key','m','id','row','service','catalog','title')+['active'=>$key]);
     }
     public function save(string $key,?int $id=null): void {
@@ -245,7 +288,8 @@ final class HospitalController {
         $linkedInvoice=$key==='payments'&&Auth::can('invoices.view')?$this->db->one('SELECT id,number,status,total_minor,paid_minor FROM invoices WHERE id=?',[$row['invoice_id']]):null;
         $transfers=$key==='admissions'?$this->db->all('SELECT t.*,b1.label from_bed,b2.label to_bed,u.name user_name FROM admission_transfers t JOIN beds b1 ON b1.id=t.from_bed_id JOIN beds b2 ON b2.id=t.to_bed_id JOIN users u ON u.id=t.user_id WHERE t.admission_id=? ORDER BY t.id',[$id]):[];
         $patientOverview=$key==='patients'?(new ClinicalWorkspace())->patient($id):null;
-        View::render('show',compact('key','m','row','service','patient','allergies','timeline','items','invoicePayments','linkedInvoice','transfers','currentAdmission','patientOverview')+['title'=>$m['title'],'active'=>$key]);
+        $canStartCare=$patient!==null&&in_array($key,['patients','appointments'],true)&&!PatientRecovery::deleted($patientId)&&!\App\Services\PatientRegistry::state($patientId);
+        View::render('show',compact('key','m','row','service','patient','allergies','timeline','items','invoicePayments','linkedInvoice','transfers','currentAdmission','patientOverview','canStartCare')+['title'=>$m['title'],'active'=>$key]);
     }
     public function patientHealth(int $id): void {
         Auth::require('patients.view');Auth::require('vitals.view');

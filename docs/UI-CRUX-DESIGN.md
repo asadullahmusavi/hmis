@@ -59,3 +59,7 @@ regression workflow.
 ## Daylight revision
 
 The revised visual direction uses a light navigation rail, a neutral canvas and a restrained green action color. The dashboard separates actions from operational attention and combines the actual metrics into one divided overview surface. No priority queue is hidden behind horizontal scrolling. The register keeps its compact controls, with lighter segmented navigation and row separators. Login and print preview follow the same restrained palette. The underlying permission, validation, data and printing contracts are unchanged.
+
+## Connected care workflow revision
+
+Appointments can be filtered by date range and clinician, and patient visits by date range, clinician and visit type. An explicit appointment date range overrides the Today preset. Visit dates fall back to recorded creation time only when the actual start is absent. The appointment form previews the estimated end time using the Kabul clock. Patient profiles and arrived appointments offer role-scoped links to begin a visit with the patient preselected. The appointment and visit remain separate records; no appointment is automatically completed or linked merely by opening a form. Patient scope identity is displayed only to users with patient-read permission. Existing clinical authorization, state transition and scheduling checks remain server-side. No schema migration or demo data insertion is included.

@@ -460,6 +460,35 @@ def run_browser_checks(base, cookies, check):
             field.value=original; field.dispatchEvent(new Event('input',{bubbles:true}));
             return invalid&&changed&&!form.hasAttribute('data-hci-dirty');
         """)))
+        navigate("/modules/appointments/create")
+        check("Appointment end-time preview updates without saving and handles midnight",bool(execute("""
+            const start=document.querySelector('#field-starts_at'),duration=document.querySelector('#field-duration_minutes');
+            const preview=document.querySelector('[data-appointment-time-preview]'),end=preview?.querySelector('[data-appointment-end]');
+            if(!start||!duration||!end)return false;
+            const originalStart=start.value,originalDuration=duration.value;
+            start.value='2027-01-01T23:50';duration.value='30';
+            duration.dispatchEvent(new Event('input',{bubbles:true}));
+            const midnight=end.textContent==='2027-01-02 · 00:20';
+            duration.value='2';duration.dispatchEvent(new Event('input',{bubbles:true}));
+            const invalid=end.textContent==='—';
+            start.value=originalStart;duration.value=originalDuration;duration.dispatchEvent(new Event('input',{bubbles:true}));
+            return midnight&&invalid&&!preview.hidden;
+        """)))
+        navigate("/modules/patients/1")
+        check("Patient profile keeps care actions together and visible",bool(execute("""
+            const bar=document.querySelector('#patient-care-actions');
+            const links=[...bar?.querySelectorAll('.care-action-buttons a')||[]];
+            return !!bar&&links.length>=2&&links.some(a=>a.getAttribute('href')==='/modules/encounters/create?patient_id=1')&&
+                links.some(a=>a.getAttribute('href')==='/modules/appointments/create?patient_id=1')&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+        navigate("/modules/appointments")
+        check("New appointment filters stay in the advanced filter disclosure",bool(execute("""
+            const details=document.querySelector('[data-register-advanced]');
+            if(!details||details.open)return false;
+            details.querySelector('summary').click();
+            return !!details.querySelector('#care-clinician')&&!!details.querySelector('input[name=from]')&&!!details.querySelector('input[name=through]')&&
+                details.querySelector('#care-clinician').getClientRects().length>0&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         # A compact register remains a single row at a practical desktop width.
         viewport(1440, 900)
         for compact_path in ["/modules/patients","/modules/appointments","/modules/encounters"]:

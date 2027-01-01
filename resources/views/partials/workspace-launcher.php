@@ -4,6 +4,7 @@ use App\Support\{Auth,AccountingMigrator};
 $quickActions=[
  ['patients.write','patients.view','/modules/patients/create','New patient','patients'],
  ['appointments.write','appointments.view','/modules/appointments/create','Book appointment','calendar'],
+ ['encounters.write','encounters.view','/modules/encounters/create','Start patient visit','heart'],
  ['admissions.write','admissions.view','/modules/admissions/create','Admit patient','bed'],
  ['vitals.write','vitals.view','/modules/vitals/create','Record vital signs','heart'],
  ['labs.write','labs.view','/modules/labs/create','New lab order','lab'],
