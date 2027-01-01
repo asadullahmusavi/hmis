@@ -99,7 +99,7 @@ def run_browser_checks(base, cookies, check):
                 fits:document.documentElement.scrollWidth<=innerWidth+2};
         """)
         check("Desktop hospital workstation: persistent navigation, solid surfaces and consistent design tokens",
-              bool(desktop and desktop["selected"]=="/dashboard" and desktop["rail"] and desktop["header"]=="rgb(255, 255, 255)" and desktop["sidebar"]=="rgb(255, 255, 255)" and desktop["canvas"]=="rgb(245, 247, 246)" and desktop["primary"]=="rgb(23, 105, 93)" and desktop["surface"]=="rgb(255, 255, 255)" and desktop["radius"]=="12px" and desktop["metricRadius"]=="0px" and desktop["cards"]==4 and desktop["panels"]==2 and desktop["mainWidth"]>950 and desktop["theme"] and desktop["fits"]),str(desktop))
+              bool(desktop and desktop["selected"]=="/dashboard" and desktop["rail"] and desktop["header"]=="rgb(255, 255, 255)" and desktop["sidebar"]=="rgb(255, 255, 255)" and desktop["canvas"]=="rgb(245, 247, 246)" and desktop["primary"]=="rgb(23, 105, 93)" and desktop["surface"]=="rgb(255, 255, 255)" and desktop["radius"]=="12px" and desktop["metricRadius"]=="12px" and desktop["cards"]==4 and desktop["panels"]==2 and desktop["mainWidth"]>950 and desktop["theme"] and desktop["fits"]),str(desktop))
         check("Crux overview retains recorded activity context and a readable timestamp",bool(execute("""
             const hero=document.querySelector('#hospital-summary .crux-summary');
             if(!hero)return false;
@@ -535,11 +535,28 @@ def run_browser_checks(base, cookies, check):
             """)))
         viewport(1366, 900)
         navigate("/modules/patients")
-        check("Register data and row actions retain consistent sizing",bool(execute("""
+        check("Professional patient register combines identity and keeps actions on one row",bool(execute("""
             const table=document.querySelector('.register-data-table'),actions=[...table?.querySelectorAll('.record-actions a')||[]];
             if(!table||!actions.length)return false;
-            return !!table.querySelector('.patient-birth-summary')&&actions.every(a=>parseFloat(getComputedStyle(a).minHeight)>=34&&getComputedStyle(a).borderRadius==='7px')&&document.documentElement.scrollWidth<=innerWidth+2;
+            const identity=table.querySelector('.register-identity'),rows=[...table.querySelectorAll('.register-row-actions')];
+            const print=table.querySelector('.record-print'),bounds=table.closest('.records-table-region');
+            return !!table.querySelector('.patient-birth-summary')&&!!identity?.querySelector('.record-code')&&
+                !!identity?.querySelector('.register-name')&&!table.querySelector('th[data-col=mrn]')&&
+                actions.every(a=>parseFloat(getComputedStyle(a).minHeight)>=36&&getComputedStyle(a).borderRadius==='8px')&&
+                rows.every(row=>getComputedStyle(row).flexWrap==='nowrap'&&[...row.children].every(a=>Math.abs(a.getBoundingClientRect().top-row.children[0].getBoundingClientRect().top)<2))&&
+                !!print?.getAttribute('aria-label')&&Math.abs(print.getBoundingClientRect().width-print.getBoundingClientRect().height)<=1&&
+                getComputedStyle(table.querySelector('td[data-col=sex]')).whiteSpace==='nowrap'&&
+                bounds.scrollWidth<=bounds.clientWidth+2&&document.documentElement.scrollWidth<=innerWidth+2;
         """)))
+        navigate("/modules/invoices")
+        check("Invoice table keeps amounts, status words and action groups intact",bool(execute("""
+            const table=document.querySelector('.register-data-table'),status=table?.querySelector('.status-cell .badge');
+            const amounts=[...table?.querySelectorAll('td[data-cell-kind=amount]')||[]],group=table?.querySelector('.register-row-actions');
+            return !!status&&getComputedStyle(status).whiteSpace==='nowrap'&&amounts.length>=2&&
+                amounts.every(td=>getComputedStyle(td).whiteSpace==='nowrap'&&getComputedStyle(td).textAlign==='end')&&
+                !!group&&getComputedStyle(group).flexWrap==='nowrap'&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+        navigate("/modules/patients")
         search_disclosure=execute("""
             const form=document.querySelector('.records-panel .search-form'),advanced=form?.querySelector('[data-register-advanced]');
             const query=form?.querySelector('#list-search'),hint=document.querySelector('#list-search-help');

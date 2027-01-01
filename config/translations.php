@@ -3,6 +3,10 @@ declare(strict_types=1);
 return array (
   'fa' => 
   array (
+    'Start visit' => 'آغاز ویزیت',
+    'Collect' => 'دریافت',
+    'Book' => 'ثبت نوبت',
+    'Review' => 'بررسی',
     'Current bed distribution' => 'توزیع فعلی بسترها',
     'Last 7 days · appointment totals' => '۷ روز گذشته · مجموع نوبت‌ها',
     'Last 7 days · recorded admission census' => '۷ روز گذشته · تعداد ثبت‌شده بستری‌ها',
@@ -687,6 +691,10 @@ return array (
   ),
   'ps' => 
   array (
+    'Start visit' => 'لیدنه پیل کړئ',
+    'Collect' => 'ترلاسه کړئ',
+    'Book' => 'وخت ثبت کړئ',
+    'Review' => 'کتنه',
     'Current bed distribution' => 'د بسترونو اوسنی وېش',
     'Last 7 days · appointment totals' => 'تېرې ۷ ورځې · د نوبتونو ټول شمېر',
     'Last 7 days · recorded admission census' => 'تېرې ۷ ورځې · د ثبت شوو بستري ناروغانو شمېر',

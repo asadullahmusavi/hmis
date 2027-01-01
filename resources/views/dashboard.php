@@ -105,20 +105,29 @@ $secondaryAttention=array_slice($orderedAttention,3);
     <section class="command-operations-section" id="daily-operations" aria-labelledby="operations-heading">
     <div class="workspace-section-heading"><h2 id="operations-heading"><?=e(t('Daily operations'))?></h2><div class="operations-heading-actions"><span><?=e(t('Kabul time'))?></span><button type="button" class="button compact" data-dashboard-collapse-all hidden data-expand="<?=e(t('Expand sections'))?>" data-collapse="<?=e(t('Collapse sections'))?>"><?=icon('chevron')?><span data-collapse-label><?=e(t('Collapse sections'))?></span></button></div></div>
     <div class="command-operational">
-        <?php if ($appointments!==null): ?>
-            <details open class="panel command-panel care-queue-panel dashboard-collapse" id="daily-care-queue">
-                <summary class="command-panel-heading"><h2><?=icon('patients')?><?=e(t('Today’s care queue'))?></h2><span class="dashboard-summary-meta"><span class="numeric"><?=$appointments['arrived']+$appointments['scheduled']?></span> <?=e(t('Waiting'))?> <?=icon('chevron')?></span></summary>
-                <div class="queue-overview">
-                    <div class="queue-overview-heading"><div class="queue-label"><span class="mini-status mini-arrived"></span><?=e(t('Checked in'))?> <strong class="numeric"><?=$appointments['arrived']?></strong><span class="mini-status mini-scheduled"></span><?=e(t('Scheduled'))?> <strong class="numeric"><?=$appointments['scheduled']?></strong></div><a class="small-link" href="/modules/appointments?today=1"><?=e(t('View all'))?><?=icon('arrow')?></a></div>
-                    <?php foreach (array_slice($appointments['queue'],0,4) as $i=>$entry): ?>
-                        <a class="command-queue-row" href="/modules/appointments/<?=$entry['id']?>">
-                            <span class="queue-avatar avatar-tone-<?=$i%3?>"><?=e(initial($entry['patient_name']))?></span>
-                            <span class="queue-person"><strong dir="auto"><?=e($entry['patient_name'])?></strong><small dir="auto"><?=e($entry['clinician'])?> · <span dir="ltr"><?=e($entry['mrn'])?></span></small></span>
-                            <span class="queue-time"><time dir="ltr" class="numeric"><?=e(date('H:i',strtotime($entry['starts_at'])))?></time><?=badge($entry['status'])?></span>
-                        </a>
+        <?php if ($appointments!==null || $surgery!==null): ?>
+            <details open class="panel command-panel schedule-panel dashboard-collapse" id="daily-schedule">
+                <summary class="command-panel-heading"><h2><?=icon('calendar')?><?=e(t('Today’s schedule'))?></h2><span class="dashboard-summary-meta"><?=e(date('D, d M'))?> <?=icon('chevron')?></span></summary>
+                <div class="schedule-content">
+                    <div class="schedule-date"><span><?=icon('clock')?><?=e(t('Kabul time'))?></span><a class="small-link" href="<?=$appointments!==null?'/modules/appointments?today=1':'/modules/surgeries'?>"><?=e(t('View all'))?><?=icon('arrow')?></a></div>
+                    <?php
+                    $scheduleGroups=[];
+                    if($appointments!==null)$scheduleGroups['Appointments']=$appointments['schedule'];
+                    if($surgery!==null)$scheduleGroups['Surgery schedule']=$surgery;
+                    ?>
+                    <div class="schedule-tabs" data-schedule-tabs hidden role="group" aria-label="<?=e(t('Today’s schedule'))?>">
+                        <?php foreach(array_keys($scheduleGroups) as $i=>$label): ?><button type="button" data-schedule-select="<?=$i?>" aria-pressed="<?=$i===0?'true':'false'?>"><?=e(t($label))?></button><?php endforeach; ?>
+                    </div>
+                    <?php $tab=0;foreach($scheduleGroups as $label=>$entries): ?>
+                        <div class="schedule-list" data-schedule-group="<?=$tab++?>">
+                            <h3 class="schedule-group-label"><?=e(t($label))?></h3>
+                            <?php
+                            $isSurgery=$label==='Surgery schedule';
+                            require ROOT.'/resources/views/partials/schedule-timeline.php';
+                            ?>
+                            <a class="text-link schedule-more" href="<?=$label==='Appointments'?'/modules/appointments?today=1':'/modules/surgeries'?>"><?=e(t($label))?> <?=icon('arrow')?></a>
+                        </div>
                     <?php endforeach; ?>
-                    <?php if($appointments['arrived']+$appointments['scheduled']>4): ?><p class="panel-note"><?=e(t('More patients are listed in the full queue.'))?></p><?php endif; ?>
-                    <?php if (!$appointments['queue']): ?><p class="command-empty"><?=e(t('No appointments are waiting in today’s queue.'))?></p><?php endif; ?>
                 </div>
             </details>
         <?php endif; ?>
@@ -145,29 +154,20 @@ $secondaryAttention=array_slice($orderedAttention,3);
             </details>
         <?php endif; ?>
 
-        <?php if ($appointments!==null || $surgery!==null): ?>
-            <details open class="panel command-panel schedule-panel dashboard-collapse" id="daily-schedule">
-                <summary class="command-panel-heading"><h2><?=icon('calendar')?><?=e(t('Today’s schedule'))?></h2><span class="dashboard-summary-meta"><?=e(date('D, d M'))?> <?=icon('chevron')?></span></summary>
-                <div class="schedule-content">
-                    <div class="schedule-date"><span><?=icon('clock')?><?=e(t('Kabul time'))?></span><a class="small-link" href="<?=$appointments!==null?'/modules/appointments?today=1':'/modules/surgeries'?>"><?=e(t('View all'))?><?=icon('arrow')?></a></div>
-                    <?php
-                    $scheduleGroups=[];
-                    if($appointments!==null)$scheduleGroups['Appointments']=$appointments['schedule'];
-                    if($surgery!==null)$scheduleGroups['Surgery schedule']=$surgery;
-                    ?>
-                    <div class="schedule-tabs" data-schedule-tabs hidden role="group" aria-label="<?=e(t('Today’s schedule'))?>">
-                        <?php foreach(array_keys($scheduleGroups) as $i=>$label): ?><button type="button" data-schedule-select="<?=$i?>" aria-pressed="<?=$i===0?'true':'false'?>"><?=e(t($label))?></button><?php endforeach; ?>
-                    </div>
-                    <?php $tab=0;foreach($scheduleGroups as $label=>$entries): ?>
-                        <div class="schedule-list" data-schedule-group="<?=$tab++?>">
-                            <h3 class="schedule-group-label"><?=e(t($label))?></h3>
-                            <?php
-                            $isSurgery=$label==='Surgery schedule';
-                            require ROOT.'/resources/views/partials/schedule-timeline.php';
-                            ?>
-                            <a class="text-link schedule-more" href="<?=$label==='Appointments'?'/modules/appointments?today=1':'/modules/surgeries'?>"><?=e(t($label))?> <?=icon('arrow')?></a>
-                        </div>
+        <?php if ($appointments!==null): ?>
+            <details open class="panel command-panel care-queue-panel dashboard-collapse" id="daily-care-queue">
+                <summary class="command-panel-heading"><h2><?=icon('patients')?><?=e(t('Today’s care queue'))?></h2><span class="dashboard-summary-meta"><span class="numeric"><?=$appointments['arrived']+$appointments['scheduled']?></span> <?=e(t('Waiting'))?> <?=icon('chevron')?></span></summary>
+                <div class="queue-overview">
+                    <div class="queue-overview-heading"><div class="queue-label"><span class="mini-status mini-arrived"></span><?=e(t('Checked in'))?> <strong class="numeric"><?=$appointments['arrived']?></strong><span class="mini-status mini-scheduled"></span><?=e(t('Scheduled'))?> <strong class="numeric"><?=$appointments['scheduled']?></strong></div><a class="small-link" href="/modules/appointments?today=1"><?=e(t('View all'))?><?=icon('arrow')?></a></div>
+                    <?php foreach (array_slice($appointments['queue'],0,4) as $i=>$entry): ?>
+                        <a class="command-queue-row" href="/modules/appointments/<?=$entry['id']?>">
+                            <span class="queue-avatar avatar-tone-<?=$i%3?>"><?=e(initial($entry['patient_name']))?></span>
+                            <span class="queue-person"><strong dir="auto"><?=e($entry['patient_name'])?></strong><small dir="auto"><?=e($entry['clinician'])?> · <span dir="ltr"><?=e($entry['mrn'])?></span></small></span>
+                            <span class="queue-time"><time dir="ltr" class="numeric"><?=e(date('H:i',strtotime($entry['starts_at'])))?></time><?=badge($entry['status'])?></span>
+                        </a>
                     <?php endforeach; ?>
+                    <?php if($appointments['arrived']+$appointments['scheduled']>4): ?><p class="panel-note"><?=e(t('More patients are listed in the full queue.'))?></p><?php endif; ?>
+                    <?php if (!$appointments['queue']): ?><p class="command-empty"><?=e(t('No appointments are waiting in today’s queue.'))?></p><?php endif; ?>
                 </div>
             </details>
         <?php endif; ?>

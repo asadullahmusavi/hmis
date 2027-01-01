@@ -164,7 +164,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Billing date filters exclude unrelated issue dates",outside[0]==200 and invoice_number not in outside[1])
             check("Reversed billing date range is rejected",client.request("/modules/invoices?from=2026-12-31&through=2026-01-01")[0]==422)
             check("Invalid page size falls back to safe default",'value="20" selected' in client.request("/modules/invoices?per_page=999999")[1])
-            check("Invoice list exposes collectible balance and direct collection action",'Outstanding balance' in billing[1] and 'class="button compact collect-action"' in billing[1])
+            check("Invoice list exposes collectible balance and direct collection action",'Outstanding balance' in billing[1] and 'class="button compact collect-action"' in billing[1] and 'aria-label="Collect payment #1"' in billing[1])
             malformed=client.request("/modules/invoices",{**client.form("/modules/invoices/create"),"patient_id":"1","items":"malformed","discount":"0"})
             check("Malformed invoice lines return editable validation form without creating an invoice",malformed[0]==200 and "Add between 1 and 20 invoice lines" in malformed[1] and 'id="invoice-service-0"' in malformed[1] and scalar("SELECT COUNT(*) FROM invoices")==1)
             scoped_payment=client.request("/modules/payments/create?invoice_id=1")

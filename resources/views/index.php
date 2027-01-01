@@ -71,6 +71,19 @@ $quickCare=static function(array $record)use($key,$patientIdentities):?array {
     }
     return null;
 };
+// Presentation columns: keep both patient identifiers in one identity cell.
+// Every other value and every authorized action remains available.
+$tableColumns=$key==='patients'?['name',...array_values(array_diff($m['columns'],['name','mrn']))]:$m['columns'];
+$cellKind=static function(string $column)use($m,$key):string {
+    if(($key==='patients'&&$column==='name')||$column==='patient_id')return 'identity';
+    if(str_ends_with($column,'_minor'))return 'amount';
+    if(in_array($column,['status','priority','result_flag'],true))return 'status';
+    if($column==='date_of_birth')return 'birth';
+    if(str_ends_with($column,'_at')||($m['fields'][$column]['type']??'')==='date')return 'date';
+    if(in_array($column,['number','receipt_number','mrn','staff_code','code','asset_tag','unit_number','batch_number','phone'],true))return 'code';
+    if(($m['fields'][$column]['type']??'')==='select'||in_array($column,['sex','kind','province','duration_minutes','quantity_available'],true))return 'short';
+    return 'text';
+};
 $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient visit','appointments'=>'Book appointment','admissions'=>'Admit patient','staff'=>'Add staff','beds'=>'Create bed','labs'=>'New lab order','radiology'=>'New imaging order','invoices'=>'Create invoice','payments'=>'Record payment',default=>'Create record'};
 ?>
 <section class="page-heading module-heading register-page-heading">
@@ -234,22 +247,33 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
     <?php elseif($rows && $view==='table'): ?>
         <div class="table-hint"><?=e(t('Scroll horizontally to see all columns'))?></div>
         <div class="table-scroll records-table-region" tabindex="0" role="region" aria-label="<?=e(t($m['title']))?>">
-            <table class="register-data-table">
+            <table class="register-data-table" data-register-module="<?=e($key)?>">
                 <thead><tr>
-                    <?php foreach($m['columns'] as $column): ?><th scope="col"><?=e($key==='patients'&&$column==='date_of_birth'?t('Age / date of birth'):View::label($column))?></th><?php endforeach; ?>
+                    <?php foreach($tableColumns as $column): $kind=$cellKind($column); ?><th scope="col" data-col="<?=e($column)?>" data-cell-kind="<?=e($kind)?>" class="<?=$kind==='amount'?'money-cell':''?>"><?=e($key==='patients'&&$column==='name'?t('Patient'):($key==='patients'&&$column==='date_of_birth'?t('Age / date of birth'):View::label($column)))?></th><?php endforeach; ?>
                     <th scope="col" class="register-action-column"><?=e(t('Actions'))?></th>
                 </tr></thead>
                 <tbody>
                     <?php foreach($rows as $row): ?>
                         <tr>
-                            <?php foreach($m['columns'] as $j=>$column): ?>
-                                <td class="<?=str_ends_with($column,'_minor')?'money-cell numeric':($column==='status'?'status-cell':'')?>">
-                                    <?php if($j===0||($key==='patients'&&$column==='name')): ?><a class="table-link" href="/modules/<?=e($key)?>/<?=$row['id']?>"><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></a><?php if($column==='patient_id'&&isset($patientIdentities[(int)$row['patient_id']])): ?><small class="care-mrn" dir="ltr"><?=e($patientIdentities[(int)$row['patient_id']]['mrn'])?></small><?php endif; ?>
+                            <?php foreach($tableColumns as $j=>$column): $kind=$cellKind($column); ?>
+                                <td data-col="<?=e($column)?>" data-cell-kind="<?=e($kind)?>" class="<?=$kind==='amount'?'money-cell numeric':($kind==='status'?'status-cell':'')?>">
+                                    <?php if($key==='patients'&&$column==='name'): ?>
+                                        <div class="register-identity">
+                                            <span class="register-avatar" aria-hidden="true"><?=e(initial($row['name']))?></span>
+                                            <div class="register-identity-copy"><a class="table-link register-name" dir="auto" href="/modules/patients/<?=$row['id']?>"><?=e($row['name'])?></a><small class="record-code" dir="ltr"><?=e($row['mrn'])?></small><?php if(($row['registry_state']??'active')!=='active'): ?><?=badge($row['registry_state'])?><?php endif; ?></div>
+                                        </div>
+                                    <?php elseif($j===0&&$column==='patient_id'&&isset($patientIdentities[(int)$row['patient_id']])): $identity=$patientIdentities[(int)$row['patient_id']]; ?>
+                                        <div class="register-identity"><span class="register-avatar" aria-hidden="true"><?=e(initial($identity['name']))?></span><div class="register-identity-copy"><a class="table-link register-name" dir="auto" href="/modules/<?=e($key)?>/<?=$row['id']?>"><?=e($identity['name'])?></a><small class="record-code" dir="ltr"><?=e($identity['mrn'])?></small></div></div>
+                                    <?php elseif($j===0): ?><a class="table-link register-name" href="/modules/<?=e($key)?>/<?=$row['id']?>"><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></a>
                                     <?php elseif($key==='patients'&&$column==='date_of_birth'): require ROOT.'/resources/views/partials/patient-birth-summary.php'; ?>
-                                    <?php else: ?><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?><?php endif; ?><?php if($key==='patients'&&$j===0&&($row['registry_state']??'active')!=='active'): ?> <?=badge($row['registry_state'])?><?php endif; ?>
+                                    <?php elseif($column==='sex'&&!empty($row[$column])): ?><?=e(t(ucfirst($row[$column])))?>
+                                    <?php else: ?><span class="register-cell-value"><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></span><?php endif; ?>
                                 </td>
                             <?php endforeach; ?>
-                            <td class="register-action-column"><div class="record-actions"><a class="table-action" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('chevron')?></a><?php if($careAction=$quickCare($row)): ?><a class="button compact care-quick-action" href="<?=e($careAction[0])?>" aria-label="<?=e(t($careAction[1]).' · #'.$row['id'])?>"><?=icon('heart')?><?=e(t($careAction[1]))?></a><?php endif; ?><?php if($key==='invoices'&&Auth::can('payments.write')&&in_array($row['status'],['unpaid','partial'],true)&&$row['balance_minor']>0): ?><a class="button compact collect-action" href="/modules/payments/create?invoice_id=<?=(int)$row['id']?>"><?=icon('wallet')?><?=e(t('Collect payment'))?></a><?php endif; ?><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div></td>
+                            <td class="register-action-column"><?php
+                                $actionRecord=$row;$actionModule=$key;$actionQuick=$quickCare($row);$actionPrint=$printKind;$actionMode='table';$actionOpenLabel='Open';
+                                require ROOT.'/resources/views/partials/register-row-actions.php';
+                            ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -273,7 +297,10 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
                             <div><dt><?=e($key==='patients'&&$column==='date_of_birth'?t('Age / date of birth'):View::label($column))?></dt><dd><?php if($key==='patients'&&$column==='date_of_birth'): require ROOT.'/resources/views/partials/patient-birth-summary.php'; else: ?><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?><?php endif; ?></dd></div>
                         <?php endforeach; ?>
                     </dl>
-                    <div class="record-card-actions"><a class="button full" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('arrow')?></a><?php if($careAction=$quickCare($row)): ?><a class="button compact care-quick-action" href="<?=e($careAction[0])?>" aria-label="<?=e(t($careAction[1]).' · #'.$row['id'])?>"><?=icon('heart')?><?=e(t($careAction[1]))?></a><?php endif; ?><?php if($key==='invoices'&&Auth::can('payments.write')&&in_array($row['status'],['unpaid','partial'],true)&&$row['balance_minor']>0): ?><a class="button compact collect-action" href="/modules/payments/create?invoice_id=<?=(int)$row['id']?>"><?=icon('wallet')?><?=e(t('Collect payment'))?></a><?php endif; ?><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div>
+                    <?php
+                    $actionRecord=$row;$actionModule=$key;$actionQuick=$quickCare($row);$actionPrint=$printKind;$actionMode='card';$actionOpenLabel='Open';
+                    require ROOT.'/resources/views/partials/register-row-actions.php';
+                    ?>
                 </article>
             <?php endforeach; ?>
         </div>

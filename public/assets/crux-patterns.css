@@ -569,18 +569,18 @@
     .hospital-shell.hmis-shell .main .command-priority-toolbar .attention-tile:not([data-queue-tone=critical]) {background:var(--subtle);border-color:transparent;}
     .hospital-shell.hmis-shell .main .command-priority-toolbar .attention-tile:not([data-queue-tone=critical]):hover {background:var(--hover);border-color:var(--primary);}
     .hospital-shell.hmis-shell .main .command-summary {
-        background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-        overflow:hidden;box-shadow:var(--shadow);padding:0;
+        background:transparent;border:0;border-radius:var(--radius);
+        overflow:visible;box-shadow:none;padding:0;
     }
-    .hospital-shell.hmis-shell .main .crux-summary {padding:10px 14px;margin:0;border-block-end:1px solid var(--border);}
+    .hospital-shell.hmis-shell .main .crux-summary {padding:4px 0 10px;margin:0;border:0;}
     .hospital-shell.hmis-shell .main .crux-summary h2 {font-size:17px;}
     .hospital-shell .main .crux-summary .crux-summary-date {background:transparent;border:0;padding:0;gap:6px;}
     .hospital-shell .main .crux-summary .crux-summary-date-icon {background:transparent;color:var(--muted);}
     .hospital-shell.hmis-shell .main .command-metrics {
-        gap:1px;background:var(--border);border:0;border-radius:0;align-items:stretch;
+        gap:12px;background:transparent;border:0;border-radius:0;align-items:stretch;
     }
     .hospital-shell.hmis-shell .main .command-metrics .command-metric[data-metric-kind] {
-        background:var(--surface);border:0;border-radius:0;box-shadow:none;
+        background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
         min-height:112px;padding:14px 16px;
     }
     .hospital-shell .main .command-metric>header h2 .icon {width:28px;height:28px;flex:0 0 28px;padding:6px;background:var(--primary-light);border-radius:8px;}
@@ -674,17 +674,15 @@
         color:var(--primary);
     }
     .hospital-shell .main .metric-comparison svg {display:block;width:100%;height:100%;overflow:visible;}
-    .hospital-shell .main .metric-spark-fill {fill:currentColor;opacity:.075;}
-    .hospital-shell .main .metric-spark-line {stroke:currentColor;stroke-width:2;opacity:.23;stroke-dasharray:100;stroke-dashoffset:0;}
-    .hospital-shell .main .metric-bed-bar {fill:currentColor;opacity:.12;}
-    .hospital-shell .main .metric-bed-0 {opacity:.23;}
+    .hospital-shell .main .metric-spark-fill {fill:currentColor;opacity:.12;}
+    .hospital-shell .main .metric-spark-line {stroke:currentColor;stroke-width:2;opacity:.28;}
+    .hospital-shell .main .metric-bed-bar {fill:currentColor;opacity:.17;}
+    .hospital-shell .main .metric-bed-0 {opacity:.29;}
     .hospital-shell .main .metric-bed-2 {fill:var(--warning-ink);}
     .hospital-shell .main .metric-bed-3 {fill:var(--muted);}
     .hospital-shell .main .metric-comparison-caption {font-size:11px;line-height:1.3;color:var(--muted);margin-block-start:1px;}
-    @keyframes crux-spark-reveal {from{stroke-dashoffset:100;opacity:0;}to{stroke-dashoffset:0;opacity:.23;}}
-    @keyframes crux-graph-fade {from{opacity:0;}to{opacity:1;}}
+    @keyframes crux-graph-fade {from{opacity:.8;}to{opacity:1;}}
     @media(prefers-reduced-motion:no-preference) {
-        .hospital-shell .main .metric-spark-line {animation:crux-spark-reveal 3.6s cubic-bezier(.2,.65,.25,1) both;}
         .hospital-shell .main .metric-comparison {animation:crux-graph-fade 3.6s ease-out both;}
     }
     .hospital-shell .main .operations-heading-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
@@ -794,43 +792,113 @@
         .hospital-shell .main .birth-mode-switch label>span {min-height:44px;}
         .hospital-shell .main .birth-mode-panel[data-birth-panel=dob] .birth-fields {grid-template-columns:minmax(0,1fr);}
     }
-    /* Data-first registers. Rows and actions share the same visual rhythm,
-       allow local overflow for genuinely wide data, and keep text legible. */
-    .hospital-shell.hmis-shell .main .records-table-region :is(th,td) {vertical-align:middle;padding-block:9px;padding-inline:12px;line-height:1.4;}
-    .hospital-shell.hmis-shell .main .records-table-region thead th {font-size:calc(var(--base-text) - 1px);font-weight:650;}
-    .hospital-shell .main .records-table-region tbody td {border-block-end:1px solid var(--border);}
+    /* Professional register specification.
+       Size against real content. Short values never break at arbitrary
+       letters; only long descriptive text can wrap within its own cell.
+       A single local table viewport retains all columns on small screens. */
+    .hospital-shell.hmis-shell .main .records-table-region {
+        --row-control:36px;
+        max-width:100%;
+    }
+    .hospital-shell.hmis-shell .main .records-table-region .register-data-table {
+        table-layout:auto;width:100%;min-width:100%;border-collapse:separate;border-spacing:0;
+    }
+    .hospital-shell.hmis-shell .main .records-table-region :is(th,td) {
+        vertical-align:middle;padding:11px 14px;line-height:1.4;
+        word-break:normal;overflow-wrap:normal;
+    }
+    .hospital-shell.hmis-shell .main .records-table-region thead th {
+        background:#f7f9f8;color:var(--muted);font-size:12px;font-weight:650;
+        line-height:1.35;white-space:normal;padding-block:12px;border-block-end:1px solid var(--border);
+    }
+    .hospital-shell.hmis-shell .main .records-table-region tbody td {
+        font-size:var(--base-text);border-block-end:1px solid var(--border);
+    }
     .hospital-shell .main .records-table-region tbody tr:last-child td {border-block-end:0;}
-    .hospital-shell .main .records-table-region .table-link {font-weight:650;text-underline-offset:3px;}
-    .hospital-shell .main .records-table-region .register-action-column {text-align:start;}
+    .hospital-shell.hmis-shell .main .records-table-region [data-cell-kind=identity] {min-width:190px;max-width:290px;}
+    .hospital-shell.hmis-shell .main .records-table-region [data-cell-kind=text] {min-width:100px;max-width:270px;}
+    .hospital-shell.hmis-shell .main .records-table-region [data-cell-kind=short] {min-width:74px;white-space:nowrap;}
+    .hospital-shell.hmis-shell .main .records-table-region [data-col=province] {min-width:92px;}
+    .hospital-shell.hmis-shell .main .records-table-region [data-col=phone] {min-width:112px;}
+    .hospital-shell.hmis-shell .main .records-table-region [data-cell-kind=birth] {min-width:132px;}
+    .hospital-shell.hmis-shell .main .records-table-region [data-cell-kind=status] {min-width:86px;}
+    .hospital-shell.hmis-shell .main .records-table-region [data-cell-kind=code] {white-space:nowrap;min-width:98px;}
+    .hospital-shell.hmis-shell .main .records-table-region [data-cell-kind=date] {white-space:nowrap;font-variant-numeric:tabular-nums;min-width:132px;}
+    .hospital-shell.hmis-shell .main .records-table-region [data-cell-kind=amount] {white-space:nowrap;text-align:end;min-width:104px;font-variant-numeric:tabular-nums;}
+    .hospital-shell.hmis-shell .main .records-table-region th[data-col=balance_minor] {white-space:normal;min-width:118px;}
+    .hospital-shell .main .register-cell-value {display:block;max-width:270px;overflow-wrap:break-word;word-break:normal;}
+    .hospital-shell .main .register-identity {display:flex;align-items:center;gap:10px;min-width:0;}
+    .hospital-shell .main .register-avatar {
+        display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;
+        background:var(--primary-light);color:var(--link-ink);border-radius:50%;
+        font-size:14px;font-weight:650;line-height:1;
+    }
+    .hospital-shell .main .register-identity-copy {display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;max-width:245px;}
+    .hospital-shell .main .records-table-region .register-name {
+        display:block;font-size:var(--base-text);font-weight:650;color:var(--ink);
+        line-height:1.35;overflow-wrap:break-word;word-break:normal;max-width:270px;text-decoration:none;
+    }
+    .hospital-shell .main .records-table-region a.register-name:hover {color:var(--link-ink);text-decoration:underline;text-underline-offset:3px;}
+    .hospital-shell .main .register-identity-copy .record-code {
+        display:block;color:var(--muted);font-size:12px;font-weight:400;
+        line-height:1.35;overflow-wrap:anywhere;text-align:start;
+    }
+    .hospital-shell .main .register-identity-copy .badge {margin-block-start:2px;}
+    .hospital-shell.hmis-shell .main .records-table-region .patient-birth-summary {white-space:nowrap;}
+    .hospital-shell .main .records-table-region .patient-birth-summary small {white-space:normal;line-height:1.35;overflow-wrap:normal;}
+    .hospital-shell.hmis-shell .main .records-table-region .badge {
+        min-height:24px;border-radius:999px;font-size:12px;padding:3px 8px;
+        line-height:1.3;white-space:nowrap;overflow-wrap:normal;
+    }
+    .hospital-shell.hmis-shell .main .records-table-region .register-action-column {
+        width:1%;white-space:nowrap;min-width:max-content;text-align:end;
+        padding-inline:12px 16px;
+    }
     .hospital-shell .main .record-actions,.hospital-shell .main .record-card-actions {
         display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:6px;min-width:0;
     }
+    .hospital-shell.hmis-shell .main .records-table-region .register-row-actions {
+        flex-wrap:nowrap;justify-content:flex-end;min-width:max-content;max-width:none;gap:6px;
+    }
     .hospital-shell.hmis-shell .main :is(.record-actions,.record-card-actions) :is(.button,.table-action) {
-        display:inline-flex;align-items:center;justify-content:center;gap:5px;
-        min-height:34px;height:auto;padding:6px 9px;border-radius:7px;
-        font-size:12px;font-weight:650;line-height:1.3;white-space:normal;box-shadow:none;text-decoration:none;
+        display:inline-flex;align-items:center;justify-content:center;gap:6px;
+        min-height:var(--row-control,36px);height:auto;padding:7px 10px;border-radius:8px;
+        font-size:12px;font-weight:600;line-height:1.3;white-space:normal;box-shadow:none;text-decoration:none;
     }
-    .hospital-shell.hmis-shell .main .record-actions .table-action {
-        border:1px solid var(--border);background:var(--surface);color:var(--link-ink);
+    .hospital-shell.hmis-shell .main .register-row-actions :is(.button,.table-action) {white-space:nowrap;flex:0 0 auto;}
+    .hospital-shell.hmis-shell .main :is(.record-actions,.record-card-actions) .table-action {
+        border:1px solid transparent;background:transparent;color:var(--link-ink);
     }
-    .hospital-shell.hmis-shell .main .record-actions .table-action:hover {border-color:var(--primary);background:var(--primary-light);}
-    .hospital-shell.hmis-shell .main :is(.record-actions,.record-card-actions) .care-quick-action {
-        background:var(--primary-light);color:var(--link-ink);border-color:var(--border);
+    .hospital-shell.hmis-shell .main :is(.record-actions,.record-card-actions) .table-action:hover {
+        border-color:var(--border);background:var(--primary-light);
+    }
+    .hospital-shell.hmis-shell .main :is(.record-actions,.record-card-actions) :is(.care-quick-action,.collect-action) {
+        background:var(--primary-light);color:var(--link-ink);border:1px solid transparent;
+    }
+    .hospital-shell.hmis-shell .main :is(.record-actions,.record-card-actions) :is(.care-quick-action,.collect-action):hover {
+        background:var(--primary-light);color:var(--primary-hover);border-color:var(--primary);
     }
     .hospital-shell.hmis-shell .main :is(.record-actions,.record-card-actions) .record-print {
         border-color:var(--border);color:var(--muted);background:var(--surface);
     }
-    .hospital-shell.hmis-shell .main :is(.record-actions,.record-card-actions) :is(.care-quick-action,.record-print):hover {
+    .hospital-shell.hmis-shell .main .register-row-actions .record-print {
+        width:var(--row-control);min-width:var(--row-control);padding:0;
+    }
+    .hospital-shell.hmis-shell .main :is(.record-actions,.record-card-actions) .record-print:hover {
         border-color:var(--primary);color:var(--link-ink);background:var(--hover);
     }
     .hospital-shell .main :is(.record-actions,.record-card-actions) .icon {width:15px;height:15px;flex:0 0 15px;}
-    .hospital-shell .main .records-table-region .status-cell .badge {white-space:normal;overflow-wrap:anywhere;line-height:1.35;}
-    .hospital-shell .main .register-pagination :is(.button,.register-page-numbers a) {min-height:34px;min-width:34px;}
-    html[data-workspace-density=compact] .hospital-shell.hmis-shell .main .records-table-region :is(th,td) {padding-block:6px;}
+    .hospital-shell .main .record-card-actions {border-block-start:1px solid var(--border);padding-block-start:10px;justify-content:flex-end;}
+    .hospital-shell .main .record-card-actions .table-action {margin-inline-end:auto;}
+    .hospital-shell .main .register-pagination :is(.button,.register-page-numbers a) {min-height:36px;min-width:36px;border-radius:8px;}
+    .hospital-shell.hmis-shell .main .register-pagination {padding:10px 14px;}
+    html[data-workspace-density=compact] .hospital-shell.hmis-shell .main .records-table-region :is(th,td) {padding-block:7px;}
     @media(max-width:760px),(pointer:coarse) {
+        .hospital-shell.hmis-shell .main .records-table-region {--row-control:44px;}
         .hospital-shell.hmis-shell .main :is(.record-actions,.record-card-actions) :is(.button,.table-action),
         .hospital-shell .main .register-pagination :is(.button,.register-page-numbers a) {min-height:44px;}
     }
+
 }
 @media screen and (forced-colors:active) {
     .hospital-shell .main .metric-comparison {display:none;}
@@ -840,4 +908,60 @@
 }
 @media print {
     .metric-comparison,[data-dashboard-collapse-all],.dashboard-summary-meta>.icon {display:none!important;}
+}
+
+/* Finish the shared layout with predictable navigation and action hierarchy. */
+@media screen {
+    .hospital-shell.hmis-shell .sidebar .nav-section {padding-block:3px 8px;margin:0;border:0;}
+    .hospital-shell.hmis-shell .sidebar .nav-section>.nav-heading {
+        margin-block:6px 3px;padding:7px 10px 4px;min-height:0;font-size:11px;font-weight:650;
+        letter-spacing:.015em;color:var(--muted);
+    }
+    html[dir=rtl] .hospital-shell.hmis-shell .sidebar .nav-section>.nav-heading {letter-spacing:normal;}
+    .hospital-shell.hmis-shell .sidebar .nav-section .nav-item {margin-block-end:1px;min-height:36px;}
+    .hospital-shell.hmis-shell .main :is(.page-heading,.register-page-heading,.finance-page-header) {
+        margin-block-end:16px;padding-block:2px 4px;
+    }
+    .hospital-shell.hmis-shell .main :is(.page-heading,.finance-page-header) .heading-actions>.button {
+        min-height:40px;padding:9px 14px;font-size:13px;border-radius:var(--control-radius);
+        font-weight:600;gap:8px;
+    }
+    .hospital-shell.hmis-shell .main .command-summary .crux-summary {padding-inline:0;}
+    .hospital-shell.hmis-shell .main .command-metrics .command-metric[data-metric-kind] {min-height:136px;}
+    .hospital-shell .main .command-metric>header h2 {font-size:13px;}
+    .hospital-shell .main .command-metric .metric-comparison {width:70%;height:73%;}
+    .hospital-shell .main .command-metric .metric-content {margin-block-start:10px;}
+    .hospital-shell .main .command-metric .metric-value strong {font-size:clamp(27px,2.3vw,35px);}
+    .hospital-shell .main .command-metric .metric-comparison-caption {font-size:11px;}
+    .hospital-shell .main .workspace-jump-nav {gap:6px;margin:0;}
+    .hospital-shell .main .workspace-jump-nav a {background:transparent;border-color:transparent;font-size:12px;}
+    .hospital-shell .main .workspace-jump-nav a:hover {background:var(--primary-light);}
+    .hospital-shell.hmis-shell .main .command-operational {align-items:start;gap:14px;}
+    .hospital-shell.hmis-shell .main .command-operational>.schedule-panel {grid-column:1/-1;}
+    @media(min-width:961px) {
+        .hospital-shell.hmis-shell .main .command-operational:has(>.schedule-panel):has(>:nth-child(2)) {
+            grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+        }
+        .hospital-shell.hmis-shell .main .command-operational:has(>.schedule-panel):has(>:nth-child(2))>.schedule-panel {
+            grid-column:1;grid-row:1;
+        }
+        .hospital-shell.hmis-shell .main .command-operational:has(>.schedule-panel):has(>:nth-child(2))>:not(.schedule-panel) {grid-column:2;}
+        .hospital-shell.hmis-shell .main .command-operational:has(>.schedule-panel):has(>:nth-child(3))>.schedule-panel {grid-row:1 / span 2;}
+        .hospital-shell.hmis-shell .main .command-operational:has(>.schedule-panel):has(>:nth-child(2)) .compact-agenda {grid-template-columns:minmax(0,1fr);}
+    }
+    @media(max-width:960px) {
+        .hospital-shell.hmis-shell .main .command-operational {grid-template-columns:minmax(0,1fr);}
+        .hospital-shell.hmis-shell .main .command-operational>* {grid-column:1/-1;grid-row:auto;}
+    }
+    @media(max-width:760px),(pointer:coarse) {
+        .hospital-shell.hmis-shell .sidebar .nav-section .nav-item,
+        .hospital-shell.hmis-shell .main :is(.page-heading,.finance-page-header) .heading-actions>.button {min-height:44px;}
+    }
+}
+@media print {
+    .hospital-shell.hmis-shell .main .records-table-region [data-cell-kind] {
+        min-width:0!important;max-width:none!important;white-space:normal!important;overflow-wrap:anywhere!important;
+    }
+    .register-avatar {display:none!important;}
+    .register-identity-copy {max-width:none!important;}
 }
