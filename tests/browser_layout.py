@@ -411,7 +411,7 @@ def run_browser_checks(base, cookies, check):
             form.dispatchEvent(event);
             const busy=button.hasAttribute('data-hmis-loading')&&button.getAttribute('aria-busy')==='true'&&
                 form.getAttribute('aria-busy')==='true'&&!button.disabled&&new FormData(form,button).get('_next')==='admit'&&
-                getComputedStyle(button,'::before').animationName==='hmis-progress-ring';
+                getComputedStyle(button,'::before').animationName==='crux-button-spin';
             const again=new SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:button});
             form.dispatchEvent(again);
             window.dispatchEvent(new Event('pageshow'));
