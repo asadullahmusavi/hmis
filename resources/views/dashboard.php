@@ -74,7 +74,6 @@ $secondaryAttention=array_slice($orderedAttention,3);
     <section class="command-summary" id="hospital-summary" aria-labelledby="summary-heading">
         <div class="workspace-section-heading hospital-summary-hero">
             <div class="hospital-hero-copy">
-                <p class="hospital-hero-kicker"><?=e(t('Hospital management'))?></p>
                 <h2 id="summary-heading"><?=e(t('Hospital summary'))?></h2>
                 <p class="hospital-hero-description"><?=e(t('Recorded hospital activity'))?></p>
             </div>

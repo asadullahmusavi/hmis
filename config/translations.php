@@ -3,6 +3,16 @@ declare(strict_types=1);
 return array (
   'fa' => 
   array (
+    'Name, MRN or phone' => 'نام، شماره دوسیه یا تلفن',
+    'Patient name, MRN or diagnosis' => 'نام مریض، شماره دوسیه یا تشخیص',
+    'Archived' => 'آرشیف',
+    'Merged' => 'ادغام‌شده',
+    'All' => 'همه',
+    'Active patients' => 'مریضان فعال',
+    'Archived patients' => 'مریضان آرشیف‌شده',
+    'Merged duplicates' => 'مریضان تکراری ادغام‌شده',
+    'All registrations' => 'تمام ثبت‌ها',
+    'Patient registry status' => 'وضعیت ثبت مریضان',
     'Patient visits' => 'مراجعات مریضان',
     'Patient visit' => 'مراجعه مریض',
     'Patient visits (encounters)' => 'مراجعات مریضان (ویزیت)',
@@ -644,6 +654,16 @@ return array (
   ),
   'ps' => 
   array (
+    'Name, MRN or phone' => 'نوم، د دوسیې شمېره یا تلیفون',
+    'Patient name, MRN or diagnosis' => 'د ناروغ نوم، د دوسیې شمېره یا تشخیص',
+    'Archived' => 'آرشیف شوي',
+    'Merged' => 'یوځای شوي',
+    'All' => 'ټول',
+    'Active patients' => 'فعال ناروغان',
+    'Archived patients' => 'آرشیف شوي ناروغان',
+    'Merged duplicates' => 'یوځای شوي تکراري ریکارډونه',
+    'All registrations' => 'ټول ثبتونه',
+    'Patient registry status' => 'د ناروغانو د ثبت حالت',
     'Patient visits' => 'د ناروغانو لیدنې',
     'Patient visit' => 'د ناروغ لیدنه',
     'Patient visits (encounters)' => 'د ناروغانو لیدنې (مراجعې)',

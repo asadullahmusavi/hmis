@@ -6,6 +6,7 @@ param(
     [switch]$ApplyHR,
     [switch]$ApplyFingerprint,
     [switch]$ApplyPatientRecovery,
+    [switch]$SeedDashboardToday,
     [switch]$ResetAdminPassword
 )
 $ErrorActionPreference = "Stop"
@@ -47,6 +48,12 @@ if ($ApplyFingerprint) {
 if ($ApplyPatientRecovery) {
     & $Php scripts/upgrade-patient-recovery.php
     if ($LASTEXITCODE -ne 0) { throw "Patient recovery migration failed. The server was not started." }
+}
+if ($SeedDashboardToday) {
+    & $Php scripts/seed-dashboard-today.php --apply
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "Synthetic data was not added. The existing seeder requires a local demo-only database. Starting HMIS without new data."
+    }
 }
 if ($ResetAdminPassword) {
     & (Join-Path $PSScriptRoot "reset-admin-password.ps1") -XamppPath $XamppPath

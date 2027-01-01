@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-use App\Support\{Auth,Audit,Database,Security};
+use App\Support\{Auth,Audit,Database,Security,PatientRecoveryMigration};
 use App\Services\{HospitalService,PatientRegistry};
 
 /** Explicit daily fictional scenario, never run by normal web requests. */
@@ -81,11 +81,11 @@ final class DashboardTodaySeeder
                         'starts_at'=>$start,'ends_at'=>date('Y-m-d H:i:s',strtotime($start)+1200),'duration_minutes'=>20,
                         'reason'=>$note,'status'=>$i<4?'completed':($i<10?'arrived':'scheduled'),...$base]);
                 }
-                $encounters=[];
+                $encounters=[];$visitFields=PatientRecoveryMigration::ready();
                 for($i=0;$i<12;$i++){
                     $encounters[]=$db->insert('encounters',['patient_id'=>$patients[$i],'clinician_id'=>$doctors[$i%3],
                         'kind'=>'outpatient','chief_complaint'=>$note,'clinical_notes'=>'Fictional workflow example. No actual assessment.',
-                        'status'=>'open',...$base]);
+                        'status'=>'open',...($visitFields?['visit_started_at'=>now(),'follow_up_date'=>$i%3===0?date('Y-m-d',strtotime('+7 days')):null]:[]),...$base]);
                 }
                 for($i=0;$i<6;$i++){
                     $resulted=$i<3;

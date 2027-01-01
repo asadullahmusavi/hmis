@@ -45,11 +45,12 @@ $searchHint=match($key){
     'encounters'=>'Patient name, MRN, reason or diagnosis','labs'=>'Patient name, MRN or test name','radiology'=>'Patient name, MRN or imaging study',
     default=>isset($m['fields']['patient_id'])?'Patient name or MRN':(!empty($m['search'])?implode(', ',array_map([View::class,'label'],$m['search'])):(isset($m['fields']['name'])?'Name':'Record ID')),
 };
-$advancedKeys=array_intersect_key($filterChips,array_flip(['sort','department_id','priority','day','flag','today','from','through']));
+$searchPlaceholder=match($key){'patients'=>'Name, MRN or phone','appointments'=>'Patient name or MRN','encounters'=>'Patient name, MRN or diagnosis',default=>$searchHint};
+$advancedKeys=array_intersect_key($filterChips,array_flip(['sort','department_id','priority','day','flag','from','through']));
 $advancedCount=count($advancedKeys)+($pageSize!==20?1:0);
 $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient visit','appointments'=>'Book appointment','admissions'=>'Admit patient','staff'=>'Add staff','beds'=>'Create bed','labs'=>'New lab order','radiology'=>'New imaging order','invoices'=>'Create invoice','payments'=>'Record payment',default=>'Create record'};
 ?>
-<section class="page-heading module-heading">
+<section class="page-heading module-heading register-page-heading">
     <div class="module-heading-main">
         <span class="module-page-icon"><?=icon($m['icon'])?></span>
         <div>
@@ -70,7 +71,6 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
 </section>
 
 <?php if($key==='encounters'): ?><section class="panel visit-guide"><span class="icon-tile blue"><?=icon('heart')?></span><div><strong><?=e(t('Patient visit workflow'))?></strong><p><?=e(t('Open visits are in progress. Signed visits are complete and locked against editing.'))?></p></div></section><?php endif; ?>
-<?php if($key==='patients'&&\App\Services\PatientRegistry::ready()): ?><nav class="view-switch" aria-label="Patient registry status"><?php foreach(['active'=>'Active patients','archived'=>'Archived patients','merged'=>'Merged duplicates','all'=>'All registrations'] as $state=>$label): ?><a href="<?=e($link(['registry'=>$state==='active'?'':$state]))?>" <?=($sectionFilters['registry']??'active')===$state?'aria-current="true"':''?>><?=e(t($label))?></a><?php endforeach; ?></nav><?php endif; ?>
 <?php if($key==='blood'): ?><div class="notice warning">Inventory tracking only. Availability is not a crossmatch, compatibility decision, or authorization to transfuse.</div><?php endif; ?>
 <?php if($key==='stock'): ?><div class="notice info">Only unexpired stock is eligible for dispensing. Receipts are append-only; batch balances change through recorded dispensing.</div><?php endif; ?>
 <?php if($key==='beds'): ?><div class="notice info bed-directory-notice"><?=icon('bed')?><div><strong><?=e(t('Physical bed status'))?></strong><p><?=e(t('Directory statuses describe physical beds. Open the bed board for actual occupancy.'))?></p></div></div><?php endif; ?>
@@ -115,30 +115,32 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
 <?php endif; ?>
 
 <section class="panel records-panel" id="clinical-record-list">
-    <div class="records-panel-heading">
-        <div><h2><?=e(t('Records'))?> <span class="inline-count numeric"><?=number_format($count)?></span></h2><p class="muted"><?=e(t('Records'))?> <span class="numeric" dir="ltr"><?=$first?>–<?=$last?> / <?=number_format($count)?></span></p></div>
-        <nav class="view-switch" aria-label="<?=e(t('Display mode'))?>">
-            <a href="<?=e($link(['view'=>'table','page'=>$page]))?>" <?=$view==='table'?'aria-current="true"':''?>><?=icon('file')?><?=e(t('Table'))?></a>
-            <a href="<?=e($link(['view'=>'cards','page'=>$page]))?>" <?=$view==='cards'?'aria-current="true"':''?>><?=icon('grid')?><?=e(t('Cards'))?></a>
-        </nav>
-    </div>
-
     <?php if($filterChips): ?><div class="hci-filter-summary"><div class="workspace-filter-chips"><span><?=icon('search')?><?=e(t('Filters are applied'))?></span><?php foreach($filterChips as $filterKey=>$caption): ?><a class="workspace-filter-chip" href="<?=e($link([$filterKey=>$filterKey==='sort'?'default':'']))?>" aria-label="<?=e(t('Remove filter').' — '.$caption)?>"><span><?=e($caption)?></span><span aria-hidden="true" class="chip-remove">×</span></a><?php endforeach; ?></div><a class="text-link" href="<?=e($clearHref)?>"><?=e(t('Clear filters'))?></a></div><?php endif; ?>
-    <div class="list-toolbar">
+    <div class="list-toolbar compact-register-toolbar">
         <form class="search-form" method="get" role="search">
+            <div class="records-panel-heading register-count">
+                <div><h2><?=e(t('Records'))?> <span class="inline-count numeric"><?=number_format($count)?></span></h2><p class="muted"><span class="numeric" dir="ltr"><?=$first?>–<?=$last?> / <?=number_format($count)?></span></p></div>
+            </div>
+            <?php if($key==='patients'&&\App\Services\PatientRegistry::ready()): ?>
+            <nav class="view-switch" data-register-registry aria-label="<?=e(t('Patient registry status'))?>">
+                <?php foreach(['active'=>['Active','Active patients'],'archived'=>['Archived','Archived patients'],'merged'=>['Merged','Merged duplicates'],'all'=>['All','All registrations']] as $state=>[$short,$label]): ?>
+                    <a href="<?=e($link(['registry'=>$state==='active'?'':$state,'page'=>'']))?>" title="<?=e(t($label))?>" aria-label="<?=e(t($label))?>" <?=($sectionFilters['registry']??'active')===$state?'aria-current="true"':''?>><?=e(t($short))?></a>
+                <?php endforeach; ?>
+            </nav>
+            <?php endif; ?>
             <input type="hidden" name="view" value="<?=e($view)?>"><?php if(isset($sectionFilters['registry'])): ?><input type="hidden" name="registry" value="<?=e($sectionFilters['registry'])?>"><?php endif; ?>
             <?php if(isset($sectionFilters['patient_id'])): ?><input type="hidden" name="patient_id" value="<?=e($sectionFilters['patient_id'])?>"><?php endif; ?>
             <?php if(isset($sectionFilters['invoice_id'])): ?><input type="hidden" name="invoice_id" value="<?=e($sectionFilters['invoice_id'])?>"><?php endif; ?>
             <div class="register-search-main">
                 <div class="filter-field register-query-field">
-                    <label for="list-search"><?=e(t($searchLabel))?></label>
+                    <label class="sr-only" for="list-search"><?=e(t($searchLabel))?></label>
                     <div class="search-input"><?=icon('search')?>
-                        <input id="list-search" name="q" type="search" maxlength="150" value="<?=e($q)?>" placeholder="<?=e(t($searchHint))?>" aria-describedby="list-search-help" autocomplete="off">
+                        <input id="list-search" name="q" type="search" maxlength="150" value="<?=e($q)?>" placeholder="<?=e(t($searchPlaceholder))?>" title="<?=e(t($searchHint))?>" aria-describedby="list-search-help" autocomplete="off">
                         <button type="button" class="icon-button hci-clear-search" data-clear-search aria-label="<?=e(t('Clear typed search'))?>" hidden>×</button>
                     </div>
                 </div>
             <?php if($statuses): ?>
-                <div class="filter-field"><label for="status-filter"><?=e(t('Status'))?></label>
+                <div class="filter-field"><label class="sr-only" for="status-filter"><?=e(t('Status'))?></label>
                     <select id="status-filter" name="status">
                         <option value=""><?=e(t('All statuses'))?></option>
                         <?php foreach($statuses as $s): ?><option value="<?=e($s)?>" <?=$status===$s?'selected':''?>><?=e(t(ucwords(str_replace('_',' ',$s))))?></option><?php endforeach; ?>
@@ -146,12 +148,24 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
                 </div>
             <?php endif; ?>
 
+            <?php if($key==='appointments'): ?>
+                <div class="filter-field"><label class="sr-only" for="date-filter"><?=e(t('Date'))?></label>
+                    <select name="today" id="date-filter">
+                        <option value=""><?=e(t('All dates'))?></option>
+                        <option value="1" <?=$todayOnly?'selected':''?>><?=e(t('Today (Kabul)'))?></option>
+                    </select>
+                </div>
+            <?php endif; ?>
                 <div class="register-search-actions">
                     <button class="button primary" type="submit"><?=icon('search')?><?=e(t('Search'))?></button>
                     <?php if($filterChips): ?><a class="button" href="<?=e($clearHref)?>"><?=e(t('Reset filters'))?></a><?php endif; ?>
                 </div>
-                <p class="register-search-help" id="list-search-help"><?=e(t('Search by'))?>: <?=e(t($searchHint))?>.</p>
+                <p class="register-search-help sr-only" id="list-search-help"><?=e(t('Search by'))?>: <?=e(t($searchHint))?>.</p>
             </div>
+        <nav class="view-switch" data-register-view aria-label="<?=e(t('Display mode'))?>">
+            <a href="<?=e($link(['view'=>'table','page'=>$page]))?>" <?=$view==='table'?'aria-current="true"':''?>><?=icon('file')?><?=e(t('Table'))?></a>
+            <a href="<?=e($link(['view'=>'cards','page'=>$page]))?>" <?=$view==='cards'?'aria-current="true"':''?>><?=icon('grid')?><?=e(t('Cards'))?></a>
+        </nav>
             <details class="register-advanced" data-register-advanced <?=$advancedCount?'open':''?>>
                 <summary><?=icon('filter')?><span><?=e(t('More filters'))?></span><?php if($advancedCount): ?><span class="filter-count numeric"><?=$advancedCount?></span><?php endif; ?><?=icon('chevron','filter-chevron')?></summary>
                 <div class="register-advanced-fields">
@@ -162,14 +176,6 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
                 <div class="filter-field"><label for="diagnostic-priority">Priority</label><select id="diagnostic-priority" name="priority"><option value="">All priorities</option><?php foreach(['routine','urgent'] as $p): ?><option value="<?=$p?>" <?=($sectionFilters['priority']??'')===$p?'selected':''?>><?=e(ucfirst($p))?></option><?php endforeach; ?></select></div>
                 <div class="filter-field"><label for="diagnostic-day">Order date</label><select id="diagnostic-day" name="day"><option value="">All dates</option><option value="today" <?=($sectionFilters['day']??'')==='today'?'selected':''?>>Today (Kabul)</option></select></div>
                 <?php if($key==='labs'): ?><div class="filter-field"><label for="diagnostic-flag">Result flag</label><select id="diagnostic-flag" name="flag"><option value="">All flags</option><option value="critical" <?=($sectionFilters['flag']??'')==='critical'?'selected':''?>><?=e(t('Critical (recorded)'))?></option><option value="other" <?=($sectionFilters['flag']??'')==='other'?'selected':''?>><?=e(t('Not critical (includes unflagged)'))?></option></select></div><?php endif; ?>
-            <?php endif; ?>
-            <?php if($key==='appointments'): ?>
-                <div class="filter-field"><label for="date-filter"><?=e(t('Date'))?></label>
-                    <select name="today" id="date-filter">
-                        <option value=""><?=e(t('All dates'))?></option>
-                        <option value="1" <?=$todayOnly?'selected':''?>><?=e(t('Today (Kabul)'))?></option>
-                    </select>
-                </div>
             <?php endif; ?>
             <?php if(in_array($key,['invoices','payments'],true)): ?>
                 <div class="filter-field billing-date-filter"><label for="billing-from"><?=e(t('From date'))?></label><input type="date" id="billing-from" name="from" value="<?=e($sectionFilters['from']??'')?>" min="1900-01-01" max="2199-12-31"></div>

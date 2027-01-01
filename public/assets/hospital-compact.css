@@ -1,0 +1,196 @@
+/* Compact, consistent register and dashboard rhythm.
+ * Keep screen geometry, keyboard focus, readable text and local table scrolling.
+ * Larger text and touch devices can wrap rather than clip the controls.
+ */
+@media screen {
+    .hospital-shell.hmis-shell .main .hospital-summary-hero {
+        width:100%; min-width:0; margin-block-end:10px;
+        padding:9px 16px; gap:8px 16px; border-radius:var(--radius);
+    }
+    .hospital-shell .main .hospital-summary-hero .hospital-hero-copy {
+        display:flex; flex:1 1 250px; align-items:baseline; flex-wrap:wrap; gap:2px 12px;
+        min-width:0;
+    }
+    .hospital-shell.hmis-shell .main .hospital-summary-hero h2 {
+        font-size:clamp(18px,1.65vw,22px); line-height:1.28; margin:0;
+    }
+    .hospital-shell .main .hospital-summary-hero .hospital-hero-description {
+        font-size:var(--caption-text); margin:0; line-height:1.4;
+    }
+    .hospital-shell .main .hospital-summary-hero .hospital-hero-date {
+        gap:7px; padding:4px 8px; border-radius:8px;
+    }
+    .hospital-shell .main .hospital-summary-hero .hospital-hero-date>div {
+        display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px;
+    }
+    .hospital-shell .main .hospital-summary-hero .hospital-hero-date-icon {
+        flex:0 0 26px; width:26px; height:26px; border-radius:6px;
+    }
+    .hospital-shell .main .hospital-summary-hero .hospital-hero-date-icon .icon {width:15px;height:15px;}
+    .hospital-shell .main .hospital-summary-hero .hospital-hero-date time {margin:0;font-size:var(--base-text);}
+    .hospital-shell.hmis-shell .main .register-page-heading {padding-block:3px 4px;margin-block-end:12px;gap:12px;}
+    .hospital-shell.hmis-shell .main .register-page-heading h1 {font-size:clamp(21px,2vw,26px);line-height:1.25;}
+    .hospital-shell .main .register-page-heading .module-heading-main {gap:10px;}
+    /* Status counts remain visible, in a low-profile strip rather than large cards. */
+    .hospital-shell.hmis-shell .main .register-status-nav {
+        display:flex;flex-wrap:wrap;gap:8px;margin-block-end:10px;
+    }
+    .hospital-shell.hmis-shell .main .register-status-nav .status-summary-card {
+        flex:1 1 132px;display:flex;flex-direction:row;align-items:center;
+        justify-content:space-between;min-height:44px;min-width:0;
+        padding:8px 11px;gap:8px;
+    }
+    .hospital-shell .main .register-status-nav .status-summary-card .status-card-top {flex:1;gap:6px;}
+    .hospital-shell .main .register-status-nav .status-summary-card .status-card-label {
+        font-size:calc(var(--base-text) - 1px);line-height:1.3;
+    }
+    .hospital-shell.hmis-shell .main .register-status-nav .status-summary-card>strong {
+        flex:0 0 auto;font-size:20px;line-height:1.2;
+    }
+    .hospital-shell .main .register-status-nav .status-summary-card .status-card-dot {width:20px;height:20px;flex-basis:20px;}
+    .hospital-shell .main .register-status-nav .status-summary-card .status-card-selected {width:14px;height:14px;flex-basis:14px;}
+
+    /* Primary register controls: one flex row when space permits, with
+       intact native details and server-rendered GET navigation. */
+    .hospital-shell.hmis-shell .main #clinical-record-list {
+        --register-control:38px; --register-gap:8px;
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .compact-register-toolbar {
+        padding:9px 11px;gap:0;min-width:0;
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .compact-register-toolbar>.search-form {
+        display:flex; flex-wrap:wrap; justify-content:flex-start; align-items:center;
+        gap:var(--register-gap);width:100%;min-width:0;margin:0;
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-count {
+        display:flex;flex:0 0 auto;align-items:center;padding:0 9px 0 0;
+        padding-inline:0 9px;border:0;border-inline-end:1px solid var(--border);
+        border-radius:0;min-height:var(--register-control);gap:0;
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-count h2 {
+        font-size:var(--base-text);line-height:1.2;white-space:nowrap;margin:0;
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-count p {
+        font-size:var(--caption-text);line-height:1.2;margin:3px 0 0;
+    }
+    .hospital-shell .main #clinical-record-list .register-count .inline-count {padding:2px 6px;}
+    .hospital-shell.hmis-shell .main #clinical-record-list :is([data-register-registry],[data-register-view]) {
+        display:flex;flex:0 0 auto;flex-wrap:wrap;align-items:center;
+        gap:2px;width:auto;max-width:100%;padding:2px;
+        border:1px solid var(--border);border-radius:8px;
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list :is([data-register-registry],[data-register-view]) a {
+        flex:0 0 auto;min-height:calc(var(--register-control) - 6px);
+        padding:4px 7px;font-size:calc(var(--base-text) - 1px);
+        line-height:1.3;border-radius:6px;white-space:nowrap;
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-search-main {
+        display:flex;flex:1 1 250px;flex-wrap:wrap;align-items:center;
+        gap:var(--register-gap);min-width:min(100%,250px);margin:0;position:relative;
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-search-main:has(#status-filter) {
+        flex-basis:360px;min-width:min(100%,360px);
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-search-main:has(#date-filter) {
+        flex-basis:460px;min-width:min(100%,460px);
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-query-field {
+        flex:1 1 180px;min-width:min(100%,175px);margin:0;
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-search-main .filter-field:not(.register-query-field) {
+        flex:0 1 124px;min-width:100px;margin:0;
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-search-main :is(.register-query-field .search-input,select,.register-search-actions .button) {
+        height:var(--register-control);min-height:var(--register-control);max-width:100%;
+        border-radius:var(--control-radius);
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-search-main .register-query-field .search-input {padding-inline:9px;}
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-search-main .search-input input {font-size:var(--base-text);}
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-search-main select {width:100%;font-size:calc(var(--base-text) - 1px);}
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-search-actions {flex:0 0 auto;gap:6px;}
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-search-actions .button {
+        padding:6px 10px;font-size:calc(var(--base-text) - 1px);white-space:nowrap;
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-advanced {
+        flex:0 0 auto;min-width:0;max-width:100%;margin:0;padding:0;border:0;
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-advanced summary {
+        display:flex;align-items:center;justify-content:center;gap:6px;
+        min-height:var(--register-control);padding:5px 9px;white-space:nowrap;
+        border:1px solid var(--border);border-radius:var(--control-radius);
+        font-size:calc(var(--base-text) - 1px);background:var(--surface);
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-advanced summary:hover {background:var(--hover);}
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-advanced[open] {
+        flex:1 1 100%;padding-block-start:8px;border-block-start:1px solid var(--border);
+    }
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-advanced[open] summary {margin-inline-start:auto;}
+    .hospital-shell .main #clinical-record-list .register-advanced-fields {gap:8px;padding-block:8px 2px;}
+    .hospital-shell .main #clinical-record-list .hci-filter-summary {padding:6px 11px;}
+    /* Independent register modules keep their own fields, but use the
+       same compact spacing and control alignment without altering forms. */
+    .hospital-shell.hmis-shell .main .records-panel:not(#clinical-record-list) .records-panel-heading {
+        padding:9px 12px;gap:8px;
+    }
+    .hospital-shell.hmis-shell .main .records-panel:not(#clinical-record-list) .list-toolbar {
+        padding:9px 12px;gap:8px;
+    }
+    .hospital-shell .main .records-panel:not(#clinical-record-list) .search-form {gap:8px;align-items:end;}
+    .hospital-shell .main .records-panel:not(#clinical-record-list) .search-form>.filter-field {flex:0 1 180px;min-width:min(100%,125px);}
+    .hospital-shell .main .records-panel:not(#clinical-record-list) .search-form>.button {flex:0 0 auto;}
+    @media(max-width:760px),(pointer:coarse) {
+        .hospital-shell.hmis-shell .main #clinical-record-list {--register-control:44px;}
+        .hospital-shell.hmis-shell .main #clinical-record-list :is([data-register-registry],[data-register-view]) a {min-height:44px;}
+        .hospital-shell.hmis-shell .main .register-status-nav .status-summary-card {min-height:44px;}
+    }
+    @media(max-width:760px) {
+        .hospital-shell .main .command-center>* {min-width:0;max-width:100%;}
+        .hospital-shell.hmis-shell .main .command-priority-toolbar {
+            flex-wrap:wrap;gap:8px;overflow:visible;align-items:flex-start;
+        }
+        .hospital-shell.hmis-shell .main .command-priority-toolbar .command-intro {
+            flex:1 1 100%;min-width:0;border:0;padding:0;
+        }
+        .hospital-shell.hmis-shell .main .command-priority-toolbar .command-action-zone {
+            flex:1 1 100%;min-width:0;max-width:100%;
+        }
+        .hospital-shell.hmis-shell .main .command-priority-toolbar .heading-actions {flex-wrap:wrap;max-width:100%;}
+        .hospital-shell.hmis-shell .main .command-priority-toolbar .heading-actions a.button {white-space:normal;height:auto;}
+        .hospital-shell.hmis-shell .main .command-center .command-priority-toolbar .attention-strip,
+        html[dir=rtl] .hospital-shell.hmis-shell .main .command-center .command-priority-toolbar .attention-strip {
+            flex:1 1 100%;min-width:0;flex-wrap:wrap;margin:0;padding:8px 0 0;
+            border:0;border-block-start:1px solid var(--border);
+        }
+        .hospital-shell.hmis-shell .main .command-priority-toolbar .attention-single-row {
+            flex:1 1 100%;min-width:0;max-width:100%;flex-wrap:wrap;
+        }
+        .hospital-shell.hmis-shell .main .command-priority-toolbar .attention-single-row .attention-tile {
+            max-width:100%;white-space:normal;height:auto;
+        }
+        .hospital-shell .main .command-priority-toolbar .attention-tile-copy {min-width:0;flex:0 1 auto;}
+        .hospital-shell .main .command-priority-toolbar .attention-tile-copy strong {white-space:normal;overflow-wrap:anywhere;}
+        .hospital-shell.hmis-shell .main .hospital-summary-hero {padding:10px 12px;gap:6px;}
+        .hospital-shell .main .hospital-summary-hero .hospital-hero-copy {flex-basis:100%;}
+        .hospital-shell .main .hospital-summary-hero .hospital-hero-date {max-width:100%;}
+        .hospital-shell.hmis-shell .main .register-status-nav .status-summary-card {flex-basis:140px;}
+        .hospital-shell.hmis-shell .main #clinical-record-list .register-count {border:0;}
+        .hospital-shell.hmis-shell .main #clinical-record-list [data-register-registry] {flex:1 1 100%;}
+        .hospital-shell.hmis-shell .main #clinical-record-list [data-register-registry] a {flex:1 1 auto;white-space:normal;}
+        .hospital-shell.hmis-shell .main #clinical-record-list .register-search-main,
+        .hospital-shell.hmis-shell .main #clinical-record-list .register-search-main:has(#status-filter),
+        .hospital-shell.hmis-shell .main #clinical-record-list .register-search-main:has(#date-filter) {flex-basis:100%;min-width:0;}
+        .hospital-shell.hmis-shell .main #clinical-record-list .register-query-field {flex-basis:100%;min-width:0;}
+        .hospital-shell.hmis-shell .main #clinical-record-list .register-search-main .filter-field:not(.register-query-field) {flex:1 1 105px;}
+        .hospital-shell.hmis-shell .main #clinical-record-list .register-search-main .search-input input {font-size:16px;}
+        .hospital-shell.hmis-shell .main #clinical-record-list .register-search-actions {flex:1 1 auto;}
+        .hospital-shell.hmis-shell .main #clinical-record-list .register-search-actions .button {flex:1 1 auto;}
+        .hospital-shell.hmis-shell .main #clinical-record-list [data-register-view] {margin-inline-start:auto;}
+        .hospital-shell.hmis-shell .main #clinical-record-list .register-advanced {max-width:100%;}
+        .hospital-shell.hmis-shell .main #clinical-record-list .register-advanced[open] summary {margin-inline-start:0;}
+    }
+    html[data-display-text=large] .hospital-shell.hmis-shell .main #clinical-record-list {--register-control:44px;}
+}
+@media print {
+    .hospital-shell .main #clinical-record-list .compact-register-toolbar {display:block!important;padding:0;}
+    .hospital-shell .main #clinical-record-list .compact-register-toolbar .search-form>:not(.register-count) {display:none!important;}
+}

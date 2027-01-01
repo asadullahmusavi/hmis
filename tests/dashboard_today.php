@@ -12,7 +12,7 @@ use App\Services\CommandCenterService;
 function dailyCheck(bool $ok,string $name):void{if(!$ok)throw new RuntimeException($name);echo "PASS ".$name."\n";}
 $exit=0;
 try {
-    Migrator::run();$db=Database::get();
+    Migrator::run();\App\Support\PatientRecoveryMigration::migrate();$db=Database::get();
     $admin=$db->insert('users',['name'=>'Training administrator','email'=>'today.test@example.test',
         'password_hash'=>password_hash(bin2hex(random_bytes(32)),PASSWORD_DEFAULT),'role'=>'admin','active'=>1,
         'must_change_password'=>0,'created_at'=>now(),'updated_at'=>now()]);
@@ -25,6 +25,7 @@ try {
     dailyCheck($seed['patients']===24&&$seed['appointments']===18&&$seed['invoices']===12&&$seed['payments']===9,'Daily source counts');
     dailyCheck($_SESSION===$session&&$before===$db->one('SELECT * FROM patients WHERE id=?',[$existing]),'Existing patient and session unchanged');
     dailyCheck((int)$db->value('SELECT COUNT(*) FROM patients')===25,'New patients only');
+    dailyCheck((int)$db->value('SELECT COUNT(*) FROM encounters WHERE visit_started_at IS NOT NULL')===12&&(int)$db->value('SELECT COUNT(*) FROM encounters WHERE follow_up_date IS NOT NULL')===4,'Demo patient visits use new visit and follow-up fields');
     dailyCheck((int)$db->value("SELECT COUNT(*) FROM invoices WHERE status='paid'")===5&&(int)$db->value("SELECT COUNT(*) FROM invoices WHERE status='partial'")===4&&(int)$db->value("SELECT COUNT(*) FROM invoices WHERE status='unpaid'")===3,'Actual financial workflow status');
     dailyCheck((int)$db->value('SELECT SUM(paid_minor) FROM invoices')===(int)$db->value('SELECT SUM(amount_minor) FROM payments'),'Invoice and receipt balances reconcile');
     $data=(new CommandCenterService())->overview();

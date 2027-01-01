@@ -106,6 +106,8 @@ def run_browser_checks(base, cookies, check):
             return !!title && !!time?.dateTime && !!hero.querySelector('.hospital-hero-description') &&
                 [...document.styleSheets].some(s=>(s.href||'').includes('/assets/hospital-hero.css')) &&
                 getComputedStyle(hero).backgroundImage!=='none' &&
+                hero.getBoundingClientRect().height<=76 &&
+                Math.abs(hero.getBoundingClientRect().width-document.querySelector('.command-metrics').getBoundingClientRect().width)<2 &&
                 document.documentElement.scrollWidth<=innerWidth+2;
         """)))
         check("Hospital dashboard has a compact quick-action toolbar",bool(execute("""
@@ -427,6 +429,20 @@ def run_browser_checks(base, cookies, check):
             field.value=original; field.dispatchEvent(new Event('input',{bubbles:true}));
             return invalid&&changed&&!form.hasAttribute('data-hci-dirty');
         """)))
+        # A compact register remains a single row at a practical desktop width.
+        viewport(1440, 900)
+        for compact_path in ["/modules/patients","/modules/appointments","/modules/encounters"]:
+            navigate(compact_path)
+            check("Compact register: "+compact_path, bool(execute("""
+                const form=document.querySelector('#clinical-record-list .search-form');
+                if(!form)return false;
+                const nodes=['.register-count','.register-query-field .search-input','.register-search-actions .primary','[data-register-view]','.register-advanced summary',(form.querySelector("[data-register-registry]")?"[data-register-registry]":(form.querySelector("#date-filter")?"#date-filter":"#status-filter"))].map(s=>form.querySelector(s));
+                if(nodes.some(n=>!n))return false;
+                const centers=nodes.map(n=>{const r=n.getBoundingClientRect();return r.top+r.height/2;});
+                return Math.max(...centers)-Math.min(...centers)<4 &&
+                    form.getBoundingClientRect().height<=62 && document.documentElement.scrollWidth<=innerWidth+2;
+            """)))
+        viewport(1366, 900)
         navigate("/modules/patients")
         search_disclosure=execute("""
             const form=document.querySelector('.records-panel .search-form'),advanced=form?.querySelector('[data-register-advanced]');
@@ -596,6 +612,11 @@ def run_browser_checks(base, cookies, check):
                 document.documentElement.scrollWidth<=innerWidth+2;
         """)
         check("Browser mobile: responsive dashboard and working navigation drawer", bool(mobile))
+        check("Mobile dashboard header fits and wraps quick actions",bool(execute("""
+            const toolbar=document.querySelector('.command-priority-toolbar'),hero=document.querySelector('.hospital-summary-hero');
+            return !!toolbar&&!!hero&&getComputedStyle(toolbar).flexWrap==='wrap'&&
+                hero.getBoundingClientRect().right<=innerWidth+2&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         navigate("/modules/patients/1/health")
         check("Mobile chart: readable identity and recorded values without decorative panels",bool(execute("""
             const identity=document.querySelector('#patient-identity'), latest=document.querySelector('#latest-observations'), records=document.querySelector('#recorded-measurements');
