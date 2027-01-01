@@ -797,6 +797,7 @@ def run_browser_checks(base, cookies, check):
         """)))
 
         # Verify the same register template at narrow phone/tablet widths and RTL.
+        # Wide cells are intentionally scrollable within the table, not the page.
         for width in [320,768,1024]:
             viewport(width,844)
             for path in ["/modules/patients","/modules/appointments","/modules/encounters"]:
@@ -806,7 +807,8 @@ def run_browser_checks(base, cookies, check):
                     if(!main||!form)return false;
                     const bounds=form.getBoundingClientRect();
                     const fields=[...form.querySelectorAll('input:not([type=hidden]),select,button,summary')].filter(el=>el.getClientRects().length&&el.clientWidth>0);
-                    return document.documentElement.scrollWidth<=innerWidth+2&&fields.every(el=>{const r=el.getBoundingClientRect();return r.left>=bounds.left-2&&r.right<=bounds.right+2;});
+                    const region=document.querySelector('.records-table-region'),box=region?.getBoundingClientRect();
+                    return document.documentElement.scrollWidth<=innerWidth+2&&(!box||box.left>=-2&&box.right<=innerWidth+2)&&fields.every(el=>{const r=el.getBoundingClientRect();return r.left>=bounds.left-2&&r.right<=bounds.right+2;});
                 """)))
         viewport(390,844)
         navigate("/modules/patients")
