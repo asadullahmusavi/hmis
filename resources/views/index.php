@@ -234,9 +234,9 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
     <?php elseif($rows && $view==='table'): ?>
         <div class="table-hint"><?=e(t('Scroll horizontally to see all columns'))?></div>
         <div class="table-scroll records-table-region" tabindex="0" role="region" aria-label="<?=e(t($m['title']))?>">
-            <table>
+            <table class="register-data-table">
                 <thead><tr>
-                    <?php foreach($m['columns'] as $column): ?><th scope="col"><?=e(View::label($column))?></th><?php endforeach; ?>
+                    <?php foreach($m['columns'] as $column): ?><th scope="col"><?=e($key==='patients'&&$column==='date_of_birth'?t('Age / date of birth'):View::label($column))?></th><?php endforeach; ?>
                     <th scope="col" class="register-action-column"><?=e(t('Actions'))?></th>
                 </tr></thead>
                 <tbody>
@@ -245,6 +245,7 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
                             <?php foreach($m['columns'] as $j=>$column): ?>
                                 <td class="<?=str_ends_with($column,'_minor')?'money-cell numeric':($column==='status'?'status-cell':'')?>">
                                     <?php if($j===0||($key==='patients'&&$column==='name')): ?><a class="table-link" href="/modules/<?=e($key)?>/<?=$row['id']?>"><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></a><?php if($column==='patient_id'&&isset($patientIdentities[(int)$row['patient_id']])): ?><small class="care-mrn" dir="ltr"><?=e($patientIdentities[(int)$row['patient_id']]['mrn'])?></small><?php endif; ?>
+                                    <?php elseif($key==='patients'&&$column==='date_of_birth'): require ROOT.'/resources/views/partials/patient-birth-summary.php'; ?>
                                     <?php else: ?><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?><?php endif; ?><?php if($key==='patients'&&$j===0&&($row['registry_state']??'active')!=='active'): ?> <?=badge($row['registry_state'])?><?php endif; ?>
                                 </td>
                             <?php endforeach; ?>
@@ -269,7 +270,7 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
                     </header>
                     <dl>
                         <?php foreach($m['columns'] as $column): if($column===$firstColumn||$column==='status') continue; ?>
-                            <div><dt><?=e(View::label($column))?></dt><dd><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?></dd></div>
+                            <div><dt><?=e($key==='patients'&&$column==='date_of_birth'?t('Age / date of birth'):View::label($column))?></dt><dd><?php if($key==='patients'&&$column==='date_of_birth'): require ROOT.'/resources/views/partials/patient-birth-summary.php'; else: ?><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?><?php endif; ?></dd></div>
                         <?php endforeach; ?>
                     </dl>
                     <div class="record-card-actions"><a class="button full" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('arrow')?></a><?php if($careAction=$quickCare($row)): ?><a class="button compact care-quick-action" href="<?=e($careAction[0])?>" aria-label="<?=e(t($careAction[1]).' · #'.$row['id'])?>"><?=icon('heart')?><?=e(t($careAction[1]))?></a><?php endif; ?><?php if($key==='invoices'&&Auth::can('payments.write')&&in_array($row['status'],['unpaid','partial'],true)&&$row['balance_minor']>0): ?><a class="button compact collect-action" href="/modules/payments/create?invoice_id=<?=(int)$row['id']?>"><?=icon('wallet')?><?=e(t('Collect payment'))?></a><?php endif; ?><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div>

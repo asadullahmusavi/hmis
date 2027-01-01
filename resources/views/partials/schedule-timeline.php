@@ -8,9 +8,10 @@ $eventName=static fn(array $event):string=>(string)($isSurgery?$event['procedure
 <?php else: ?>
     <div class="schedule-agenda compact-agenda" aria-label="<?=e(t('Recorded schedule'))?>">
         <?php foreach($entries as $entry): ?>
-            <a class="schedule-event <?=$isSurgery?'surgery-event':''?>" href="/modules/<?=$route?>/<?=$entry['id']?>">
-                <span class="event-time numeric" dir="ltr"><?=e(date('H:i',strtotime($entry['starts_at'])))?><small><?=e(date('H:i',strtotime($entry['ends_at'])))?><?=date('Y-m-d',strtotime($entry['ends_at']))!==date('Y-m-d',strtotime($entry['starts_at']))?' +1d':''?></small></span>
-                <span class="event-block"><strong dir="auto"><?=e($eventName($entry))?></strong><small dir="auto"><?=e($isSurgery?$entry['theatre']:$entry['department'])?> · <?=e(ucwords(str_replace('_',' ',$entry['status'])))?></small></span>
+            <a class="schedule-event <?=$isSurgery?'surgery-event':''?>" data-event-status="<?=e($entry['status'])?>" href="/modules/<?=$route?>/<?=$entry['id']?>">
+                <span class="event-time numeric" dir="ltr"><strong><?=e(date('H:i',strtotime($entry['starts_at'])))?></strong><small><?=e(date('H:i',strtotime($entry['ends_at'])))?><?=date('Y-m-d',strtotime($entry['ends_at']))!==date('Y-m-d',strtotime($entry['starts_at']))?' +1d':''?></small></span>
+                <span class="event-block"><strong dir="auto"><?=e($eventName($entry))?></strong><small dir="auto"><?=e($isSurgery?$entry['theatre']:$entry['department'])?><?php if(!$isSurgery): ?> · <?=e($entry['clinician'])?><?php endif; ?></small></span>
+                <span class="event-state"><?=badge($entry['status'])?><?=icon('chevron')?></span>
             </a>
         <?php endforeach; ?>
 

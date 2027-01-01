@@ -246,7 +246,7 @@ final class HospitalController {
             $_SESSION['errors']=$e->errors;$_SESSION['old']=$_POST;unset($_SESSION['old']['national_id'],$_SESSION['old']['_duplicate_ack'],$_SESSION['old']['_admission_confirm']);
             if(in_array($key,['patients','admissions','encounters'],true)){
                 // Never redisplay malformed arrays or unexpected submission values.
-                $allowed=array_fill_keys([...array_keys($this->service->module($key)['fields']),'_request_key','_version'],true);
+                $allowed=array_fill_keys([...array_keys($this->service->module($key)['fields']),'_request_key','_version',...($key==='patients'?['_birth_mode','_age_years','_age_months']:[])],true);
                 $_SESSION['old']=array_filter(array_intersect_key($_SESSION['old'],$allowed),'is_string');
             }
             if(in_array($key,['invoices','payments'],true)){

@@ -31,7 +31,7 @@ final class PatientIntake
             $identity[$field]=$fields[$field];
             $identity[$field]['required']=$field==='name';
         }
-        return Validator::fields($identity,$input);
+        return Validator::fields($identity,\App\Support\PatientBirthInput::normalize($input));
     }
     /** A token is tied to the current user, this form, its identity and candidate versions. */
     public function duplicates(array $input): array {

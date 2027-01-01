@@ -48,6 +48,45 @@
         });
         window.addEventListener('pageshow',event=>{if(event.persisted&&dialog.open)dialog.close('cancel');});
     }
+    // All primary dashboard sections are native disclosures. Extra detail
+    // (work queues and agenda timeline) remains collapsed by default.
+    const collapseAll=document.querySelector('[data-dashboard-collapse-all]');
+    if(collapseAll){
+        const panels=[...document.querySelectorAll('#daily-operations .dashboard-collapse')];
+        if(panels.length){
+            const label=collapseAll.querySelector('[data-collapse-label]');
+            const sync=()=>{
+                const anyOpen=panels.some(panel=>panel.open);
+                collapseAll.setAttribute('aria-expanded',String(anyOpen));
+                label.textContent=anyOpen?collapseAll.dataset.collapse:collapseAll.dataset.expand;
+            };
+            collapseAll.setAttribute('aria-controls',panels.map(panel=>panel.id).join(' '));
+            collapseAll.addEventListener('click',()=>{
+                const open=!panels.some(panel=>panel.open);
+                panels.forEach(panel=>{panel.open=open;});sync();
+            });
+            panels.forEach(panel=>panel.addEventListener('toggle',sync));
+            collapseAll.hidden=false;sync();
+        }
+    }
+    // Progressive age/DOB selector. Inactive inputs are disabled so hidden
+    // values cannot block native validation or overwrite the selected mode.
+    document.querySelectorAll('[data-patient-birth]').forEach(group=>{
+        const modes=[...group.querySelectorAll('input[name="_birth_mode"]')];
+        const panels=[...group.querySelectorAll('[data-birth-panel]')];
+        const sync=()=>{
+            const mode=modes.find(input=>input.checked)?.value||'age';
+            panels.forEach(panel=>{
+                const active=panel.dataset.birthPanel===mode;
+                panel.hidden=!active;
+                panel.querySelectorAll('input,select').forEach(field=>{field.disabled=!active;});
+            });
+        };
+        modes.forEach(input=>input.addEventListener('change',sync));
+        group.closest('form')?.addEventListener('reset',()=>requestAnimationFrame(sync));
+        window.addEventListener('pageshow',sync);
+        sync();
+    });
     // Appointment end-time preview uses civil Kabul clock values. Interpret
     // the entered local date/time as a neutral clock for arithmetic, rather
     // than the browser's potentially different time zone. The server remains

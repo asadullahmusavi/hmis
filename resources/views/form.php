@@ -54,6 +54,10 @@ if($intake&&$key==='admissions'){
 <h3 id="form-title-<?=$sectionIndex?>"><span class="interface-section-step" aria-hidden="true"><?=$sectionIndex?></span><?=e(t($groupName))?></h3>
 <div class="form-grid">
 <?php foreach($fields as $name=>$field):
+if($key==='patients'&&$name==='date_of_birth'){
+    require ROOT.'/resources/views/partials/patient-birth-input.php';continue;
+}
+if($key==='patients'&&$name==='birth_date_estimated')continue;
 $type=$field['type'];$value=$old[$name]??($row[$name]??($field['default']??''));
 if($type==='money') $value=$old[$name]??(isset($row[$name.'_minor'])?number_format((int)$row[$name.'_minor']/100,2,'.',''):'');
 if($type==='secret') $value='';
@@ -90,7 +94,6 @@ $visitHints=$key==='encounters'?['chief_complaint'=>'Example: Patient reports he
 </div>
 <?php endif; ?>
 <?php if($name==='national_id'): ?><small><?=$id?'Leave blank to keep the encrypted identity number.':'Optional; encrypted before storage. Do not enter identity data in a training workspace.'?></small><?php endif; ?>
-<?php if($name==='date_of_birth'): ?><small><?=e(t('Leave blank when unknown. Mark estimated dates explicitly.'))?></small><small data-age-preview data-age="<?=e(t('Age'))?>" data-estimated="<?=e(t('Estimated age'))?>" data-years="<?=e(t('years'))?>" aria-live="polite"></small><?php endif; ?>
 <?php if($intake&&$key==='admissions'&&$name==='patient_id'): ?><small><?=e(t('Find by medical record number, name, family name or phone. Confirm identity before continuing.'))?></small><?php endif; ?>
 <?php if($intake&&$key==='admissions'&&$name==='bed_id'): ?><small><?=e(t('Search by bed, ward or department. Availability is checked again when saving.'))?></small><?php endif; ?>
 </div><?php endforeach; ?>

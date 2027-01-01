@@ -31,6 +31,14 @@ try {
     $data=(new CommandCenterService())->overview();
     dailyCheck($data['appointments']['total']===18&&$data['appointments']['arrived']===6,'Today appointment totals');
     dailyCheck($data['capacity']['occupied']===8&&$data['capacity']['available']===7&&$data['capacity']['cleaning']===3,'Actual bed capacity counts');
+    $metricByKind=array_column($data['metrics'],null,'kind');
+    dailyCheck(array_column($metricByKind['capacity']['comparison']['values'],'value')===[8,7,3,0],'Bed comparison represents the real current distribution');
+    foreach(['appointments','admissions','finance'] as $kind){
+        $series=$metricByKind[$kind]['comparison']['values'];
+        dailyCheck(count($series)===7&&$series[6]['label']===date('Y-m-d'),'Seven dated values for '.$kind);
+    }
+    dailyCheck($metricByKind['appointments']['comparison']['values'][6]['value']===18&&$metricByKind['admissions']['comparison']['values'][6]['value']===8&&
+        $metricByKind['finance']['comparison']['values'][6]['value']===(int)$db->value('SELECT SUM(amount_minor) FROM payments'),'Comparison endpoints equal recorded metric totals');
     dailyCheck(count($data['attention'])>=7&&$data['attention'][0]['tone']==='critical','Priority queues populated and recorded critical flag first');
     $queues=array_column($data['attention'],'count','url');
     dailyCheck(($queues['/modules/labs?status=resulted&flag=critical']??0)===1&&($queues['/modules/labs?status=resulted&flag=other']??0)===2&&

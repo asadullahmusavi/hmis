@@ -54,6 +54,25 @@ test('Identity number is encrypted at rest',function()use($db,$p1){$stored=$db->
 test('Tampered encrypted identity does not decrypt',function(){ $v=Security::encrypt('sample');$raw=base64_decode($v);$raw[30]=chr(ord($raw[30])^1);equal(Security::decrypt(base64_encode($raw)),'[unavailable]');});
 test('Registration accepts unknown DOB and optional phone',function()use($patientData,$db){$id=saveRecord('patients',[...$patientData,'name'=>'Unknown birth date','date_of_birth'=>'','birth_date_estimated'=>'unknown','national_id'=>'']);equal($db->value('SELECT date_of_birth FROM patients WHERE id=?',[$id]),null);});
 test('Future birth dates are rejected',fn()=>rejects(fn()=>saveRecord('patients',[...$patientData,'date_of_birth'=>'2999-01-01'])));
+test('Age entry normalizes calendar months and leap days without inventing exact accuracy',function(){
+    $birth=\App\Support\PatientBirthInput::normalize(['_birth_mode'=>'age','_age_years'=>'1','_age_months'=>'0','date_of_birth'=>'2999-01-01','birth_date_estimated'=>'exact'],new DateTimeImmutable('2024-02-29'));
+    equal($birth['date_of_birth'],'2023-02-28');equal($birth['birth_date_estimated'],'estimated');
+    $infant=\App\Support\PatientBirthInput::normalize(['_birth_mode'=>'age','_age_months'=>'1'],new DateTimeImmutable('2027-03-31'));
+    equal($infant['date_of_birth'],'2027-02-28');
+    $zero=\App\Support\PatientBirthInput::normalize(['_birth_mode'=>'age','_age_years'=>'0'],new DateTimeImmutable('2027-03-31'));
+    equal($zero['date_of_birth'],'2027-03-31');equal($zero['birth_date_estimated'],'estimated');
+});
+test('Unknown ages stay unknown and explicit DOB preserves exact date',function(){
+    $unknown=\App\Support\PatientBirthInput::normalize(['_birth_mode'=>'age','_age_years'=>'','_age_months'=>'']);
+    equal($unknown['date_of_birth'],'');equal($unknown['birth_date_estimated'],'unknown');
+    $exact=['_birth_mode'=>'dob','date_of_birth'=>'1990-05-12','birth_date_estimated'=>'exact','_age_years'=>'20'];
+    equal(\App\Support\PatientBirthInput::normalize($exact),$exact);
+    equal(\App\Support\PatientBirthInput::ageParts(null),null);
+});
+test('Invalid age and birth mode inputs fail closed',function(){
+    foreach([['_birth_mode'=>'age','_age_years'=>'131'],['_birth_mode'=>'age','_age_months'=>'12'],['_birth_mode'=>'age','_age_years'=>'-1'],['_birth_mode'=>'age','_age_years'=>['1']],['_birth_mode'=>'invalid']] as $bad)
+        rejects(fn()=>\App\Support\PatientBirthInput::normalize($bad));
+});
 test('Forged select values are rejected',fn()=>rejects(fn()=>saveRecord('patients',[...$patientData,'province'=>'<script>bad</script>'])));
 test('Duplicate create token returns the original record',function()use($patientData,$service,$db){$input=[...$patientData,'name'=>'Idempotent synthetic registration','_request_key'=>Security::requestKey(),'national_id'=>''];$id=$service->save('patients',$input);$before=$db->value('SELECT COUNT(*) FROM patients');equal($service->save('patients',$input),$id);equal($db->value('SELECT COUNT(*) FROM patients'),$before);});
 test('Possible duplicate needs current review and explicit confirmation',function()use($patientData,$p1,$service,$db){

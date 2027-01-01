@@ -86,30 +86,30 @@ $secondaryAttention=array_slice($orderedAttention,3);
         <div class="command-metrics" data-metric-count="<?=count($metrics)?>">
         <?php foreach($metrics as $metric): ?>
             <article class="panel command-metric" data-metric-kind="<?=e($metric['kind'])?>">
+                <?php if(!empty($metric['comparison'])) require ROOT.'/resources/views/partials/metric-comparison.php'; ?>
                 <header><h2><?=icon($metric['icon'])?><span><?=e(t($metric['label']))?></span></h2><a class="small-link" aria-label="<?=e(t('View').' '.t($metric['label']))?>" href="<?=e($metric['url'])?>"><?=icon('arrow')?></a></header>
-                <div class="metric-content"><div class="metric-data"><div class="metric-value numeric"><strong><?=e($metric['value'])?></strong><?php if($metric['unit']!==''): ?><span><?=e($metric['unit'])?></span><?php endif; ?></div><p><?=e($metric['detail'])?></p></div></div>
+                <div class="metric-content"><div class="metric-data"><div class="metric-value numeric"><strong><?=e($metric['value'])?></strong><?php if($metric['unit']!==''): ?><span><?=e($metric['unit'])?></span><?php endif; ?></div><p><?=e($metric['detail'])?></p><?php if(!empty($metric['comparison'])): ?><span class="metric-comparison-caption"><?=e(t($metric['comparison']['kind']==='distribution'?'Current bed distribution':'7-day comparison'))?></span><?php endif; ?></div></div>
             </article>
         <?php endforeach; ?>
         <?php if(!$metrics): ?><p class="muted"><?=e(t('Open your assigned modules.'))?></p><?php endif; ?>
         </div>
     </section>
     <nav class="workspace-jump-nav" aria-label="<?=e(t('On this page'))?>">
-        <a href="#attention"><?=icon('alert')?><?=e(t('Needs attention'))?></a>
         <a href="#hospital-summary"><?=icon('grid')?><?=e(t('Hospital summary'))?></a>
-        <?php if($capacity!==null||$appointments!==null||$surgery!==null): ?><a href="#daily-operations"><?=icon('calendar')?><?=e(t('Daily operations'))?></a><?php endif; ?>
+        <?php if($activity||$appointments!==null||$surgery!==null): ?><a href="#daily-operations"><?=icon('calendar')?><?=e(t('Daily operations'))?></a><?php endif; ?>
         <a href="#work-queues"><?=icon('file')?><?=e(t('Work queues'))?></a>
         <?php if($activity): ?><a href="#patient-activity-chart"><?=icon('chart')?><?=e(t('Patient activity'))?></a><?php endif; ?>
     </nav>
 
-    <?php if ($capacity!==null || $appointments!==null || $surgery!==null): ?>
+    <?php if ($activity || $appointments!==null || $surgery!==null): ?>
     <section class="command-operations-section" id="daily-operations" aria-labelledby="operations-heading">
-    <div class="workspace-section-heading"><h2 id="operations-heading"><?=e(t('Daily operations'))?></h2><span><?=e(t('Kabul time'))?></span></div>
+    <div class="workspace-section-heading"><h2 id="operations-heading"><?=e(t('Daily operations'))?></h2><div class="operations-heading-actions"><span><?=e(t('Kabul time'))?></span><button type="button" class="button compact" data-dashboard-collapse-all hidden data-expand="<?=e(t('Expand sections'))?>" data-collapse="<?=e(t('Collapse sections'))?>"><?=icon('chevron')?><span data-collapse-label><?=e(t('Collapse sections'))?></span></button></div></div>
     <div class="command-operational">
         <?php if ($appointments!==null): ?>
-            <section class="panel command-panel care-queue-panel">
-                <header class="command-panel-heading"><h2><?=icon('patients')?><?=e(t('Today’s care queue'))?></h2><a class="small-link" href="/modules/appointments?today=1"><?=e(t('View all'))?><?=icon('chevron')?></a></header>
+            <details open class="panel command-panel care-queue-panel dashboard-collapse" id="daily-care-queue">
+                <summary class="command-panel-heading"><h2><?=icon('patients')?><?=e(t('Today’s care queue'))?></h2><span class="dashboard-summary-meta"><span class="numeric"><?=$appointments['arrived']+$appointments['scheduled']?></span> <?=e(t('Waiting'))?> <?=icon('chevron')?></span></summary>
                 <div class="queue-overview">
-                    <div class="queue-label"><span class="mini-status mini-arrived"></span><?=e(t('Checked in'))?> <strong class="numeric"><?=$appointments['arrived']?></strong><span class="mini-status mini-scheduled"></span><?=e(t('Scheduled'))?> <strong class="numeric"><?=$appointments['scheduled']?></strong></div>
+                    <div class="queue-overview-heading"><div class="queue-label"><span class="mini-status mini-arrived"></span><?=e(t('Checked in'))?> <strong class="numeric"><?=$appointments['arrived']?></strong><span class="mini-status mini-scheduled"></span><?=e(t('Scheduled'))?> <strong class="numeric"><?=$appointments['scheduled']?></strong></div><a class="small-link" href="/modules/appointments?today=1"><?=e(t('View all'))?><?=icon('arrow')?></a></div>
                     <?php foreach (array_slice($appointments['queue'],0,4) as $i=>$entry): ?>
                         <a class="command-queue-row" href="/modules/appointments/<?=$entry['id']?>">
                             <span class="queue-avatar avatar-tone-<?=$i%3?>"><?=e(initial($entry['patient_name']))?></span>
@@ -120,43 +120,36 @@ $secondaryAttention=array_slice($orderedAttention,3);
                     <?php if($appointments['arrived']+$appointments['scheduled']>4): ?><p class="panel-note"><?=e(t('More patients are listed in the full queue.'))?></p><?php endif; ?>
                     <?php if (!$appointments['queue']): ?><p class="command-empty"><?=e(t('No appointments are waiting in today’s queue.'))?></p><?php endif; ?>
                 </div>
-            </section>
+            </details>
         <?php endif; ?>
 
-        <?php if ($capacity!==null): ?>
-            <section class="panel command-panel bed-overview-panel">
-                <header class="command-panel-heading"><h2><?=icon('bed')?><?=e(t('Ward capacity'))?></h2><a class="small-link" href="/bed-board"><?=e(t('View all'))?><?=icon('chevron')?></a></header>
-                <div class="bed-overview-content">
-                    <div class="capacity-headline"><strong class="numeric"><?=$capacity['available']?></strong><div><?=e(t('Beds available now'))?><small><?=$capacity['total']?> <?=e(t('Total beds'))?></small></div></div>
-                    <?php if ($capacity['total']>0): ?>
-                        <svg class="capacity-segments" viewBox="0 0 100 5" preserveAspectRatio="none" role="img" aria-label="<?=e($capacity['occupied'].' '.t('Occupied').', '.$capacity['available'].' '.t('Available').', '.$capacity['cleaning'].' '.t('Cleaning').', '.$capacity['other'].' '.t('Unavailable'))?>">
-                            <?php $offset=0;foreach(['occupied'=>'#12656a','available'=>'#13805b','cleaning'=>'#9a6b00','other'=>'#667684'] as $key=>$color): $width=100*$capacity[$key]/$capacity['total'];if($width>0): ?>
-                                <rect x="<?=e($offset)?>" y="0" width="<?=e($width)?>" height="5" fill="<?=e($color)?>"/>
-                            <?php endif;$offset+=$width;endforeach; ?>
-                        </svg>
-                    <?php endif; ?>
-                    <div class="capacity-legend">
-                        <span><i class="legend-occupied"></i><?=e(t('Occupied'))?> <b><?=$capacity['occupied']?></b></span>
-                        <span><i class="legend-available"></i><?=e(t('Available'))?> <b><?=$capacity['available']?></b></span>
-                        <span><i class="legend-cleaning"></i><?=e(t('Cleaning'))?> <b><?=$capacity['cleaning']?></b></span>
-                        <?php if ($capacity['other']): ?><span><i class="legend-other"></i><?=e(t('Unavailable'))?> <b><?=$capacity['other']?></b></span><?php endif; ?>
-                    </div>
-                    <div class="ward-chart-heading"><span><?=e(t('Ward occupancy'))?></span><a class="text-link" href="/bed-board"><?=e(t('View all'))?> <?=icon('chevron')?></a></div>
-                    <div class="ward-compact-list">
-                        <?php foreach(array_slice($capacity['wards'],0,3) as $ward):$percent=$ward['total']?round(100*$ward['occupied']/$ward['total']):0; ?>
-                        <a href="/bed-board?ward=<?=$ward['id']?>" class="ward-compact-row"><span><strong dir="auto"><?=e($ward['name'])?></strong><small><?=e($ward['available'].' '.t('Beds available'))?></small></span><svg class="ward-progress" viewBox="0 0 100 8" role="img" aria-label="<?=e($percent.'% '.t('Occupied'))?>"><rect width="100" height="8" rx="4" fill="#e5ecee"/><rect width="<?=$percent?>" height="8" rx="4" fill="#075f65"/></svg><b dir="ltr"><?=$percent?>%</b></a>
+        <?php if($activity): ?>
+            <details open class="panel command-panel activity-overview dashboard-collapse" id="patient-activity-chart">
+                <summary class="command-panel-heading">
+                    <h2><?=icon('chart')?><?=e(t('Patient activity'))?></h2>
+                    <span class="dashboard-summary-meta"><span class="numeric"><?=array_sum(array_column($activity,'count'))?></span> <?=e(t('Last 7 days'))?> <?=icon('chevron')?></span>
+                </summary>
+                <div class="activity-content">
+                    <div class="activity-summary"><div><strong class="numeric"><?=array_sum(array_column($activity,'count'))?></strong><span><?=e(t('Recorded encounters'))?></span></div><?php if(Auth::can('encounters.view')): ?><a class="small-link" href="/modules/encounters"><?=e(t('View all'))?><?=icon('arrow')?></a><?php endif; ?></div>
+                    <?php $max=max(1,max(array_column($activity,'count'))); ?>
+                    <svg class="activity-bars" viewBox="0 0 350 120" role="img" aria-label="<?=e(implode(', ',array_map(fn($a)=>$a['label'].' '.$a['count'],$activity)))?>">
+                        <?php foreach([30,60,93] as $y): ?><line x1="9" x2="341" y1="<?=$y?>" y2="<?=$y?>" stroke="#e5ebe7" stroke-dasharray="3 4"/><?php endforeach; ?>
+                        <?php foreach($activity as $i=>$day): $h=70*$day['count']/$max;$x=16+$i*48; ?>
+                            <?php if($h>0): ?><rect class="activity-bar <?=$i===6?'activity-bar-current':''?>" x="<?=$x?>" y="<?=93-$h?>" width="30" height="<?=$h?>" rx="5"/><?php endif; ?>
+                            <text x="<?=$x+15?>" y="<?=max(10,87-$h)?>" text-anchor="middle" class="chart-count"><?=$day['count']?></text>
+                            <text x="<?=$x+15?>" y="111" text-anchor="middle" class="chart-day"><?=e(t($day['label']))?></text>
                         <?php endforeach; ?>
-                        <?php if(!$capacity['wards']): ?><p class="command-empty"><?=e(t('No wards recorded yet.'))?></p><?php endif; ?>
-                    </div>
+                    </svg>
+                    <p class="activity-footnote"><?=e(t('Visits recorded by day (Kabul).'))?> · <?=e(t('Today is partial.'))?></p>
                 </div>
-            </section>
+            </details>
         <?php endif; ?>
 
         <?php if ($appointments!==null || $surgery!==null): ?>
-            <section class="panel command-panel schedule-panel">
-                <header class="command-panel-heading"><h2><?=icon('calendar')?><?=e(t('Today’s schedule'))?></h2><a class="small-link" href="<?=$appointments!==null?'/modules/appointments?today=1':'/modules/surgeries'?>"><?=e(t('View all'))?><?=icon('chevron')?></a></header>
+            <details open class="panel command-panel schedule-panel dashboard-collapse" id="daily-schedule">
+                <summary class="command-panel-heading"><h2><?=icon('calendar')?><?=e(t('Today’s schedule'))?></h2><span class="dashboard-summary-meta"><?=e(date('D, d M'))?> <?=icon('chevron')?></span></summary>
                 <div class="schedule-content">
-                    <div class="schedule-date"><span><?=icon('clock')?><?=e(date('D, d M'))?></span><span><?=e(t('Kabul time'))?></span></div>
+                    <div class="schedule-date"><span><?=icon('clock')?><?=e(t('Kabul time'))?></span><a class="small-link" href="<?=$appointments!==null?'/modules/appointments?today=1':'/modules/surgeries'?>"><?=e(t('View all'))?><?=icon('arrow')?></a></div>
                     <?php
                     $scheduleGroups=[];
                     if($appointments!==null)$scheduleGroups['Appointments']=$appointments['schedule'];
@@ -176,7 +169,7 @@ $secondaryAttention=array_slice($orderedAttention,3);
                         </div>
                     <?php endforeach; ?>
                 </div>
-            </section>
+            </details>
         <?php endif; ?>
 
     </div></section>
@@ -201,21 +194,6 @@ $secondaryAttention=array_slice($orderedAttention,3);
             <p class="panel-note"><?=e(t('Counts reflect recorded workflow status, not clinical urgency.'))?> <a class="text-link" href="/workspace"><?=e(t('Module directory'))?></a>
                 <?php if(Auth::can('reports.operations')||Auth::can('reports.finance')): ?> · <a class="text-link" href="/reports?<?=e(http_build_query(['start'=>date('Y-m-d'),'end'=>date('Y-m-d'),'print'=>'1']))?>"><?=e(t('Print daily summary'))?></a><?php endif; ?></p>
         </details>
-        <?php if($activity): ?>
-            <details class="panel command-panel activity-overview secondary-dashboard-panel" id="patient-activity-chart">
-                <summary class="command-panel-heading"><h2><?=icon('chart')?><?=e(t('Patient activity'))?></h2><span><?=e(t('Last 7 days'))?> <?=icon('chevron')?></span></summary>
-                <div class="activity-summary"><strong class="numeric"><?=array_sum(array_column($activity,'count'))?></strong><span><?=e(t('Recorded encounters'))?></span></div>
-                <?php $max=max(1,max(array_column($activity,'count'))); ?>
-                <svg class="activity-bars" viewBox="0 0 350 120" role="img" aria-label="<?=e(implode(', ',array_map(fn($a)=>$a['label'].' '.$a['count'],$activity)))?>">
-                    <line x1="9" x2="341" y1="93" y2="93" stroke="#e2e7ee"/>
-                    <?php foreach($activity as $i=>$day): $h=70*$day['count']/$max;$x=16+$i*48; ?>
-                        <?php if($h>0): ?><rect x="<?=$x?>" y="<?=93-$h?>" width="30" height="<?=$h?>" rx="4" fill="<?=$i===6?'#12656a':'#66b8d0'?>"/><?php endif; ?>
-                        <text x="<?=$x+15?>" y="<?=max(10,87-$h)?>" text-anchor="middle" class="chart-count"><?=$day['count']?></text>
-                        <text x="<?=$x+15?>" y="111" text-anchor="middle" class="chart-day"><?=e($day['label'])?></text>
-                    <?php endforeach; ?>
-                </svg>
-            </details>
-        <?php endif; ?>
     </div>
 
 </div>

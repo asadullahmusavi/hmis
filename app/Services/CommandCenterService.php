@@ -39,6 +39,12 @@ final class CommandCenterService
                 'value'=>$capacity['total'] ? (string)round(100*$capacity['occupied']/$capacity['total']) : '0',
                 'unit'=>'%', 'detail'=>$capacity['available'].' '.t('Beds available').' · '.$capacity['occupied'].' / '.$capacity['total'].' '.t('In use'),
                 'url'=>'/bed-board',
+                'comparison'=>['kind'=>'distribution','label'=>'Current bed distribution','values'=>[
+                    ['label'=>'Occupied','value'=>$capacity['occupied']],
+                    ['label'=>'Available','value'=>$capacity['available']],
+                    ['label'=>'Cleaning','value'=>$capacity['cleaning']],
+                    ['label'=>'Unavailable','value'=>$capacity['other']],
+                ]],
             ];
         }
         if ($appointments !== null) {
@@ -47,6 +53,7 @@ final class CommandCenterService
                 'value'=>(string)$appointments['total'], 'unit'=>'',
                 'detail'=>$appointments['arrived'].' '.t('Arrived').' · '.$appointments['scheduled'].' '.t('Scheduled'),
                 'url'=>'/modules/appointments?today=1',
+                'comparison'=>['kind'=>'trend','label'=>'Last 7 days · appointment totals','values'=>$this->dailyComparison('appointments',(int)$appointments['total'])],
             ];
         }
         if (Auth::can('admissions.view')) {
@@ -55,6 +62,7 @@ final class CommandCenterService
                 'kind'=>'admissions', 'icon'=>'patients', 'label'=>'Active admissions',
                 'value'=>(string)$count, 'unit'=>'', 'detail'=>t('Currently admitted'),
                 'url'=>'/modules/admissions?status=active',
+                'comparison'=>['kind'=>'trend','label'=>'Last 7 days · recorded admission census','values'=>$this->dailyComparison('admissions',$count)],
             ];
         }
         if ($finance) {
@@ -63,6 +71,7 @@ final class CommandCenterService
                 'kind'=>'finance', 'icon'=>'wallet', 'label'=>'Today’s collections',
                 'value'=>number_format($collected/100,2), 'unit'=>'AFN', 'detail'=>t('Recorded payments today'),
                 'url'=>Auth::can('payments.view')?'/modules/payments?'.http_build_query(['from'=>$this->today,'through'=>$this->today]):'/reports',
+                'comparison'=>['kind'=>'trend','label'=>'Last 7 days · collections (AFN)','values'=>$this->dailyComparison('finance',$collected),'minor'=>true],
             ];
         }
         // Roles without hospital-wide access see only their own permitted queues.
@@ -122,6 +131,29 @@ final class CommandCenterService
         }
 
         return compact('workspace','capacity','appointments','surgery','metrics','attention','activity');
+    }
+
+    /**
+     * Comparison series are scoped by the same permissions as their metric.
+     * Historical admissions are reconstructed from recorded admission/discharge
+     * intervals, not past bed capacity. Today's point is the headline value.
+     * Collections use integer minor units until rendering.
+     */
+    private function dailyComparison(string $kind,int $current): array
+    {
+        $days=[];
+        for($i=6;$i>=0;$i--){
+            $day=date('Y-m-d',strtotime($this->today.' -'.$i.' days'));
+            $next=date('Y-m-d',strtotime($day.' +1 day'));
+            $value=$i===0?$current:match($kind){
+                'appointments'=>(int)$this->db->value("SELECT COUNT(*) FROM appointments WHERE starts_at>=? AND starts_at<? AND status IN ('scheduled','arrived','completed') AND ".PatientRecovery::scope(),[$day,$next]),
+                'admissions'=>(int)$this->db->value("SELECT COUNT(*) FROM admissions WHERE status IN ('active','discharged') AND admitted_at<? AND (discharged_at IS NULL OR discharged_at>=?) AND ".PatientRecovery::scope(),[$next,$next]),
+                'finance'=>(int)$this->db->value('SELECT COALESCE(SUM(amount_minor),0) FROM payments WHERE created_at>=? AND created_at<?',[$day,$next]),
+                default=>throw new \LogicException('Unknown dashboard comparison'),
+            };
+            $days[]=['label'=>$day,'value'=>$value];
+        }
+        return $days;
     }
 
     private function capacity(): array

@@ -158,6 +158,29 @@ def run_browser_checks(base, cookies, check):
             const style=getComputedStyle(link);
             return document.activeElement===link && style.outlineStyle!=='none' && parseFloat(style.outlineWidth)>=2;
         """)))
+        check("Dashboard uses actual comparison graphics in all four summary metrics",bool(execute("""
+            const cards=[...document.querySelectorAll('.command-metrics .command-metric')];
+            return cards.length===4&&cards.every(card=>{
+                const comparison=card.querySelector('.metric-comparison'),svg=comparison?.querySelector('svg');
+                return !!svg?.getAttribute('aria-label')&&getComputedStyle(comparison).pointerEvents==='none'&&
+                    !!card.querySelector('.metric-comparison-caption');
+            })&&document.querySelector('[data-metric-kind="capacity"] .metric-distribution')!==null&&
+                document.querySelectorAll('.metric-sparkline').length===3;
+        """)))
+        check("Patient activity replaces ward capacity and all primary panels collapse and expand",bool(execute("""
+            const ops=document.querySelector('#daily-operations'),activity=ops?.querySelector('#patient-activity-chart');
+            const button=ops?.querySelector('[data-dashboard-collapse-all]'),panels=[...ops?.querySelectorAll('.dashboard-collapse')||[]];
+            if(!activity||!button||panels.length!==3||!activity.open)return false;
+            const replaced=!document.querySelector('.bed-overview-panel')&&!!activity.querySelector('.activity-bars');
+            button.click();const closed=panels.every(p=>!p.open)&&button.getAttribute('aria-expanded')==='false';
+            button.click();const reopened=panels.every(p=>p.open)&&button.getAttribute('aria-expanded')==='true';
+            return replaced&&closed&&reopened&&!document.querySelector('#work-queues').open;
+        """)))
+        check("Modern schedule shows exact times, semantic status and no clipped event cards",bool(execute("""
+            const agenda=document.querySelector('.compact-agenda'),event=agenda?.querySelector('.schedule-event');
+            return !!event?.querySelector('.event-time strong')&&!!event.querySelector('.event-state .badge')&&
+                event.getBoundingClientRect().width<=agenda.getBoundingClientRect().width+2&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         check("Priority-first dashboard keeps recorded attention before compact metrics and schedule",bool(execute("""
             const summary=document.querySelector('#hospital-summary');
             const attention=document.querySelector('#attention');
@@ -189,7 +212,7 @@ def run_browser_checks(base, cookies, check):
             const groups=[...document.querySelectorAll('#module-navigation [data-nav-section]')].filter(g=>!g.hidden);
             const jumps=[...document.querySelectorAll('.command-center .workspace-jump-nav a')];
             return groups.length>=4 && groups.every(g=>g.querySelector('.nav-item')) &&
-                jumps.length>=4 && jumps.every(a=>document.getElementById(a.hash.slice(1))) &&
+                jumps.length>=4 && jumps.every(a=>document.getElementById(a.hash.slice(1))) && !jumps.some(a=>a.hash==='#attention') &&
                 !!document.querySelector('.command-heading a[href="/modules/patients/create"]') &&
                 !!document.querySelector('.command-heading a[href="/modules/admissions/create"]');
         """)))
@@ -395,6 +418,14 @@ def run_browser_checks(base, cookies, check):
             return filtered && clear.hidden && input.value==='' && document.querySelector('[data-directory-empty]').hidden;
         """)))
         navigate("/modules/patients/create")
+        check("Age/DOB segmented input defaults to age and disables inactive fields",bool(execute("""
+            const group=document.querySelector('[data-patient-birth]'),age=group?.querySelector('input[value=age]'),dob=group?.querySelector('input[value=dob]');
+            if(!age||!dob)return false;
+            const years=group.querySelector('#field-age-years'),date=group.querySelector('#field-date_of_birth');
+            const initial=age.checked&&!years.disabled&&date.disabled&&group.querySelector('[data-birth-panel=dob]').hidden;
+            dob.click();const switched=dob.checked&&years.disabled&&!date.disabled&&!group.querySelector('[data-birth-panel=dob]').hidden;
+            age.click();return initial&&switched&&age.checked&&!years.disabled&&date.disabled;
+        """)))
         check("Desktop editing workbench and valid section links",bool(execute("""
             const workbench=document.querySelector('.form-workbench.has-form-rail');
             const rail=workbench?.querySelector('.form-rail');
@@ -504,6 +535,11 @@ def run_browser_checks(base, cookies, check):
             """)))
         viewport(1366, 900)
         navigate("/modules/patients")
+        check("Register data and row actions retain consistent sizing",bool(execute("""
+            const table=document.querySelector('.register-data-table'),actions=[...table?.querySelectorAll('.record-actions a')||[]];
+            if(!table||!actions.length)return false;
+            return !!table.querySelector('.patient-birth-summary')&&actions.every(a=>parseFloat(getComputedStyle(a).minHeight)>=34&&getComputedStyle(a).borderRadius==='7px')&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         search_disclosure=execute("""
             const form=document.querySelector('.records-panel .search-form'),advanced=form?.querySelector('[data-register-advanced]');
             const query=form?.querySelector('#list-search'),hint=document.querySelector('#list-search-help');

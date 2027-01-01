@@ -62,6 +62,7 @@ final class HospitalService {
             if($key==='invoices') $id=$this->invoice($input,$requestKey);
             elseif($key==='payments') $id=$this->payment($input,$requestKey);
             else {
+                if($key==='patients')$input=\App\Support\PatientBirthInput::normalize($input);
                 $data=Validator::fields($m['fields'],$input);
                 if($key==='encounters'&&$id&&(int)$data['patient_id']!==(int)$old['patient_id'])throw new ValidationException(['A saved visit belongs to its original patient. Start a new visit for another patient.']);
                 if(isset($data['patient_id']))PatientRegistry::assertActive((int)$data['patient_id']);

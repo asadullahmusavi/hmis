@@ -5,6 +5,7 @@ An optional HMIS_TEST_FFI=1 is used only in restricted evaluation environments.
 """
 from __future__ import annotations
 import base64
+import calendar
 import http.cookiejar
 import json
 import os
@@ -421,11 +422,11 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             # Command center: real counts, role-scoped operational panels and a
             # consistent light design loaded by every authenticated view.
             code, html, _, _ = client.request("/dashboard")
-            check("Command center renders real capacity and schedule", code==200 and 'class="command-center"' in html and 'Bed occupancy' in html and 'Ward capacity' in html and 'Today’s schedule' in html and 'Synthetic test ward' in html and 'class="command-action-zone"' in html)
+            check("Command center renders real capacity and schedule", code==200 and 'class="command-center"' in html and 'Bed occupancy' in html and 'Patient activity' in html and 'Today’s schedule' in html and 'bed-overview-panel' not in html and 'class="command-action-zone"' in html)
             check("Command center contains real appointment and surgery events", 'href="/modules/appointments/1"' in html and 'href="/modules/surgeries/1"' in html and "Synthetic surgery schedule" in html)
             check("Schedule has a true time-positioned timeline and exact agenda", 'class="schedule-timeline tl-hours-' in html and 'timeline-event' in html and 'Timeline view' in html and 'compact-agenda' in html and '09:00–09:30' in html)
-            check("Dashboard removes decorative duplicate gauges and keeps actual ward figures", 'segmented-gauge' not in html and 'ward-compact-list' in html and 'class="ward-compact-row"' in html)
-            check("Attention comes before summary and secondary sections are optional",html.index('id="attention"')<html.index('id="hospital-summary"') and 'secondary-dashboard-panel" id="work-queues"' in html and 'schedule-timeline-disclosure' in html)
+            check("Dashboard replaces ward panel with patient activity and real comparisons", 'segmented-gauge' not in html and 'ward-compact-list' not in html and 'id="patient-activity-chart"' in html and html.count('data-metric-comparison=')==4 and 'href="#attention"' not in html)
+            check("Attention comes before summary and secondary sections are optional",html.index('id="attention"')<html.index('id="hospital-summary"') and 'secondary-dashboard-panel" id="work-queues"' in html and 'schedule-timeline-disclosure' in html and 'data-dashboard-collapse-all' in html)
             check("Arrived patients and partially paid invoices remain actionable", 'Arrived today' in html and 'Partially paid invoices' in html and '/modules/invoices?status=partial' in html)
             check("Compact queue buttons remove redundant presentation", 'command-priority-toolbar' in html and 'attention-single-row' in html and 'command-greeting' not in html and 'command-action-label' not in html and 'class="attention-number"' not in html and 'Critical-flagged results are also included' not in html)
             toolbar=html.split('class="command-heading command-priority-toolbar"',1)[1].split('</header>',1)[0]
@@ -435,7 +436,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Patient search names supported fields and keeps advanced filters optional", 'Find a patient' in client.request("/modules/patients")[1] and 'Name, patient ID (MRN), family name or phone' in client.request("/modules/patients")[1] and 'data-register-advanced' in client.request("/modules/patients?per_page=50")[1])
             check("Command center reports true occupied-bed count", 'aria-label="1 Occupied, 0 Available, 2 Cleaning, 0 Unavailable"' in html)
             code, html, _, _ = manager.request("/dashboard")
-            check("Manager command center omits unauthorized patient queue", code==200 and 'Ward capacity' in html and 'care-queue-panel' not in html and 'HTTP synthetic' not in html)
+            check("Manager command center omits unauthorized patient queue", code==200 and 'Patient activity' in html and 'Bed occupancy' in html and 'care-queue-panel' not in html and 'HTTP synthetic' not in html)
             code, html, _, _ = lab.request("/dashboard")
             check("Lab command center uses permitted metrics only", code==200 and 'Laboratory workspace' in html and 'Bed occupancy' not in html and 'care-queue-panel' not in html)
             check("All modules share the hospital workstation design asset", all('/assets/crux-components.css?v=2' in client.request(route)[1] and '/assets/workspace.css' not in client.request(route)[1] for route in ["/modules/patients","/bed-board"]))
@@ -551,6 +552,27 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             check("Patient profile has a role-scoped care action bar and visit navigation",'id="patient-care-actions"' in client.request("/modules/patients/1")[1] and 'href="/modules/encounters?patient_id=1"' in client.request("/modules/patients/1")[1])
             check("Patient-scoped register includes the permitted patient identity", 'care-scope' in client.request("/modules/encounters?patient_id=1")[1] and 'href="/modules/patients/1"' in client.request("/modules/encounters?patient_id=1")[1])
             run_browser_checks(base,client.jar,check)
+            # Age mode uses the same server normalization for review and saving.
+            age_form=client.request("/modules/patients/create")[1]
+            check("Patient registration defaults to Age while known DOB edits preserve the stored date", 'name="_birth_mode" value="age" checked' in age_form and 'name="_birth_mode" value="dob" checked' in client.request("/modules/patients/1/edit")[1] and 'name="date_of_birth" type="date"' in age_form)
+            age_payload={**patient,"name":"Synthetic age entry test","national_id":"","_birth_mode":"age","_age_years":"2","_age_months":"3","date_of_birth":"2999-01-01","birth_date_estimated":"exact"}
+            before_age=scalar("SELECT COUNT(*) FROM patients")
+            invalid_age=client.request("/modules/patients",{**client.form("/modules/patients/create"),**age_payload,"_age_years":"131"})
+            check("Out-of-range age is rejected and draft remains available",invalid_age[3].endswith("/create") and "Age in years" in invalid_age[1] and scalar("SELECT COUNT(*) FROM patients")==before_age)
+            age_saved=client.request("/modules/patients",{**client.form("/modules/patients/create"),**age_payload})
+            age_id=scalar("SELECT id FROM patients WHERE name='Synthetic age entry test'")
+            as_of=datetime.now(ZoneInfo("Asia/Kabul")).date()
+            months=as_of.year*12+as_of.month-1-27
+            year,month=divmod(months,12)
+            month+=1
+            expected=f"{year:04d}-{month:02d}-{min(as_of.day,calendar.monthrange(year,month)[1]):02d}"
+            check("Age registration saves a server-calculated estimated birth date",age_saved[3]==f"/modules/patients/{age_id}" and scalar("SELECT date_of_birth FROM patients WHERE id=?",(age_id,))==expected and scalar("SELECT birth_date_estimated FROM patients WHERE id=?",(age_id,))=="estimated")
+            check("Patient register shows age and estimated DOB together", 'patient-birth-summary' in client.request("/modules/patients?q=Synthetic+age+entry+test")[1] and expected in client.request("/modules/patients?q=Synthetic+age+entry+test")[1])
+            age_review_fields=client.form("/modules/patients/create")
+            age_review=json.loads(client.request("/intake/duplicates",{**age_review_fields,**age_payload})[1])
+            check("Duplicate review uses the same normalized age input",any(c["id"]==age_id for c in age_review["candidates"]))
+            changed=client.request("/modules/patients",{**age_review_fields,**age_payload,"_age_months":"4","_duplicate_token":age_review["token"],"_duplicate_ack":"1"})
+            check("Changing age invalidates duplicate approval token",changed[3].endswith("/create") and "Possible duplicate patients found" in changed[1] and scalar("SELECT COUNT(*) FROM patients WHERE name='Synthetic age entry test'")==1)
             locale=client.request("/locale",{**client.form("/dashboard"),"locale":"ps"})
             check("Pashto switches document to RTL", 'dir="rtl"' in locale[1] and 'lang="ps"' in locale[1])
             token=client.form("/dashboard");out=client.request("/logout",token)

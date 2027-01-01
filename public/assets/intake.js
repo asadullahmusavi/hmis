@@ -25,7 +25,7 @@
         const results=panel?.querySelector('[data-duplicate-candidates]');
         const more=panel?.querySelector('[data-duplicate-more]');
         const label=panel?.querySelector('[data-duplicate-ack]');
-        const names=['name','father_name','sex','date_of_birth','birth_date_estimated','phone','province'];
+        const names=['name','father_name','sex','date_of_birth','birth_date_estimated','phone','province','_age_years','_age_months'];
         let request;
         const setAck=show=>{
             label.hidden=!show;ack.disabled=!show;ack.required=show;ack.checked=false;
@@ -43,6 +43,7 @@
                 field(name)?.addEventListener('input',clear);
                 field(name)?.addEventListener('change',clear);
             });
+            form.querySelectorAll('input[name="_birth_mode"]').forEach(mode=>mode.addEventListener('change',clear));
             check.addEventListener('click',async()=>{
                 clear();
                 const controller=new AbortController();request=controller;
@@ -50,6 +51,7 @@
                 try{
                     const data={_request_key:field('_request_key').value};
                     names.forEach(name=>data[name]=field(name)?.value||'');
+                    if(field('_birth_mode'))data._birth_mode=field('_birth_mode').value;
                     const review=await post('/intake/duplicates',data,controller.signal);
                     if(request!==controller||controller.signal.aborted)return;
                     if(!Array.isArray(review.candidates)||typeof review.token!=='string')throw new Error('Invalid lookup');
