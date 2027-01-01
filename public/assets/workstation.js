@@ -112,7 +112,7 @@
 
     // Expand constrained record tables without altering page size, rows,
     // columns, data filters, or accounting totals.
-    document.querySelectorAll('.main .records-panel .table-scroll').forEach((region, index) => {
+    document.querySelectorAll('.main .records-panel .table-scroll,.main .finance-tall-table,.main .hr-table').forEach((region, index) => {
         if (region.querySelector('input,select,textarea,[contenteditable]')) return;
         const table = region.querySelector('table');
         if (!table) return;
@@ -131,20 +131,28 @@
         toolbar.append(button);
         region.before(toolbar);
         const update = () => {
+            const pageMode=document.documentElement.dataset.displayScroll==='page'||window.matchMedia('(max-width:960px),(max-height:520px)').matches;
             const expanded = region.hasAttribute('data-workspace-expanded');
             const constrained = getComputedStyle(region).maxHeight !== 'none' && region.scrollHeight > region.clientHeight + 3;
-            toolbar.hidden = !expanded && !constrained;
+            toolbar.hidden = pageMode || (!expanded && !constrained);
             button.setAttribute('aria-expanded', String(expanded));
             button.textContent = expanded ? (body.dataset.workspaceCollapse || 'Return to scrolling table') : (body.dataset.workspaceExpand || 'Expand table on this page');
         };
         button.addEventListener('click', () => {
+            const before=toolbar.getBoundingClientRect().top;
             region.toggleAttribute('data-workspace-expanded');
             update();
+            // Collapsing a long table must not strand the user far below it.
+            if(!region.hasAttribute('data-workspace-expanded')&&before<0)
+                toolbar.scrollIntoView({block:'nearest'});
         });
         if (typeof ResizeObserver !== 'undefined') {
             const observer = new ResizeObserver(update);
             observer.observe(region); observer.observe(table);
-        } else window.addEventListener('resize', update);
+        }
+        window.addEventListener('resize', update);
+        window.addEventListener('pageshow', update);
+        document.addEventListener('sehat:displaychange', update);
         update();
     });
 })();

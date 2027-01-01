@@ -166,3 +166,56 @@ dt{font-size:.8em;color:#444;margin:0 0 1mm}dd{margin:0;font-weight:500}
     .print-help{margin-top:12px;border:1px solid #cbd6df;padding:9px}
     .print-help summary{font-size:13px;font-weight:600;cursor:pointer}
 }
+
+/* Viewport and paper geometry are independent. Screen zoom must never
+   become printer scale; wide paper scrolls locally instead of the window. */
+@media screen {
+    .print-preview-body {grid-template-columns: minmax(0,310px) minmax(0,1fr);}
+    .print-controls {min-width:0;max-width:100%;overscroll-behavior-block:auto;}
+    .print-controls [hidden],.print-options [hidden] {display:none!important;}
+    .print-controls-body>[data-print-request] {margin-block-start:12px;}
+    .print-controls [data-print-status] {overflow-wrap:anywhere;}
+    .print-paper-hint {grid-column:1/-1;margin:0;}
+    .print-preview-link {color:#07575e;font-size:12px;font-weight:600;overflow-wrap:anywhere;}
+    .print-stage {overflow:visible;min-width:0;max-width:100%;}
+    .print-paper-scroll {width:100%;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;overscroll-behavior-block:auto;padding:4px 4px 12px;}
+    .print-paper-scroll:focus-visible {outline-offset:-3px;}
+    .print-sheet {margin-inline:auto;}
+    .print-sheet :is(th,td) {min-width:0;overflow-wrap:anywhere;word-break:normal;}
+    .print-sheet.preview-scale-10{zoom:10%}
+    .print-sheet.preview-scale-15{zoom:15%}
+    .print-sheet.preview-scale-20{zoom:20%}
+    .print-sheet.preview-scale-30{zoom:30%}
+    .print-sheet.preview-scale-40{zoom:40%}
+    .print-sheet.preview-scale-45{zoom:45%}
+    .print-sheet.preview-scale-55{zoom:55%}
+    .print-sheet.preview-scale-65{zoom:65%}
+    .print-sheet.preview-scale-70{zoom:70%}
+    .print-sheet.preview-scale-80{zoom:80%}
+    .print-sheet.preview-scale-85{zoom:85%}
+    .print-sheet.preview-scale-95{zoom:95%}
+    @media(max-width:760px) {
+        .print-options select,.print-options input,.print-zoom-toolbar select {font-size:16px;min-height:44px;}
+        .print-stage {padding:8px;}
+        .print-zoom-toolbar {gap:8px;padding:10px;}
+        .print-zoom-toolbar>div {flex:1 1 100%;min-width:0;}
+    }
+    @media(max-width:350px) {.print-options {grid-template-columns:minmax(0,1fr);}}
+}
+.print-signature-line {display:block;border-block-end:1px solid currentColor;min-height:1em;max-width:100%;margin-block-start:1mm;}
+.print-sheet .print-number {overflow-wrap:anywhere;}
+@media print {
+    html,body,.print-preview-body,.print-stage,.print-paper-scroll {
+        height:auto!important;min-height:0!important;max-height:none!important;
+        overflow:visible!important;margin:0!important;padding:0!important;
+    }
+    .print-paper-scroll,.print-stage,.print-sheet {display:block!important;width:auto!important;max-width:none!important;}
+    .print-sheet {zoom:1!important;box-shadow:none!important;}
+    .print-sheet table {width:100%!important;max-width:100%!important;min-width:0!important;table-layout:auto;}
+    .print-sheet :is(th,td) {position:static!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;}
+    .print-sheet thead {display:table-header-group;}
+    .print-sheet tfoot {display:table-footer-group;}
+    .print-sheet .print-section {break-inside:auto;}
+    .print-sheet .print-letterhead,.print-sheet .print-metadata>div {break-inside:avoid;}
+    .print-sheet .print-signature-line {display:block;}
+}

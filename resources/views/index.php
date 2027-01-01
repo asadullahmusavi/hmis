@@ -207,7 +207,7 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
             <table>
                 <thead><tr>
                     <?php foreach($m['columns'] as $column): ?><th scope="col"><?=e(View::label($column))?></th><?php endforeach; ?>
-                    <th scope="col"><?=e(t('Actions'))?></th>
+                    <th scope="col" class="register-action-column"><?=e(t('Actions'))?></th>
                 </tr></thead>
                 <tbody>
                     <?php foreach($rows as $row): ?>
@@ -218,7 +218,7 @@ $createLabel=match($key){'patients'=>'New patient','encounters'=>'Start patient 
                                     <?php else: ?><?=View::display($column,$row[$column]??null,$m['fields'][$column]??null)?><?php endif; ?><?php if($key==='patients'&&$j===0&&($row['registry_state']??'active')!=='active'): ?> <?=badge($row['registry_state'])?><?php endif; ?>
                                 </td>
                             <?php endforeach; ?>
-                            <td><div class="record-actions"><a class="table-action" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('chevron')?></a><?php if($key==='invoices'&&Auth::can('payments.write')&&in_array($row['status'],['unpaid','partial'],true)&&$row['balance_minor']>0): ?><a class="button compact collect-action" href="/modules/payments/create?invoice_id=<?=(int)$row['id']?>"><?=icon('wallet')?><?=e(t('Collect payment'))?></a><?php endif; ?><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div></td>
+                            <td class="register-action-column"><div class="record-actions"><a class="table-action" href="/modules/<?=e($key)?>/<?=$row['id']?>" aria-label="<?=e(t('View record').' #'.$row['id'])?>"><?=e(t('View record'))?><?=icon('chevron')?></a><?php if($key==='invoices'&&Auth::can('payments.write')&&in_array($row['status'],['unpaid','partial'],true)&&$row['balance_minor']>0): ?><a class="button compact collect-action" href="/modules/payments/create?invoice_id=<?=(int)$row['id']?>"><?=icon('wallet')?><?=e(t('Collect payment'))?></a><?php endif; ?><?php if($printKind): ?><a class="button compact record-print" href="/printing/document/<?=e($printKind)?>/<?=(int)$row['id']?>" aria-label="<?=e(t('Print / PDF').' #'.$row['id'])?>"><?=icon('print')?><?=e(t('Print / PDF'))?></a><?php endif; ?></div></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

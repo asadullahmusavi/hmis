@@ -84,6 +84,9 @@ final class PrintCenter
             http_response_code(400);header('Content-Type: text/css; charset=utf-8');return;
         }
         $w=(int)$w;$h=(int)$h;
+        if($paper==='custom'&&($w-2*(int)$margin<45||$h-2*(int)$margin<50)){
+            http_response_code(400);header('Content-Type: text/css; charset=utf-8');return;
+        }
         $size=match($paper){'a3'=>'A3','a4'=>'A4','a5'=>'A5','letter'=>'letter','legal'=>'legal','roll80'=>'80mm 200mm','roll58'=>'58mm 200mm','custom'=>$w.'mm '.$h.'mm'};
         if($paper==='custom')$orientation='';
         $roll=str_starts_with($paper,'roll');

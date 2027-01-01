@@ -7,13 +7,21 @@
         const links = Array.from(sectionNav.querySelectorAll('a[href^="#"]'));
         const pairs = links.map(link => [link,document.getElementById(link.hash.slice(1))]).filter(pair => pair[1]);
         const active = new Set();
-        const observer = new IntersectionObserver(entries => {
-            entries.forEach(entry => entry.isIntersecting ? active.add(entry.target) : active.delete(entry.target));
-            const visible = pairs.find(pair => active.has(pair[1]));
-            if (!visible) return;
-            links.forEach(link => link === visible[0] ? link.setAttribute('aria-current','location') : link.removeAttribute('aria-current'));
-        },{rootMargin:'-90px 0px -40% 0px'});
-        pairs.forEach(pair => observer.observe(pair[1]));
+        let observer;
+        const observe=()=>{
+            observer?.disconnect();active.clear();
+            const top=Math.max(0,Math.min(window.innerHeight-80,parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0));
+            observer = new IntersectionObserver(entries => {
+                entries.forEach(entry => entry.isIntersecting ? active.add(entry.target) : active.delete(entry.target));
+                const visible = pairs.find(pair => active.has(pair[1]));
+                if (!visible) return;
+                links.forEach(link => link === visible[0] ? link.setAttribute('aria-current','location') : link.removeAttribute('aria-current'));
+            },{rootMargin:'-'+top+'px 0px -35% 0px'});
+            pairs.forEach(pair => observer.observe(pair[1]));
+        };
+        observe();
+        window.addEventListener('resize',observe);
+        document.addEventListener('sehat:displaychange',observe);
     }
     const tools = document.querySelector('[data-permission-tools]');
     const grid = document.querySelector('[data-permission-grid]');

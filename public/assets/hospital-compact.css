@@ -172,7 +172,13 @@
         .hospital-shell.hmis-shell .main .hospital-summary-hero {padding:10px 12px;gap:6px;}
         .hospital-shell .main .hospital-summary-hero .hospital-hero-copy {flex-basis:100%;}
         .hospital-shell .main .hospital-summary-hero .hospital-hero-date {max-width:100%;}
-        .hospital-shell.hmis-shell .main .register-status-nav .status-summary-card {flex-basis:140px;}
+        .hospital-shell.hmis-shell .main .register-status-nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+        .hospital-shell.hmis-shell .main .register-status-nav .status-summary-card {
+            padding:8px;gap:6px;min-height:44px;
+        }
+        .hospital-shell .main .register-status-nav .status-summary-card .status-card-top {gap:5px;flex:1 1 0;}
+        .hospital-shell .main .register-status-nav .status-summary-card .status-card-label {overflow-wrap:anywhere;white-space:normal;}
+        .hospital-shell.hmis-shell .main .register-status-nav .status-summary-card>strong {font-size:18px;}
         .hospital-shell.hmis-shell .main #clinical-record-list .register-count {border:0;}
         .hospital-shell.hmis-shell .main #clinical-record-list [data-register-registry] {flex:1 1 100%;}
         .hospital-shell.hmis-shell .main #clinical-record-list [data-register-registry] a {flex:1 1 auto;white-space:normal;}
@@ -188,9 +194,99 @@
         .hospital-shell.hmis-shell .main #clinical-record-list .register-advanced {max-width:100%;}
         .hospital-shell.hmis-shell .main #clinical-record-list .register-advanced[open] summary {margin-inline-start:0;}
     }
+    @media(max-width:350px) {
+        .hospital-shell.hmis-shell .main .register-status-nav {grid-template-columns:minmax(0,1fr);}
+    }
     html[data-display-text=large] .hospital-shell.hmis-shell .main #clinical-record-list {--register-control:44px;}
+    /* Keep touch, large text and long translated filter labels usable. */
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-search-actions {max-width:100%;flex-wrap:wrap;}
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-search-actions .button {height:auto;white-space:normal;}
+    .hospital-shell.hmis-shell .main #clinical-record-list .register-advanced summary {white-space:normal;overflow-wrap:anywhere;}
+    .hospital-shell .main #clinical-record-list .register-count {position:relative;max-width:100%;}
+    .hospital-shell .main #clinical-record-list .filter-field {position:relative;}
+    .hospital-shell .main :is(.record-actions,.record-card-actions,.register-page-numbers) {max-width:100%;min-width:0;flex-wrap:wrap;}
+    @media(max-width:760px) {
+        .hospital-shell .main :is(.record-actions,.record-card-actions) .button {white-space:normal;}
+        .hospital-shell .main #clinical-record-list .register-search-main select {font-size:16px;}
+    }
+
+    /* A single document scroll offset, based on the measured sticky header
+       and patient banner. Do not add a second hard-coded 85/94px margin. */
+    .hospital-shell.hmis-shell .main :is(.form-block,#invoice-editor,.form-section-nav,#patient-record-details,#patient-activity,#clinical-record-list,#hr-entry,.finance-paper-table-section,.finance-library-category,.intake-review,.transfer-workspace,.task-panel,#hospital-summary,#daily-operations,#attention,#work-queues,#patient-activity-chart) {
+        scroll-margin-block-start:4px;
+    }
+    .hospital-shell.hmis-shell .main :is(.form-block,.finance-workspace) :is(input,select,textarea) {scroll-margin-block:6px 20px;}
+    .hospital-shell.hmis-shell #main {scroll-margin-block-start:0;}
+    @media(min-width:1150px) and (min-height:521px) {
+        .hospital-shell.hmis-shell .main .form-workbench.has-form-rail .form-rail {
+            inset-block-start:var(--hospital-scroll-offset);
+            max-height:calc(100dvh - var(--hospital-scroll-offset) - 16px);
+            overscroll-behavior-block:auto;
+        }
+    }
+    @media(max-width:960px) {
+        html:has(body.hospital-shell.sidebar-open) {overflow:hidden;overscroll-behavior:none;}
+    }
+    /* Every data table keeps horizontal overflow local. Full-page mode and
+       mobile release vertical height limits on finance as well as registers. */
+    .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table,.finance-tall-table) {
+        min-width:0;max-width:100%;overscroll-behavior-block:auto;
+    }
+    .hospital-shell.hmis-shell .main :is(.records-panel .table-scroll,.finance-tall-table) {
+        scroll-padding-block-start:var(--hmis-table-header-height,52px);
+    }
+    .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table,.finance-tall-table)[data-workspace-expanded] {
+        max-height:none!important;scroll-padding-block-start:0;
+    }
+    .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table,.finance-tall-table)[data-workspace-expanded] thead th {position:static;}
+    html[data-display-scroll=page] .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table,.finance-tall-table) {
+        max-height:none!important;scroll-padding-block-start:0;
+    }
+    html[data-display-scroll=page] .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table,.finance-tall-table) thead th {position:static;}
+    @media(max-width:960px),(max-height:520px) {
+        .hospital-shell.hmis-shell .main :is(.records-panel .table-scroll,.finance-tall-table,.hr-table) {
+            max-height:none!important;scroll-padding-block-start:0;
+        }
+        .hospital-shell.hmis-shell .main :is(.records-panel .table-scroll,.finance-tall-table,.hr-table) thead th {position:static;}
+    }
+    .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table,.finance-tall-table) :is(th,td) {
+        overflow-wrap:anywhere;word-break:normal;
+    }
+    .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table,.finance-tall-table) .money-cell {white-space:nowrap;overflow-wrap:normal;}
+    .hospital-shell .main .workspace-table-tools {display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:5px 11px;}
+    .hospital-shell .main .workspace-table-tools[hidden] {display:none!important;}
+    .hospital-shell .main :is(.table-scroll,.hr-table,.finance-tall-table):focus-visible {outline-offset:-3px;}
 }
 @media print {
     .hospital-shell .main #clinical-record-list .compact-register-toolbar {display:block!important;padding:0;}
     .hospital-shell .main #clinical-record-list .compact-register-toolbar .search-form>:not(.register-count) {display:none!important;}
+    /* Native browser printing of a visible register is a page copy, not an
+       audited document. Release screen-only scroll/width/height constraints. */
+    html:has(body.hospital-shell),body.hospital-shell {
+        overflow:visible!important;height:auto!important;scroll-padding:0!important;
+    }
+    body.hospital-shell .app-shell,body.hospital-shell .main {
+        width:auto!important;max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important;height:auto!important;
+    }
+    .hospital-shell .main :is(.panel,.records-panel,.record-details,.finance-workspace,.finance-paper,.hr-panel) {
+        max-height:none!important;overflow:visible!important;box-shadow:none!important;
+    }
+    .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table,.finance-tall-table,.finance-chart-scroll) {
+        width:auto!important;max-width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;
+    }
+    .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table,.finance-tall-table) table {
+        width:100%!important;min-width:0!important;max-width:100%!important;table-layout:auto!important;border-collapse:collapse;
+    }
+    .hospital-shell.hmis-shell .main :is(.table-scroll,.hr-table,.finance-tall-table) :is(th,td) {
+        position:static!important;min-width:0!important;max-width:none!important;
+        white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;
+        padding:1.6mm!important;font-size:9pt!important;color:#111!important;
+    }
+    .hospital-shell .main :is(.table-scroll,.hr-table,.finance-tall-table) thead {display:table-header-group;}
+    .hospital-shell .main :is(.table-scroll,.hr-table,.finance-tall-table) tr {break-inside:avoid;}
+    .hospital-shell .main .invoice-detail,.hospital-shell .main .result-section {break-inside:auto;}
+    .hospital-shell .main .module-card-grid {display:block!important;}
+    .hospital-shell .main .module-record-card {break-inside:avoid;margin-block-end:3mm;}
+    .hospital-shell .main :is(.register-action-column,.record-actions,.record-card-actions,.workspace-table-tools,.hospital-scroll-hint,.table-hint,.mobile-patient-search,.register-pagination>div,.hci-submit-status,.hci-unsaved,.form-footer,.finance-form-footer,.record-print) {display:none!important;}
+    .hospital-shell .main .register-pagination {display:block!important;}
 }

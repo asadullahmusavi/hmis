@@ -198,6 +198,7 @@ $db->insert('users',['name'=>'HTTP test '.$role,'email'=>$role.'@example.test',
             preview=client.request(print_url)
             check("Custom page preview respects validated dimensions",preview[0]==200 and "paper-custom" in preview[1] and "width_mm=170" in preview[1])
             check("Print stylesheet emits safe custom size", "size: 170mm 240mm" in client.request("/printing/style?paper=custom&orientation=portrait&margin=10&width_mm=170&height_mm=240")[1])
+            check("Custom stylesheet rejects inadequate printable area",client.request("/printing/style?paper=custom&orientation=portrait&margin=20&width_mm=70&height_mm=90")[0]==400)
             check("Unallowlisted print paper is rejected",client.request("/printing/document/invoice/1?p_paper=invalid")[0]==422)
             token=re.search(r'name="preview_token" value="([a-f0-9]{48})"',preview[1]).group(1)
             req={**client.form(print_url),"preview_token":token}

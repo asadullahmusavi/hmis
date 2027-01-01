@@ -569,7 +569,56 @@ def run_browser_checks(base, cookies, check):
             rejectRequest(new Error('Synthetic test rejection'));
             setTimeout(()=>done(busy&&!button.disabled&&!button.hasAttribute('data-hmis-loading')&&!form.hasAttribute('aria-busy')),0);
         ""","args":[]})))
+        check("Print paper options hide irrelevant controls and reject unusable custom dimensions",bool(execute("""
+            const paper=document.querySelector('#p-paper'),width=document.querySelector('#p-width-mm'),height=document.querySelector('#p-height-mm'),margin=document.querySelector('#p-margin');
+            const change=(el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));};
+            if(!paper||!width||!height||!margin)return false;
+            const original=paper.value,originalWidth=width.value,originalHeight=height.value,originalMargin=margin.value;
+            const hidden=width.disabled&&width.closest('div').hidden&&height.disabled;
+            change(paper,'custom');change(width,'70');change(margin,'20');
+            const invalid=!width.disabled&&!width.validity.valid;
+            change(width,'170');change(height,'240');
+            const valid=width.validity.valid&&height.validity.valid;
+            change(paper,original);change(width,originalWidth);change(height,originalHeight);change(margin,originalMargin);
+            return hidden&&invalid&&valid&&width.disabled;
+        """)))
+        navigate("/printing/document/invoice/1?p_signatures=no")
+        check("Print hides blank signature lines without omitting recorded staff identity",bool(execute("""
+            return [...document.querySelectorAll('.print-signatures strong')].some(s=>s.textContent.trim())&&!document.querySelector('.print-signature-line');
+        """)))
+        navigate("/modules/patients")
+        try:
+            post("/goog/cdp/execute",{"cmd":"Emulation.setEmulatedMedia","params":{"media":"print"}})
+            check("Native register printing releases scroll limits and omits action column",bool(execute("""
+                const table=document.querySelector('.records-panel .table-scroll'),action=document.querySelector('.register-action-column');
+                return !!table&&!!action&&getComputedStyle(table).maxHeight==='none'&&getComputedStyle(table).overflowY==='visible'&&getComputedStyle(action).display==='none'&&
+                    getComputedStyle(table.querySelector('thead')).display==='table-header-group';
+            """)))
+        finally:
+            post("/goog/cdp/execute",{"cmd":"Emulation.setEmulatedMedia","params":{"media":""}})
+        # Real Chromium PDF of an isolated long synthetic sample, never patient data.
+        navigate("/printing/sample/report?p_paper=a4")
+        if execute("""
+            const body=document.querySelector('.print-sheet tbody');if(!body)return false;
+            for(let i=0;i<90;i++){const tr=document.createElement('tr');for(const text of ['Synthetic continuation '+i,'999.00']){const td=document.createElement('td');td.textContent=text;tr.append(td);}body.append(tr);}return true;
+        """):
+            result=post("/goog/cdp/execute",{"cmd":"Page.printToPDF","params":{"preferCSSPageSize":True,"printBackground":True,"displayHeaderFooter":False}})
+            pdf=base64.b64decode(result["data"],validate=True)
+            import re
+            check("Chromium generates a multi-page PDF for a long synthetic report",pdf.startswith(b"%PDF-") and len(re.findall(rb"/Type\s*/Page\b",pdf))>=2)
+            if shutil.which("pdftotext"):
+                extracted=subprocess.run(["pdftotext","-","-"],input=pdf,check=True,capture_output=True).stdout.decode("utf-8",errors="replace")
+                check("Long PDF includes final synthetic row and excludes preview controls","Synthetic continuation 89" in extracted and "Apply preview" not in extracted)
+            else:
+                print("SKIP PDF text extraction: pdftotext not available.")
+        else:
+            check("Long synthetic report table available for PDF verification",False)
         viewport(390, 844)
+        navigate("/printing/sample/report?p_paper=a3&p_orientation=landscape")
+        check("Wide paper fit preview stays inside mobile viewport",bool(execute("""
+            const stage=document.querySelector('.print-paper-scroll'),paper=document.querySelector('.print-sheet');
+            return !!stage&&!!paper&&paper.getBoundingClientRect().width<=stage.clientWidth+2&&document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
         navigate("/modules/beds")
         check("Refined mobile: search remains available, safety text visible and cards fit", bool(execute("""
             const mobile=document.querySelector('.mobile-patient-search');
@@ -626,6 +675,25 @@ def run_browser_checks(base, cookies, check):
         check("Browser mobile: patient cards stay within the viewport", bool(execute("""
             return !!document.querySelector('.module-record-card') &&
                 document.documentElement.scrollWidth<=innerWidth+2;
+        """)))
+
+        # Verify the same register template at narrow phone/tablet widths and RTL.
+        for width in [320,768,1024]:
+            viewport(width,844)
+            for path in ["/modules/patients","/modules/appointments","/modules/encounters"]:
+                navigate(path)
+                check("Register viewport "+str(width)+" "+path,bool(execute("""
+                    const main=document.querySelector('.main'),form=document.querySelector('.compact-register-toolbar .search-form');
+                    if(!main||!form)return false;
+                    const bounds=form.getBoundingClientRect();
+                    const fields=[...form.querySelectorAll('input:not([type=hidden]),select,button,summary')].filter(el=>el.getClientRects().length&&el.clientWidth>0);
+                    return document.documentElement.scrollWidth<=innerWidth+2&&fields.every(el=>{const r=el.getBoundingClientRect();return r.left>=bounds.left-2&&r.right<=bounds.right+2;});
+                """)))
+        viewport(390,844)
+        navigate("/modules/patients")
+        check("Mobile RTL register preserves readable controls and local scrolling",bool(execute("""
+            document.documentElement.dir='rtl';
+            return document.documentElement.scrollWidth<=innerWidth+2&&!!document.querySelector('.register-search-main input[type=search]');
         """)))
 
         # Opt-in capture ONLY from this isolated synthetic fixture browser.
